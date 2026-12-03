@@ -1,6 +1,6 @@
 # ADR-0006: เว็บสาธารณะอ่านไฟล์ JSON ที่สร้างตอน build
 
-- สถานะ: ยอมรับ · 29 ต.ค. 2569 (D7) · บรรทัด "PA และ `/sync` ยังเรียก GAS สด" ถูกแทนเฉพาะส่วนของ PA ด้วย [ADR-0017](0017-pa-build-time-render-and-closed-years.md) (16 พ.ย. 2569): prebuild เก็บ snapshot ของ PA ด้วย และ `/pa` render จากไฟล์นี้ตอน build แล้วดึง GAS สดในพื้นหลัง · `/sync` ยังเรียก GAS สด
+- สถานะ: ยอมรับ · 29 ต.ค. 2569 (D7) · บรรทัด "PA และ `/sync` ยังเรียก GAS สด" ถูกแทนเฉพาะส่วนของ PA ด้วย [ADR-0017](0017-pa-build-time-render-and-closed-years.md) (16 พ.ย. 2569): prebuild เก็บ snapshot ของ PA ด้วย และ `/pa` render จากไฟล์นี้ตอน build แล้วดึง GAS สดในพื้นหลัง · `/sync` ยังเรียก GAS สด · ข้อ "หน้า Data Center อ่านไฟล์เหล่านี้เท่านั้น" ถูกแทนเฉพาะส่วนค่าล่าสุดของ PM2.5 บนหน้าแรกด้วย [ADR-0020](0020-gistda-pm25-hourly-gas-fetch-and-live-browser-read.md) (3 ธ.ค. 2569): เบราว์เซอร์อ่านจาก GISTDA ตรง ส่วนอื่นของหน้าแรกและหน้าอื่นยังอ่านแค่ snapshot
 - เกี่ยวข้อง: SPEC §3, §6, SCHEMA §7
 
 ## บริบท
