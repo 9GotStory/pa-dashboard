@@ -930,17 +930,18 @@ function doGet(e) {
     return handleDiag(e);
   }
 
-  // Data Center catalog, report, registry_population and sync_status (SCHEMA
-  // §3.1, §3.2, §3.9, §3.10), for the prebuild script, hdc-catalog.js, the
-  // /sync upload and /sync's data dates. Read under the script lock, so a
-  // build never reads a sheet that saveTableYear or save_registry_population
-  // is clearing and rewriting.
+  // Data Center catalog, report, registry_population, sync_status and pm25
+  // (SCHEMA §3.1, §3.2, §3.9, §3.10, §3.11), for the prebuild script,
+  // hdc-catalog.js, the /sync upload and /sync's data dates. Read under the
+  // script lock, so a build never reads a sheet that saveTableYear,
+  // save_registry_population or syncPm25 is writing.
   const action = e.parameter.action;
   if (
     action === "catalog" ||
     action === "report" ||
     action === "registry_population" ||
-    action === "sync_status"
+    action === "sync_status" ||
+    action === "pm25"
   ) {
     // readSettings takes and releases the lock itself on a cache miss: read
     // it before taking the lock (SCHEMA §3, same as doPost).
@@ -958,7 +959,8 @@ function doGet(e) {
       return createJsonOutput(action === "catalog" ? dcGetCatalog(settings)
         : action === "report" ? dcGetReport(e.parameter.id, settings)
           : action === "registry_population" ? dcGetRegistryPopulation()
-            : dcGetSyncStatus(settings));
+            : action === "sync_status" ? dcGetSyncStatus(settings)
+              : dcGetPm25());
     } catch (err) {
       // Every error is a JSON answer (SCHEMA §3), not the Apps Script error page.
       Logger.log("doGet " + action + " failed: " + err);
@@ -1276,6 +1278,16 @@ function handleDiag(e) {
       out.setupDcSeed = dcSetupSeed();
     } catch (err) {
       out.setupDcSeed = "error: " + String(err);
+    }
+  }
+
+  // Optional (Track P): create pm25_daily and the hourly syncPm25 trigger
+  // (SCHEMA §3.6). Idempotent — neither is created twice.
+  if (e.parameter.setup === "pm25") {
+    try {
+      out.setupPm25 = dcSetupPm25();
+    } catch (err) {
+      out.setupPm25 = "error: " + String(err);
     }
   }
 

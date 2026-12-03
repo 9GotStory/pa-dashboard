@@ -139,6 +139,7 @@ function fakeSheet(name, values) {
  *   clock: { now: number },
  *   toasts: { message: string, title: string | undefined }[],
  *   menus: { name: string, items: { caption: string, functionName: string }[] }[],
+ *   triggers: { handler: string, everyHours?: number, everyDays?: number, atHour?: number }[],
  *   sheet: (name: string) => unknown[][] | null,
  *   maxRows: (name: string) => number | null,
  *   sheetNames: () => string[],
@@ -161,6 +162,8 @@ function fakeSheet(name, values) {
  *     same time compares equal).
  *   toasts: every Spreadsheet.toast, in order.
  *   menus: every menu added to the spreadsheet UI (onOpen).
+ *   triggers: the project's time-driven triggers (ScriptApp), each with the
+ *     handler function and the schedule its builder was given.
  *   sheet: a sheet's current data range (null if the sheet does not exist).
  *   maxRows: a sheet's row count including blank rows below the data.
  *   reads: how many times the code looked a sheet up by name
@@ -179,6 +182,7 @@ export function loadGas({ sheets = {}, fetch } = {}) {
   const properties = new Map();
   const toasts = [];
   const menus = [];
+  const triggers = [];
   const clock = { now: Date.now() };
   class ClockDate extends Date {
     constructor(...args) {
@@ -299,6 +303,26 @@ export function loadGas({ sheets = {}, fetch } = {}) {
         getContent: () => content,
       }),
     },
+    // Time-driven triggers only: the builder methods the code uses, so any
+    // other fails as "not a function" instead of being ignored.
+    ScriptApp: {
+      getProjectTriggers: () =>
+        triggers.map((t) => ({ getHandlerFunction: () => t.handler, getEventType: () => "CLOCK" })),
+      newTrigger: (handler) => {
+        const trigger = { handler };
+        const builder = {
+          timeBased: () => builder,
+          everyHours: (n) => ((trigger.everyHours = n), builder),
+          everyDays: (n) => ((trigger.everyDays = n), builder),
+          atHour: (hour) => ((trigger.atHour = hour), builder),
+          create: () => {
+            triggers.push(trigger);
+            return { getHandlerFunction: () => handler };
+          },
+        };
+        return builder;
+      },
+    },
     Utilities: {
       sleep: () => {},
       // Only the pattern the code uses; any other fails loudly instead of
@@ -330,6 +354,7 @@ export function loadGas({ sheets = {}, fetch } = {}) {
     clock,
     toasts,
     menus,
+    triggers,
     sheet: (name) => (book.has(name) ? book.get(name).getDataRange().getValues() : null),
     maxRows: (name) => (book.has(name) ? book.get(name).getMaxRows() : null),
     sheetNames: () => [...book.keys()],
