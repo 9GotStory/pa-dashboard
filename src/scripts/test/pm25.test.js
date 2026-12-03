@@ -480,7 +480,7 @@ test("yesterday's district value arriving asks for one rebuild that day; later r
   );
 });
 
-test("rebuild quota used up → the hook is not called, one ERROR PM2.5 rebuild not requested, and no retry later that day", () => {
+test("rebuild quota used up → the hook is not called, one ERROR PM2.5 rebuild not requested (quota), and no retry later that day", () => {
   const h = load({ fetch: gistda(realCsv), sheets: { pm25_daily: [HEADER] } });
   h.properties.set("pm25_filled_through", "2026-11");
   h.properties.set("rebuild_count_2026-12-02", "5");
@@ -491,8 +491,40 @@ test("rebuild quota used up → the hook is not called, one ERROR PM2.5 rebuild 
   assert.equal(hookCalls(h), 0);
   assert.deepEqual(logged(h), [
     ["SUCCESS", "PM2.5 synced up to 2026-12-01"],
-    ["ERROR", "PM2.5 rebuild not requested"],
+    ["ERROR", "PM2.5 rebuild not requested (quota)"],
   ]);
+});
+
+test("Deploy Hook answers 500 → one ERROR row, the one requestRebuild writes, and no retry later that day", () => {
+  const sync = gistda(realCsv);
+  const h = load({
+    fetch: (url, payload) => (url === HOOK ? { code: 500, body: { success: false } } : sync(url, payload)),
+    sheets: { pm25_daily: [HEADER] },
+  });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-02T10:00:00");
+  runAt(h, "2026-12-02T11:00:00");
+
+  assert.equal(hookCalls(h), 1);
+  assert.deepEqual(logged(h), [
+    ["SUCCESS", "PM2.5 synced up to 2026-12-01"],
+    ["ERROR", "Rebuild failed"],
+  ]);
+});
+
+// An empty deploy_hook_url turns rebuilds off (SCHEMA §2.1): not an error.
+test("deploy_hook_url empty → no rebuild and no ERROR", () => {
+  const h = load({
+    fetch: gistda(realCsv),
+    sheets: { settings: [SETTINGS[0], [1, 2570, 54, 5406, ""]], pm25_daily: [HEADER] },
+  });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-02T10:00:00");
+
+  assert.equal(hookCalls(h), 0);
+  assert.deepEqual(logged(h), [["SUCCESS", "PM2.5 synced up to 2026-12-01"]]);
 });
 
 test("another execution holds the lock → the round is skipped: no GISTDA request, no row and no system_logs", () => {
@@ -567,4 +599,30 @@ test("a write that throws (Sheets timed out) keeps pm25_filled_through, so the m
   assert.deepEqual(gistdaRequests(h), pairs(["2026-11-30", "2026-12-02"]));
   assert.equal(h.properties.get("pm25_filled_through"), "2026-10");
   assert.equal(h.lock.releaseLock, h.lock.tryLock);
+});
+
+// A month that has ended always has values (only 28–29 Jul 2567 are missing,
+// SCHEMA §12.1), and a month passed is never asked again: a fill CSV with no
+// row is not a pass.
+test("a month fill whose CSV has its header but no row fails as a malformed row: pm25_filled_through stays and the month is asked again", () => {
+  let empty = true;
+  const h = load({
+    fetch: gistda((kind, dt1) => {
+      const res = madeUpCsv(kind, dt1);
+      return empty && kind === "Tambon" && dt1 === "2026-11-30"
+        ? { ...res, body: res.body.split("\n")[0] + "\n" }
+        : res;
+    }),
+    sheets: { pm25_daily: [HEADER] },
+  });
+  h.properties.set("pm25_filled_through", "2026-10");
+
+  const first = rounds(h, ["2026-12-03T01:00:00"]);
+  const errors = logged(h).filter(([type]) => type === "ERROR");
+  empty = false;
+  const second = rounds(h, ["2026-12-03T02:00:00"]);
+
+  assert.deepEqual(first, [{ requests: pairs(["2026-11-30", "2026-12-03"]), filledThrough: "2026-10" }]);
+  assert.deepEqual(errors, [["ERROR", "PM2.5 CSV row malformed"]]);
+  assert.deepEqual(second, [{ requests: pairs(["2026-11-30", "2026-12-03"]), filledThrough: "2026-11" }]);
 });

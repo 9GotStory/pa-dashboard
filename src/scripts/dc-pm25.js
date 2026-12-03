@@ -49,7 +49,7 @@ const DC_PM25_ERROR_MESSAGES = {
   tambon: "PM2.5 tambons do not match tambon_master",
   row: "PM2.5 CSV row malformed",
   sheet: "PM2.5 sheet pm25_daily missing",
-  rebuild: "PM2.5 rebuild not requested",
+  rebuild: "PM2.5 rebuild not requested (quota)",
 };
 
 /**
@@ -107,18 +107,18 @@ function dcPm25Round(settings) {
   const lastEndedMonth = dcPm25AddMonths(today.slice(0, 7), -1);
   // A month that fails stops the fill here; the next round starts at it.
   for (let n = 0; n < DC_PM25_FILL_MONTHS_PER_ROUND && month <= lastEndedMonth; n++) {
-    if (!dcPm25FetchPair(dcPm25LastDay(month), districtCode, tambonIds, today, values)) break;
+    if (!dcPm25FetchPair(dcPm25LastDay(month), true, districtCode, tambonIds, today, values)) break;
     filledThrough = month;
     month = dcPm25AddMonths(month, 1);
   }
-  dcPm25FetchPair(today, districtCode, tambonIds, today, values);
+  dcPm25FetchPair(today, false, districtCode, tambonIds, today, values);
 
   const written = dcPm25Write(values, today, districtCode);
   // Only after the write: a month whose rows were not written is filled again.
   if (filledThrough !== filledBefore) props.setProperty(DC_PM25_FILLED_THROUGH, filledThrough);
   if (written === null) return;
   if (written.latestAfter > written.latestBefore) {
-    logToSheet("SUCCESS", "PM2.5 synced up to " + written.latestAfter, written.rows + " rows written");
+    logToSheet("SUCCESS", "PM2.5 synced up to " + written.latestAfter, written.rowsWritten + " rows written");
   }
 
   const yesterday = dcPm25AddDays(today, -1);
@@ -128,19 +128,26 @@ function dcPm25Round(settings) {
     // Remembered even when it failed: no retry every hour, the value goes up
     // with the next rebuild.
     props.setProperty(DC_PM25_REBUILT_FOR, yesterday);
-    if (res.status !== "success") dcPm25Error(today, "rebuild", res.message);
+    // A failed Deploy Hook is already an ERROR row of requestRebuild's, and an
+    // empty deploy_hook_url means rebuilds are off: only the quota is logged
+    // here (SCHEMA §3.7 message).
+    if (res.status !== "success" && res.message.indexOf("Rebuild quota exceeded") === 0) {
+      dcPm25Error(today, "rebuild", res.message);
+    }
   }
 }
 
 /**
  * Download the district's and the tambons' CSV of one dt1 and add their
  * values to `values` only when both pass (SCHEMA §12.2 step 5). The tambon CSV
- * is not requested when the district's failed. Returns whether both passed;
- * a failure is logged as its error kind.
+ * is not requested when the district's failed. needsRows (a month fill) fails
+ * a CSV without rows: a month that has ended always has values, and a month
+ * passed is never asked again. Returns whether both passed; a failure is
+ * logged as its error kind.
  */
-function dcPm25FetchPair(dt1, districtCode, tambonIds, today, values) {
-  const amphoe = dcPm25Csv("Amphoe", dt1, districtCode, tambonIds);
-  const tambon = amphoe.error ? null : dcPm25Csv("Tambon", dt1, districtCode, tambonIds);
+function dcPm25FetchPair(dt1, needsRows, districtCode, tambonIds, today, values) {
+  const amphoe = dcPm25Csv("Amphoe", dt1, needsRows, districtCode, tambonIds);
+  const tambon = amphoe.error ? null : dcPm25Csv("Tambon", dt1, needsRows, districtCode, tambonIds);
   const failed = amphoe.error ? amphoe : tambon.error ? tambon : null;
   if (failed) {
     dcPm25Error(today, failed.error, failed.details);
@@ -156,10 +163,10 @@ function dcPm25FetchPair(dt1, districtCode, tambonIds, today, values) {
  * One GISTDA CSV (SCHEMA §12.1) checked whole: HTTP 200, the header of its
  * kind, every row in แพร่/สอง with a YYYY-MM-DD date and a finite non-negative
  * value, no (date, area) twice, and for tambons every name in tambonIds and
- * every date with all of them. Returns { rows: [[date, area_code, pm25]] } or
- * { error: kind, details }.
+ * every date with all of them; with needsRows, at least one row. Returns
+ * { rows: [[date, area_code, pm25]] } or { error: kind, details }.
  */
-function dcPm25Csv(kind, dt1, districtCode, tambonIds) {
+function dcPm25Csv(kind, dt1, needsRows, districtCode, tambonIds) {
   const where = kind + " CSV dt1=" + dt1;
   let res;
   try {
@@ -180,25 +187,26 @@ function dcPm25Csv(kind, dt1, districtCode, tambonIds) {
   if (dcPm25Fields(lines[0] || "").join(",") !== header.join(",")) {
     return { error: "header", details: where + ": " + (lines[0] || "(empty)") };
   }
+  if (needsRows && lines.length < 2) return { error: "row", details: where + ": no rows" };
 
   const rows = [];
   const seen = {};
   const tambonsOfDate = {};
   for (let i = 1; i < lines.length; i++) {
-    const f = dcPm25Fields(lines[i]);
-    const date = f[f.length - 1];
-    const raw = f[f.length - 2];
+    const fields = dcPm25Fields(lines[i]);
+    const date = fields[fields.length - 1];
+    const raw = fields[fields.length - 2];
     const pm25 = Number(raw);
     const malformed = { error: "row", details: where + " line " + (i + 1) + ": " + lines[i] };
-    if (f.length !== header.length || f[0] !== DC_PM25_PROVINCE_NAME || f[1] !== DC_PM25_DISTRICT_NAME)
+    if (fields.length !== header.length || fields[0] !== DC_PM25_PROVINCE_NAME || fields[1] !== DC_PM25_DISTRICT_NAME)
       return malformed;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || raw === "" || !isFinite(pm25) || pm25 < 0) return malformed;
     let areaCode = districtCode;
     if (kind === "Tambon") {
-      if (!Object.prototype.hasOwnProperty.call(tambonIds, f[2])) {
-        return { error: "tambon", details: where + ": " + f[2] + " is not a tambon of " + districtCode };
+      if (!Object.prototype.hasOwnProperty.call(tambonIds, fields[2])) {
+        return { error: "tambon", details: where + ": " + fields[2] + " is not a tambon of " + districtCode };
       }
-      areaCode = tambonIds[f[2]];
+      areaCode = tambonIds[fields[2]];
       tambonsOfDate[date] = (tambonsOfDate[date] || 0) + 1;
     }
     if (seen[date + "|" + areaCode]) return malformed;
@@ -207,13 +215,14 @@ function dcPm25Csv(kind, dt1, districtCode, tambonIds) {
   }
 
   const tambonCount = Object.keys(tambonIds).length;
-  const short = Object.keys(tambonsOfDate).filter(function (date) {
+  const shortDates = Object.keys(tambonsOfDate).filter(function (date) {
     return tambonsOfDate[date] !== tambonCount;
   });
-  if (short.length > 0) {
+  if (shortDates.length > 0) {
     return {
       error: "tambon",
-      details: where + ": " + short[0] + " has " + tambonsOfDate[short[0]] + " of " + tambonCount + " tambons",
+      details:
+        where + ": " + shortDates[0] + " has " + tambonsOfDate[shortDates[0]] + " of " + tambonCount + " tambons",
     };
   }
   return { rows: rows };
@@ -235,7 +244,10 @@ function dcPm25Fields(line) {
  * the rows from the first one that changed to the end are written, in one
  * setValues.
  *
- * Returns null when there is nothing to write, else { rows written,
+ * The caller must hold the script lock (syncPm25): this function never
+ * calls LockService (SCHEMA §3).
+ *
+ * Returns null when there is nothing to write, else { rowsWritten,
  * latestBefore and latestAfter (the district's latest date, "" if none),
  * hasYesterday (the district has a row for yesterday) }.
  */
@@ -307,7 +319,7 @@ function dcPm25Write(values, today, districtCode) {
   sheet.getRange(first + 2, 1, span.length, table.header.length).setValues(span);
 
   return {
-    rows: keys.length,
+    rowsWritten: keys.length,
     latestBefore: latestBefore,
     latestAfter: latestAfter,
     hasYesterday: entryOf[dcPm25AddDays(today, -1) + "|" + districtCode] !== undefined,
@@ -328,14 +340,14 @@ function dcPm25Error(today, kind, details) {
 
 /** date (YYYY-MM-DD) moved by n days. */
 function dcPm25AddDays(date, n) {
-  const p = date.split("-").map(Number);
-  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+  const parts = date.split("-").map(Number);
+  return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + n)).toISOString().slice(0, 10);
 }
 
 /** month (YYYY-MM) moved by n months. */
 function dcPm25AddMonths(month, n) {
-  const p = month.split("-").map(Number);
-  return new Date(Date.UTC(p[0], p[1] - 1 + n, 1)).toISOString().slice(0, 7);
+  const parts = month.split("-").map(Number);
+  return new Date(Date.UTC(parts[0], parts[1] - 1 + n, 1)).toISOString().slice(0, 7);
 }
 
 /** The last day (YYYY-MM-DD) of month (YYYY-MM). */
