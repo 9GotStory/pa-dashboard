@@ -1,8 +1,8 @@
 # SPEC — Song Health Data Center
 
-> สถานะ: ร่าง v1.0 · 23 พ.ย. 2569 · ขอบเขต: เฟส 1, เฟส 2 ส่วนประชากรทะเบียนราษฎร (§2.3), หน้าแรกตาม V7.6 (§2.4), หน้ารายงานสุขภาพตาม V1.4 (§2.5), ประชากรรายหมู่บ้าน (§2.6), หน้ารายงานตาม V0.4.2 (§2.7), รายงานประชากร (§2.8), มุมมองที่เพิ่มของหน้ารายงาน (§2.9), งานดูแลระบบบนหน้า `/sync` (§2.10), PA render ตอน build กับ PA ปีที่ปิดแล้ว (§2.11) และ motion การบอกสถานะ การลดความรกของหน้ารายงาน กับ PA ใต้กรอบของ Data Center (§2.12) · ข้อตัดสินใจทั้งหมดอยู่ใน §15 และบันทึกเหตุผลใน `docs/adr/`
+> สถานะ: ร่าง v1.1 · 3 ธ.ค. 2569 · ขอบเขต: เฟส 1, เฟส 2 ส่วนประชากรทะเบียนราษฎร (§2.3), หน้าแรกตาม V7.6 (§2.4), หน้ารายงานสุขภาพตาม V1.4 (§2.5), ประชากรรายหมู่บ้าน (§2.6), หน้ารายงานตาม V0.4.2 (§2.7), รายงานประชากร (§2.8), มุมมองที่เพิ่มของหน้ารายงาน (§2.9), งานดูแลระบบบนหน้า `/sync` (§2.10), PA render ตอน build กับ PA ปีที่ปิดแล้ว (§2.11), motion การบอกสถานะ การลดความรกของหน้ารายงาน กับ PA ใต้กรอบของ Data Center (§2.12) และ PM2.5 จาก GISTDA บนหน้าแรกและในรายงานสุขภาพ (§2.13) · ข้อตัดสินใจทั้งหมดอยู่ใน §15 และบันทึกเหตุผลใน `docs/adr/`
 > เอกสารคู่กัน: [SCHEMA.md](SCHEMA.md) (โครงชีต, สัญญา API, ไฟล์ snapshot, กติกาคำนวณ, seed), [FEATURES.md](FEATURES.md) (รายการงาน), [GLOSSARY.md](GLOSSARY.md) (คำศัพท์ที่ใช้ในเอกสารและโค้ด), [CODING_STANDARDS.md](CODING_STANDARDS.md) (มาตรฐานโค้ดที่ใช้ตรวจ PR)
-> ต้นแบบหน้าจอ: หน้าแรกและสีของทุกหน้าใช้ V7.6 (`docs/reference/v7-6/design.md` กับไฟล์ HTML, ADR-0012) · `/reports` ใช้ V1.4 (`docs/reference/reports-v1-4/` handoff กับไฟล์ HTML, ADR-0013) · `/reports/{id}` ใช้ V0.4.2 (`docs/reference/report-detail-v0-4-2/` notes ไฟล์ HTML และภาพ, ADR-0015) แทนโครงหน้าตาม R6 (`docs/reference/song-health-data-center-review-03-epi-real-response-r6.html`) ซึ่งหน้าที่ยังไม่ได้ทำใหม่ใช้อยู่ระหว่าง Track J · ทั้งหมดเป็นแบบหน้าตาและการใช้งานเท่านั้น ตัวเลขและข้อมูลในไฟล์เป็นข้อมูลจำลองหรือคัดลอกไว้ ไม่ใช้เป็นแหล่งข้อมูล (GLOSSARY)
+> ต้นแบบหน้าจอ: หน้าแรกและสีของทุกหน้าใช้ V7.6 (`docs/reference/v7-6/design.md` กับไฟล์ HTML, ADR-0012) · `/reports` ใช้ V1.4 (`docs/reference/reports-v1-4/` handoff กับไฟล์ HTML, ADR-0013) · `/reports/{id}` ใช้ V0.4.2 (`docs/reference/report-detail-v0-4-2/` notes ไฟล์ HTML และภาพ, ADR-0015) แทนโครงหน้าตาม R6 (`docs/reference/song-health-data-center-review-03-epi-real-response-r6.html`) ซึ่งหน้าที่ยังไม่ได้ทำใหม่ใช้อยู่ระหว่าง Track J · ส่วนคุณภาพอากาศของหน้าแรกและ `/reports/pm25` ใช้ PM2.5 V0.2 (`docs/reference/pm25-v0-2/` notes ไฟล์ HTML และภาพ, ADR-0020) · ทั้งหมดเป็นแบบหน้าตาและการใช้งานเท่านั้น ตัวเลขและข้อมูลในไฟล์เป็นข้อมูลจำลองหรือคัดลอกไว้ ไม่ใช้เป็นแหล่งข้อมูล (GLOSSARY)
 
 ---
 
@@ -42,7 +42,7 @@
 
 spec issue [#172](https://github.com/9GotStory/pa-dashboard/issues/172) (6 พ.ย. 2569) · ticket F23–F29 ใน FEATURES ส่วนเฟส 2 · เหตุผลใน ADR-0011
 
-หน้าแรกแสดงประชากรทะเบียนราษฎร ณ 31 ธ.ค. ของปีล่าสุดที่อัปโหลด เป็นนิยามเดียวของประชากรทั้งหน้า และเป็นแหล่งข้อมูลเดียวที่ไม่ใช่ HDC
+หน้าแรกแสดงประชากรทะเบียนราษฎร ณ 31 ธ.ค. ของปีล่าสุดที่อัปโหลด เป็นนิยามเดียวของประชากรทั้งหน้า และเป็นแหล่งข้อมูลเดียวที่ไม่ใช่ HDC จนถึง Track P ซึ่งเพิ่ม GISTDA (§2.13)
 
 - **ข้อมูลเข้า:** ผู้ดูแลดาวน์โหลดไฟล์รายปีสองไฟล์จาก stat.bora คือ `stat_m{yy}.txt` (ประชากรและบ้านรายตำบลและรายหมู่บ้าน ใช้แทน `stat_t{yy}.txt` ตั้งแต่ Track I §2.6, ADR-0014) และ `{yy}12cc{จังหวัด}.txt` (ไฟล์อายุ: จำนวนรายปีอายุแยกเพศรายตำบล) แล้วอัปโหลดในส่วนใหม่ของหน้า `/sync` (§12.1) เบราว์เซอร์ตรวจไฟล์ก่อนส่ง GAS ตรวจซ้ำแล้วเก็บแถวของอำเภอตามรูปแบบไฟล์ต้นทางในชีตใหม่ของ PA-Data (SCHEMA §2.6–2.8, §3.8, §11) แล้วสั่ง rebuild ครั้งเดียว
 - **snapshot:** prebuild ดึง `?action=registry_population` เป็น `population.json` (§6) หน้าแรกคำนวณตอน build
@@ -132,6 +132,19 @@ spec issue [#172](https://github.com/9GotStory/pa-dashboard/issues/172) (6 พ.�
 - **PA** (ADR-0019, §9.1, §11): `/pa` และ `/pa/{ปี}` อยู่ใต้ Masthead และ Footer · สีเป็นโทนของ Data Center ผ่าน token · ตัวเลขและพฤติกรรมคงเดิม (`pa:compare` ได้ "PA unchanged") · ไม่ใช้ Motion
 - **ไม่ทำ:** เปลี่ยนสี (token `dc-*`) ฟอนต์ โครงหน้า ลำดับเนื้อหา และเมนู · dark mode · ชื่อรายงานยังเป็นของ HDC · scroll reveal ตัวเลขวิ่งนับขึ้น animation ของ layout และ animation ระหว่างหน้า (§9.1) · toast ใน Data Center · เปลี่ยนกราฟ SVG และ control ที่เขียนเองไปใช้ไลบรารี (ADR-0018) · แก้ไฟล์ PA ที่ frozen นอกข้อยกเว้นของ ADR-0019 (CODING_STANDARDS §1) · GAS ชีต และ snapshot ไม่เปลี่ยน
 
+### 2.13 PM2.5 จาก GISTDA บนหน้าแรกและในรายงานสุขภาพ (Track P)
+
+spec issue [#390](https://github.com/9GotStory/pa-dashboard/issues/390) (grill 3 ธ.ค. 2569) · เหตุผลใน ADR-0020 ซึ่งแทนข้อ "หน้า Data Center อ่านไฟล์เหล่านี้เท่านั้น" ของ ADR-0006 เฉพาะส่วนค่าล่าสุดของ PM2.5 บนหน้าแรก · คำศัพท์ใน GLOSSARY ("GISTDA" และหมวด "คุณภาพอากาศ") · ต้นแบบ PM2.5 V0.2 · ticket F100–F107 ใน FEATURES ส่วน Track P
+
+- **ที่มา:** อำเภอสองมีฤดูฝุ่นทุกปี แต่ Data Center ยังไม่มีข้อมูลคุณภาพอากาศ · GISTDA มีค่าประมาณ PM2.5 จากดาวเทียมของอำเภอและของตำบลทุกชั่วโมง แต่ endpoint ในรายการข้อมูลเปิดให้แค่ค่าของชั่วโมงล่าสุด ค่ารายวันย้อนหลังมีเฉพาะที่หน้าดาวน์โหลดของเว็บ GISTDA ซึ่งไม่มีเอกสาร (SCHEMA §12.1) · ค่ามาตรฐานและระดับคุณภาพอากาศกำหนดจากค่าเฉลี่ย 24 ชั่วโมง ไม่ใช่ค่าของชั่วโมงเดียว
+- **แหล่งข้อมูลที่สาม** ต่อจาก HDC และ stat.bora (GLOSSARY "GISTDA") · บนเว็บเรียกค่านี้ว่า **ค่าประมาณ PM2.5 จากดาวเทียม** และเขียนกำกับ "(GISTDA)" เสมอ
+- **GAS เก็บ PM2.5 รายวัน** ของอำเภอและ 8 ตำบล ตั้งแต่ 1 ม.ค. 2567 ด้วย trigger รายชั่วโมงของตัวเองที่แยกจาก `syncAllData` ลงชีตใหม่ `pm25_daily` (SCHEMA §2.9, §12.2) · เก็บเฉพาะวันที่จบแล้ว ทุกรอบแทนที่ค่าของ 31 วันล่าสุดด้วยค่าที่ GISTDA ให้รอบนั้น และเติมเดือนที่จบแล้วซึ่งยังไม่เคยเติมเต็มเดือน · สั่ง rebuild วันละครั้งเมื่อค่าของเมื่อวานเข้ามาครั้งแรก (§6.3) · GISTDA ล่มไม่กระทบ sync ของ HDC และ build
+- **snapshot:** prebuild ดึง `?action=pm25` เป็น `pm25.json` (§6) · ยังไม่มีข้อมูลไม่ทำให้ build ล้ม
+- **หน้าแรก** (§9.2): ส่วนใหม่ "คุณภาพอากาศ อำเภอสอง" ต่อจากโครงสร้างประชากร ก่อนรายงานตามหัวข้อ: ค่าล่าสุดที่เบราว์เซอร์ดึงจาก GISTDA ตรง (ADR-0020) กับแนวโน้ม PM2.5 รายวัน 30 วันและวันที่เกินมาตรฐานของปีงบประมาณจาก snapshot · "ที่มาของข้อมูล" เพิ่ม GISTDA
+- **รายงาน PM2.5 รายวัน** ที่ `/reports/pm25` (§4, §5.7, §9.4.2) แบบเดียวกับรายงานประชากร จัดตามปีงบประมาณ ทั้งอำเภอหรือรายตำบล
+- **ค่าของเมื่อวานขึ้นเว็บ** ภายในราวหนึ่งชั่วโมงหลัง GISTDA ปิดค่าของวันนั้น บวกเวลา build เพราะ trigger รันทุกชั่วโมง · ยังไม่รู้ว่า GISTDA ปิดค่าของวันตอนกี่โมง F107 วัดบนเว็บจริงแล้วแก้ประโยคนี้
+- **ไม่ทำ:** ข้อมูลอื่นของ GISTDA (อากาศ จุดความร้อน) · เก็บค่ารายชั่วโมงและค่าคาดการณ์ที่ผ่านไปแล้ว · เทียบกับอำเภอหรือจังหวัดอื่น · ระบายสีแผนที่ตำบลตาม PM2.5 (8 ตำบลต่างกันแค่ 3 วันในปีงบประมาณ 2569, SCHEMA §12.5) · การแจ้งเตือนเมื่อค่าเกินมาตรฐาน · ค่าจากสถานีวัดของกรมควบคุมมลพิษ (Air4Thai) และดัชนีคุณภาพอากาศ (AQI) ซึ่งเป็นอีกตัวเลขหนึ่ง · ปุ่มหรือสถานะของ PM2.5 บน `/sync` (ผู้ดูแลดูจาก `system_logs` และชีต) · PA ไม่เปลี่ยน
+
 ## 3. ภาพรวมระบบ
 
 ```
@@ -144,17 +157,19 @@ HDC Open Data (opendata.moph.go.th)
    │  POST (Content-Type: text/plain)
    ▼
 GAS Web App (src/scripts/*.js) ──► Google Sheets "PA-Data"
+   ▲  PM2.5 (Track P): trigger รายชั่วโมงของ GAS ดึง CSV รายวันจาก GISTDA (pm25.gistda.or.th) เอง ไม่ผ่าน POST
    │                      ▲
    │ POST rebuild         │ GET ?sheet=BATCH_ALL ฯลฯ (PA ดึงสดในพื้นหลังหลังหน้าแสดงแล้ว, Track N)
    ▼                      │
 Cloudflare Deploy Hook ──► Cloudflare Pages build
-                             prebuild: build-snapshot.mjs → GET ?action=catalog / ?action=report / ?action=registry_population / ?sheet=BATCH_ALL ฯลฯ (Track N) → public/data/*.json
+                             prebuild: build-snapshot.mjs → GET ?action=catalog / ?action=report / ?action=registry_population / ?sheet=BATCH_ALL ฯลฯ (Track N) / ?action=pm25 (Track P) → public/data/*.json
                              next build (static export) → CDN
    https://<project>.pages.dev
-   /                     Data Center หน้าแรก       ← public/data/catalog.json, population.json
+   /                     Data Center หน้าแรก       ← public/data/catalog.json, population.json, pm25.json (Track P) + ค่าล่าสุดของ PM2.5 จาก GISTDA สดในเบราว์เซอร์ (Track P)
    /reports              รายงานสุขภาพ            ← public/data/catalog.json
    /reports/{id}         หน้ารายงาน              ← public/data/reports/{id}.json
    /reports/population   รายงานประชากร (Track K)  ← public/data/reports/population.json
+   /reports/pm25         รายงาน PM2.5 รายวัน (Track P) ← public/data/pm25.json
    /pa                   PA Dashboard (ย้ายมา)    ← public/data/pa.json ตอน build แล้ว GAS สด (Track N)
    /pa/{ปี}              PA ปีที่ปิดแล้ว (Track N)  ← data/pa-years/{ปี}.json ตอน build
    /sync                 Sync (เดิม + เลือกปี)     ← GAS สด (เดิม)
@@ -164,9 +179,10 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 หลักการ:
 
-- **หน้า Data Center ไม่เรียก GAS** หน้า Data Center อ่านไฟล์ใน `public/data/` ที่สร้างตอน build ทำให้เปิดได้ทันที ไม่ล้มตาม GAS และ GAS รับโหลดเฉพาะตอน build (ราว 2 + จำนวนรายงาน คำขอต่อ build และตั้งแต่ Track N อีก 3 + จำนวนแท็บ registry ของ PA) · `/sync` ยังเรียก GAS สดเหมือนเดิม · ตั้งแต่ Track N (ADR-0017) PA ไม่รอ GAS ตอนโหลดแรก: HTML มีตัวเลขของ build แล้วดึง GAS สดในพื้นหลัง GAS จึงยังรับคำขอทุกครั้งที่เปิด `/pa` เหมือนเดิม ส่วน `/pa/{ปี}` ไม่เรียก GAS
-- ข้อมูลบนเว็บสดเท่ากับ build ล่าสุด GAS สั่ง rebuild เองหลัง sync เสร็จ (ผ่าน Deploy Hook) จึงตามรอบ sync รายวัน
-- ช่องทางหลักของการดึงข้อมูลยังเป็นฝั่ง client แล้วส่งเข้า GAS เหมือนเดิม เพราะ daily trigger ของ GAS ดึงจาก MOPH ได้ไม่เสถียร
+- **หน้า Data Center ไม่เรียก GAS** หน้า Data Center อ่านไฟล์ใน `public/data/` ที่สร้างตอน build ทำให้เปิดได้ทันที ไม่ล้มตาม GAS และ GAS รับโหลดเฉพาะตอน build (ราว 2 + จำนวนรายงาน คำขอต่อ build และตั้งแต่ Track N อีก 3 + จำนวนแท็บ registry ของ PA) · `/sync` ยังเรียก GAS สดเหมือนเดิม · ตั้งแต่ Track N (ADR-0017) PA ไม่รอ GAS ตอนโหลดแรก: HTML มีตัวเลขของ build แล้วดึง GAS สดในพื้นหลัง GAS จึงยังรับคำขอทุกครั้งที่เปิด `/pa` เหมือนเดิม ส่วน `/pa/{ปี}` ไม่เรียก GAS · ตั้งแต่ Track P GAS รับเพิ่มอีก 1 คำขอต่อ build (`?action=pm25`)
+- **หน้าแรกเรียก GISTDA ตรง (Track P, ADR-0020):** ส่วนค่าล่าสุดของ PM2.5 บนหน้าแรกเบราว์เซอร์อ่านจาก endpoint ในรายการข้อมูลเปิดของ GISTDA (SCHEMA §12.1) ตอนเปิดหน้าและทุก 60 นาที เป็นครั้งแรกที่หน้า Data Center ดึงข้อมูลจากเว็บภายนอกตอนเปิดหน้า (ภาพแผนที่จาก OpenStreetMap ของ §9.2 เป็นภาพพื้นหลัง ไม่ใช่ข้อมูล) · GISTDA ล่มหรือเปลี่ยน endpoint → ส่วนนั้นหายจากหน้า ส่วนอื่นของหน้าไม่กระทบ · ยังไม่เรียก GAS และหน้าอื่นของ Data Center ไม่ดึงข้อมูลจากเว็บภายนอก
+- ข้อมูลบนเว็บสดเท่ากับ build ล่าสุด GAS สั่ง rebuild เองหลัง sync เสร็จ (ผ่าน Deploy Hook) จึงตามรอบ sync รายวัน และตั้งแต่ Track P เมื่อค่า PM2.5 ของเมื่อวานเข้ามา (§6.3) · ยกเว้นค่าล่าสุดของ PM2.5 บนหน้าแรกซึ่งดึงสด
+- ช่องทางหลักของการดึงข้อมูลยังเป็นฝั่ง client แล้วส่งเข้า GAS เหมือนเดิม เพราะ daily trigger ของ GAS ดึงจาก MOPH ได้ไม่เสถียร · PM2.5 เป็นข้อยกเว้น: trigger รายชั่วโมงของ GAS ดึงจาก GISTDA เอง (ADR-0020) ซึ่ง `UrlFetchApp` เรียกได้ (ผู้ดูแลลองจากโปรเจกต์ Apps Script แยก 3 ธ.ค. 2569) และแยกจาก `syncAllData` ที่ดึงจาก MOPH
 - GAS เป็นจุดเดียวที่ whitelist ตาราง กรองพื้นที่ จัดการชีตหลายปี และสั่ง rebuild
 - ข้อจำกัด GAS เดิมยังใช้: GET ส่งค่าทาง query string เท่านั้น ไม่มี custom header, POST ใช้ `Content-Type: text/plain`
 - โค้ด GAS ของ Data Center อยู่ในไฟล์ใหม่ `src/scripts/dc-*.js` (clasp push ทุกไฟล์ใน rootDir ที่ไม่อยู่ใน `.claspignore` ให้เอง) `รหัส.js` แก้เท่าที่จำเป็น (§12.4) · สคริปต์ node และเทสต์ที่อยู่ใต้ `src/scripts/` ต้องถูกกันใน `.claspignore` ทุกไฟล์ ไม่อย่างนั้นจะถูก push ขึ้น Apps Script และทำให้ทั้งโปรเจกต์พัง (ไฟล์ทุกไฟล์ถูกโหลดทุกครั้งที่รัน และ `require` ไม่มีใน GAS)
@@ -175,16 +191,18 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 | Path | หน้า | ไฟล์ | ข้อมูล |
 |---|---|---|---|
-| `/` | Data Center หน้าแรก | `src/app/(dc)/page.tsx` | catalog.json และ population.json (เฟส 2) ตอน build + GeoJSON |
+| `/` | Data Center หน้าแรก | `src/app/(dc)/page.tsx` | catalog.json และ population.json (เฟส 2) ตอน build + GeoJSON · ตั้งแต่ Track P pm25.json ตอน build (เฉพาะค่าที่ส่วนคุณภาพอากาศใช้ §9.2) และค่าล่าสุดของ PM2.5 จาก GISTDA ในเบราว์เซอร์ |
 | `/reports` | รายงานสุขภาพ | `src/app/(dc)/reports/page.tsx` | catalog.json ตอน build · query: `main`, `cat`, `q` กรองฝั่ง client (ค่าที่ยอมรับ: SCHEMA §9 `LibraryQuery`) · ลิงก์เก่าที่มี `page`, `size` ใช้ได้โดยไม่สนใจสองค่านี้ |
 | `/reports/[id]` | หน้ารายงาน | `src/app/(dc)/reports/[id]/page.tsx` | `generateStaticParams` จาก catalog.json · เบราว์เซอร์โหลด `/data/reports/{id}.json` · query ตัวกรองใน §9.4 (ค่าที่ยอมรับ: SCHEMA §9 `ReportQuery`) |
 | `/reports/population` | รายงานประชากร (Track K) | `src/app/(dc)/reports/population/page.tsx` | กรอบหน้าตอน build · เบราว์เซอร์โหลด `/data/reports/population.json` · query `year`, `area` (§9.4.1, ค่าที่ยอมรับ: SCHEMA §9 `PopulationQuery`) |
+| `/reports/pm25` | รายงาน PM2.5 รายวัน (Track P) | `src/app/(dc)/reports/pm25/page.tsx` | กรอบหน้าตอน build · เบราว์เซอร์โหลด `/data/pm25.json` · query `year`, `area` (§9.4.2, ค่าที่ยอมรับ: SCHEMA §9 `Pm25Query`) |
 | `/pa` | PA Dashboard | `src/app/pa/page.tsx` | ย้ายจาก `src/app/page.tsx` โดยไม่แก้เนื้อหา, ตั้ง metadata ใน `src/app/pa/layout.tsx` · ตั้งแต่ F83 (Track N): `pa.json` ตอน build ผ่านฟังก์ชันประมวลผลของ PA แล้วเบราว์เซอร์ดึง GAS สดในพื้นหลัง · query `cat` อ่านหลัง hydrate · `loading.tsx` เดิมของ PA (F13 ย้ายไป `src/app/pa/`) ลบไปแล้วใน #338: static export ไม่รองรับ `loading.js` และมันทำให้ Next.js ห่อหน้าด้วย Suspense ตารางที่ build ไว้ของ `/pa` และ `/pa/{ปี}` จึงซ่อนอยู่ใน `<div hidden id="S:0">` จนเบราว์เซอร์ parse ถึง `$RC(` · `npm run dc:budget` ล้มเมื่อ `/pa` หรือ `/pa/{ปี}` ใดใน `out/` ซ่อนเนื้อหารอ Suspense |
 | `/pa/[year]` | PA ปีที่ปิดแล้ว (Track N, F85) | `src/app/pa/[year]/page.tsx` | `generateStaticParams` จากไฟล์ใน `data/pa-years/` (`{ปี}.json` หนึ่งไฟล์ต่อปี SCHEMA §7) · ตอน build อ่านไฟล์ของปีนั้นผ่านฟังก์ชันประมวลผลเดียวกับ `/pa` ไม่ดึง GAS · query `cat` เหมือน `/pa` |
 | `/sync` | Sync | `src/app/sync/page.tsx` | เพิ่มตัวเลือกปีและสั่ง rebuild · เฟส 2 เพิ่มส่วนอัปโหลดประชากร · Track M เพิ่มวันที่ข้อมูลของปีที่เลือกและส่วนแค็ตตาล็อก HDC (§12.1) |
 
 - `/reports/[id]` เป็น route จริงได้ เพราะรายการรายงานรู้ตอน build (catalog.json) ตั้ง `dynamicParams = false` ให้ id ที่ไม่มีเป็น 404 รายงานที่เปิดใหม่ในชีตจะปรากฏหลัง rebuild
 - `/reports/population` เป็น segment คงที่ของตัวเอง ไม่ใช่ id หนึ่งของ `[id]` (ตัดสินใน F65 จากเอกสารของ Next.js 16.4.3 ใน `node_modules/next/dist/docs/`): ทั้งสองแบบ build ได้ใน static export เพราะ `[id]` มี `generateStaticParams` กับ `dynamicParams = false` อยู่แล้ว ตามที่ `01-app/02-guides/static-exports.md` กำหนด จึงตัดสินด้วยสองข้อ: (1) `[id]` คงเป็น route ของรายงาน HDC ล้วน `generateStaticParams` ยังวนแค่ catalog.json และไม่ต้องแยกกรณีภายในหน้า (2) หน้าไม่โหลด `TablePicker` และ chunk ของหน้าตาราง HDC ส่วนรายงาน HDC ก็ไม่โหลดโค้ดของรายงานประชากร (§9.6) · เอกสารของ App Router ใน 16.4.6 (เหมือน 16.4.3) ไม่ได้เขียนลำดับระหว่าง segment คงที่กับ dynamic segment ที่อยู่ระดับเดียวกัน (มีแต่ของ Pages Router: "Predefined API routes take precedence over dynamic API routes" ใน `02-pages/03-building-your-application/01-routing/07-api-routes.md`) แต่ไม่ต้องพึ่ง เพราะ `generateStaticParams` ของ `[id]` ไม่คืน `population` ใน `out/` จึงมี `reports/population.html` ไฟล์เดียว · id ของรายงาน HDC เป็น hex 32 หลัก (`opendata_id`) จึงไม่ชนกับ `population` (ADR-0016)
+- `/reports/pm25` (Track P) เป็น segment คงที่ด้วยเหตุผลเดียวกับ `/reports/population`: `generateStaticParams` ของ `[id]` ไม่คืน `pm25` รายงาน HDC ไม่โหลดโค้ดของรายงาน PM2.5 และ `pm25` ไม่ใช่ hex 32 หลัก
 - หน้าที่อ่าน query ด้วย `useSearchParams` ต้องห่อด้วย `<Suspense>` ตามข้อกำหนดของ static export
 - `/pa?cat=…` ใช้ได้เหมือนเดิม เพราะโค้ด PA อ่าน `?cat=` จาก `window.location.search` และเขียนกลับด้วย `window.location.pathname` ของหน้าเอง ไม่ผูกกับ path · ตั้งแต่ F83 อ่านหลัง hydrate (ข้อ "`?cat=`" ข้างล่าง)
 - **PA ตั้งแต่ Track N** (ADR-0017, §2.11):
@@ -241,7 +259,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 - รายงาน: `order` แล้วตาม `report_name`
 - `order` ว่างถือเป็นลำดับท้ายสุด เทียบชื่อด้วย `localeCompare(…, "th")`
 - การเรียงทำครั้งเดียวใน prebuild script และบันทึกลำดับไว้ใน catalog.json หน้าเว็บไม่ต้องเรียงซ้ำ · กลุ่ม หัวข้อ และหมวดที่ไม่มีรายงานที่ใช้งานเลย ไม่ถูกใส่ใน catalog.json
-- หมวด "ข้อมูลประชากร" ของรายงานประชากรไม่อยู่ใน catalog.json และอยู่ก่อนทุกหมวดเสมอ ไม่ใช้กติกาข้างบน (§5.6)
+- หมวด "ข้อมูลประชากร" ของรายงานประชากรไม่อยู่ใน catalog.json และอยู่ก่อนทุกหมวดเสมอ ไม่ใช้กติกาข้างบน (§5.6) · หมวด "สิ่งแวดล้อม" ของรายงาน PM2.5 (Track P) ก็ไม่อยู่ใน catalog.json และอยู่ถัดจาก "ข้อมูลประชากร" ก่อนหมวดของ HDC ทุกหมวด (§5.7)
 
 ### 5.5 ลิงก์ไปต้นทาง
 
@@ -250,7 +268,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 ### 5.6 รายงานประชากร (Track K)
 
-รายงานเดียวที่ไม่ได้มาจาก HDC (ADR-0016) · ค่าทั้งหมดกำหนดตายตัวในโค้ดเป็นค่าคงที่ `POPULATION_REPORT` ของชั้นข้อมูล (§9.5, type `PopulationReportEntry` ใน SCHEMA §9) ไม่อยู่ใน `catalog.json` `hdc_topics` หรือ `hdc_reports`
+รายงานแรกที่ไม่ได้มาจาก HDC (ADR-0016, Track P เพิ่มรายงาน PM2.5 §5.7) · ค่าทั้งหมดกำหนดตายตัวในโค้ดเป็นค่าคงที่ `POPULATION_REPORT` ของชั้นข้อมูล (§9.5, type `PopulationReportEntry` ใน SCHEMA §9) ไม่อยู่ใน `catalog.json` `hdc_topics` หรือ `hdc_reports`
 
 | ระดับ | ค่า |
 |---|---|
@@ -264,6 +282,21 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 - อยู่ในรายการเสมอ แม้ยังไม่มีข้อมูลประชากร (แสดง "ยังไม่มีข้อมูล" §9.3) · ไม่ผ่าน opt-in (§5.2) และไม่ใช่รายงานที่รอวิเคราะห์ · โค้ดที่วนรายงานของ HDC (`generateStaticParams` ของ `[id]`, รายงานที่รอวิเคราะห์, รายงานที่เกี่ยวข้อง) ไม่รวมรายงานนี้ ส่วน `dc:check` และ `dc:budget` เปิดหน้านี้ด้วย (§9.6)
 - `meta.json.report_count` ยังนับเฉพาะรายงานของ HDC · จำนวนบน `/reports` ("N รายงาน", "รายงานทั้งหมด") และบนหน้าแรกนับรายงานนี้ด้วย
 
+### 5.7 รายงาน PM2.5 รายวัน (Track P)
+
+รายงานที่สองที่ไม่ได้มาจาก HDC (ADR-0020) กำหนดตายตัวในโค้ดแบบเดียวกับรายงานประชากร (§5.6) เป็นค่าคงที่ `PM25_REPORT` ของชั้นข้อมูล (§9.5, type `Pm25ReportEntry` ใน SCHEMA §9) ไม่อยู่ใน `catalog.json` `hdc_topics` หรือ `hdc_reports`
+
+| ระดับ | ค่า |
+|---|---|
+| หมวด | `environment` "สิ่งแวดล้อม" |
+| หัวข้อ | `air-quality` "คุณภาพอากาศ" |
+| กลุ่ม | ไม่มี |
+| รายงาน | id `pm25` "PM2.5 รายวัน" ที่ `/reports/pm25` |
+
+- หน้าเว็บรวมรายงานนี้เข้ากับ catalog.json ตอน build เป็นหมวดที่สอง ถัดจาก "ข้อมูลประชากร" ก่อนหมวดของ HDC ทุกหมวด ในทุกที่เดียวกับรายงานประชากร: แถบซ้าย `<select>` และรายการของ `/reports` (§9.3) และส่วน "รายงานตามหัวข้อ" ของหน้าแรก (§9.2) · prebuild ไม่แก้ catalog.json
+- id `pm25`, `cat_id` `air-quality` และ `main_report_id` `environment` ไม่ใช่ hex 32 หลัก จึงไม่ชนกับค่าของ HDC · `?main=environment` และ `?cat=air-quality` ของ `/reports` เลือกหมวดหรือหัวข้อนี้ (SCHEMA §9 `LibraryQuery`)
+- กติกาอื่นเหมือนรายงานประชากร: อยู่ในรายการเสมอ แม้ยังไม่มีข้อมูล (แสดง "ยังไม่มีข้อมูล" เมื่อ build ไม่มี `pm25.json` §9.3) · ไม่ผ่าน opt-in และไม่ใช่รายงานที่รอวิเคราะห์ · โค้ดที่วนรายงานของ HDC ไม่รวมรายงานนี้ ส่วน `dc:check` และ `dc:budget` เปิดหน้านี้ด้วย (§9.6) · `meta.json.report_count` ไม่นับ จำนวนบน `/reports` และบนหน้าแรกนับ
+
 ## 6. Snapshot และการ build
 
 ### 6.1 ไฟล์ snapshot
@@ -275,6 +308,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | `public/data/reports/{opendata_id}.json` | แถวดิบของอำเภอ แยกเป็น block ต่อปี (SCHEMA §7) | < 500 KB ต่อไฟล์ (ก่อน gzip) |
 | `public/data/population.json` (เฟส 2) | แถวประชากร (`registry_population`) ของทุกปี และแถวอายุ (`registry_population_age`) กับแถวหมู่บ้าน (`registry_population_village`, Track I) เฉพาะปีล่าสุดที่มีแถวประชากร ไฟล์จึงไม่โตตามจำนวนปีของแถวอายุและแถวหมู่บ้าน (SCHEMA §7) | < 100 KB |
 | `public/data/reports/population.json` (Track K) | แถวประชากร แถวอายุ และแถวหมู่บ้านของทุกปีที่มีแถวประชากร สำหรับรายงานประชากร (SCHEMA §7) · โตปีละราว 51 KB ปี 2564–2568 ราว 256 KB งบนี้จึงพอราว 9 ปี และ prebuild เริ่มเตือน (80%) ราวปีที่ 8 ถ้าใกล้ถึงงบต้องตัดสินเรื่องจำนวนปีหรือรูปของไฟล์ใหม่ (ADR-0016) | < 500 KB (ก่อน gzip) งบเดียวกับ `reports/{id}.json` |
+| `public/data/pm25.json` (Track P) | PM2.5 รายวันของอำเภอ (`5406`) และ 8 ตำบล ตั้งแต่วันแรกถึงวันล่าสุดในชีต เป็น array เรียงตามวัน ค่าปัดทศนิยม 1 ตำแหน่ง (SCHEMA §7, §12.3) · ราว 15 KB ต่อปี (คำนวณจาก CSV ของ GISTDA 3 ธ.ค. 2569: ค่าตามที่ GISTDA ให้ไม่ปัดจะได้ราว 59 KB) งบนี้จึงพอหลายสิบปี · หน้าแรกอ่านตอน build รายงาน PM2.5 โหลดในเบราว์เซอร์ | < 500 KB (ก่อน gzip) งบเดียวกับ `reports/{id}.json` |
 | `public/data/pa.json` (Track N) | snapshot ของ PA: response ของ `BATCH_ALL`, `hospitals`, `tambon_master` และแท็บ registry ตาม `meta.registry` แบบไม่แปลง (SCHEMA §7, ADR-0017) · ทั้งห้ารวมราว 365 KB ก่อนบีบอัด ราว 21 KB หลังบีบอัด (วัด 16 พ.ย. 2569) ราว 73% ของงบ ซึ่งยังไม่ถึงเกณฑ์เตือน 80% · ไฟล์ไม่โตตามจำนวนปีเพราะ `BATCH_ALL` มีแค่ปีปัจจุบัน โตตามจำนวนตัวชี้วัดใน registry ถ้าถึงเกณฑ์เตือนต้องตัดสินงบหรือรูปของไฟล์ใหม่ | < 500 KB (ก่อน gzip) งบเดียวกับ `reports/{id}.json` |
 
 - โฟลเดอร์ `public/data/` อยู่ใน `.gitignore` ไม่ commit ข้อมูลลง git · ยกเว้นไฟล์ของ PA ปีที่ปิดแล้ว `data/pa-years/{ปี}.json` (Track N) ซึ่งอยู่นอก `public/data/` และ commit เพราะเป็นสำเนาถาวรของ `pa.json` ณ วันแช่แข็งปี (§7) สร้างคืนจาก GAS ไม่ได้ (SCHEMA §7, ADR-0017) · ไม่อยู่ใน `public/` เบราว์เซอร์จึงโหลดไฟล์นี้ตรง ๆ ไม่ได้ หน้า `/pa/{ปี}` ได้ตัวเลขจาก HTML ที่ build แล้วเท่านั้น
@@ -283,11 +317,12 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 ### 6.2 prebuild script (`src/scripts/build-snapshot.mjs`)
 
 - รันอัตโนมัติผ่าน npm lifecycle `prebuild` ก่อน `next build` และสั่งเองได้ด้วย `npm run snapshot` (สำหรับ dev)
-- ขั้นตอน: GET `?action=catalog` → สำหรับรายงานที่ใช้งานทุกตัว GET `?action=report&id=` → GET `?action=registry_population` (เฟส 2) ครั้งเดียว ได้ทั้ง `population.json` และ `reports/population.json` (Track K) → GET `?sheet=BATCH_ALL`, `?sheet=hospitals`, `?sheet=tambon_master` แล้ว `?sheet={แท็บ}` ของทุกแท็บใน `meta.registry` ของ `BATCH_ALL` ได้ `pa.json` (Track N) → เขียนไฟล์ → พิมพ์สรุป (จำนวนรายงาน, ขนาดไฟล์ใหญ่สุด, เวลา)
+- ขั้นตอน: GET `?action=catalog` → สำหรับรายงานที่ใช้งานทุกตัว GET `?action=report&id=` → GET `?action=registry_population` (เฟส 2) ครั้งเดียว ได้ทั้ง `population.json` และ `reports/population.json` (Track K) → GET `?sheet=BATCH_ALL`, `?sheet=hospitals`, `?sheet=tambon_master` แล้ว `?sheet={แท็บ}` ของทุกแท็บใน `meta.registry` ของ `BATCH_ALL` ได้ `pa.json` (Track N) → GET `?action=pm25` ได้ `pm25.json` (Track P) → เขียนไฟล์ → พิมพ์สรุป (จำนวนรายงาน, ขนาดไฟล์ใหญ่สุด, เวลา)
+- **PM2.5 (Track P, ADR-0020):** ใช้ URL และกติกา retry เดียวกับคำขออื่น (`Busy` แล้วลองใหม่) · ตรวจแถวก่อนเขียนตาม SCHEMA §7 · รายการว่าง (ชีตยังไม่มีหรือไม่มีแถว) → ไม่เขียน `pm25.json` และ build ไม่ล้ม หน้าแรกไม่มีส่วนคุณภาพอากาศ และรายงาน PM2.5 แสดงสถานะไม่มีข้อมูล (§9.4.2) · build ไม่อ่านจาก GISTDA GISTDA ล่มจึงไม่ทำให้ build ล้ม ข้อมูลหยุดที่วันล่าสุดที่ GAS เก็บได้
 - **snapshot ของ PA (Track N, ADR-0017):** ใช้ URL และกติกา retry เดียวกับคำขออื่น (ข้อถัดไป) · `?sheet=` ไม่ถือ script lock (SCHEMA §3) และ GAS ไม่แก้ จึงไม่ได้ `Busy` จากคำขอเหล่านี้ และอ่านชีตปีปัจจุบันที่ sync กำลังเขียนได้ แบบเดียวกับ PA ที่เรียกสดอยู่แล้ว · rebuild ที่ sync สั่งตอนจบ (§6.3) build ใหม่หลังเขียนเสร็จ · ตรวจโครงที่ PA ใช้ก่อนเขียน: `BATCH_ALL.data` เป็น object, `BATCH_ALL.meta.registry` เป็น array ที่ไม่ว่าง และ response ของ `hospitals`, `tambon_master` กับทุกแท็บ registry เป็น array (SCHEMA §7) · prebuild ไม่ใช้คู่เดิม `kpi_master`, `kpi_epi` แทน `meta.registry` ที่หายไป เพราะ GAS ปัจจุบันส่ง `meta.registry` เสมอ (`readRegistry` ใช้คู่เดิมเองเมื่อไม่มีชีต `kpi_registry`) ไม่มีจึงแปลว่า GAS ผิดรุ่น คู่เดิมคงอยู่แค่ในฟังก์ชันประมวลผล (§4) ซึ่งรับ response สดด้วย
 - เรียก GAS ทีละคำขอ ไม่มี concurrency เพราะ GAS ถือ script lock ตอนอ่านอยู่แล้ว คำขอที่ยิงพร้อมกันแค่ต่อคิวรอ · retry สองแบบ: ได้ error `Busy` (lock ถูกถือ เช่น `syncAllData` กำลังรันซึ่งกินเวลา 1–3 นาที) ลองใหม่ทุก 20 วินาทีได้นานสุด 5 นาที · error อื่น (เครือข่าย, HTTP ไม่ใช่ 200, JSON ผิด หรือ GAS ตอบ error อื่นที่ไม่ใช่ `Busy` เพราะ `doGet` ส่ง exception ชั่วคราวกลับมาเป็น JSON ที่ HTTP 200) retry 3 ครั้ง รอ 2, 4, 8 วินาที
 - GAS ถือ script lock ระหว่างอ่านทั้ง `catalog` และ `report` (SCHEMA §3.1–3.2) จึงไม่อ่านชีตที่กำลังถูกเขียนครึ่ง ๆ กลาง ๆ และทุก block ปีมี `sheet_rows` (จำนวนแถวที่อ่านได้จากชีตก่อนกรอง `id`) กับ `expected_rows` (จาก `sync_status`) ให้ script เทียบ
-- **ล้มดัง ๆ:** ถ้า catalog ดึงไม่ได้, รายงานใดดึงไม่ได้หลัง retry, มีรายงานที่ใช้งาน 0 ตัว, block ปีใดมี `sheet_rows ≠ expected_rows`, ปีใดใน `report.years` ไม่มี block ใน `years` (ชีตหาย SCHEMA §3.2), รายงานที่ใช้งานตัวใดมีปีปัจจุบันแต่ได้ 0 แถวหลังกรอง `id`, ไม่มีรายงานที่ใช้งานตัวใดมีแถวในปีปัจจุบันเลย (ยังไม่ได้ sync ปีปัจจุบัน หรือ `current_year` ผิด), `?action=registry_population` ดึงไม่ได้หลัง retry ตอบผิดรูป หรือแถวอายุหรือแถวหมู่บ้านของปีใดก็ได้ไม่ตรงกับแถวประชากร (SCHEMA §7, ตั้งแต่ Track K ตรวจทุกปี ก่อนนั้นเฉพาะปีที่แสดง), คำขอของ PA ตัวใดดึงไม่ได้หลัง retry หรือโครงไม่ผ่านการตรวจข้างบน (Track N: build ล้มทั้งเว็บ ไม่ใช่แค่ `/pa`), หรือไฟล์ใดเกินขนาดเป้าหมายใน §6.1 → exit 1 → build ล้ม → Cloudflare คง deployment ก่อนหน้าไว้ เว็บไม่เปลี่ยน (เตือนเมื่อไฟล์ถึง 80% ของเป้าหมาย) · ยังไม่มีข้อมูลประชากรไม่ล้ม: เขียน `population.json` และ `reports/population.json` ที่ไม่มีปี แล้วหน้าแรกแสดงแบบเฟส 1 และรายงานประชากรแสดงสถานะไม่มีข้อมูล (§9.4.1)
+- **ล้มดัง ๆ:** ถ้า catalog ดึงไม่ได้, รายงานใดดึงไม่ได้หลัง retry, มีรายงานที่ใช้งาน 0 ตัว, block ปีใดมี `sheet_rows ≠ expected_rows`, ปีใดใน `report.years` ไม่มี block ใน `years` (ชีตหาย SCHEMA §3.2), รายงานที่ใช้งานตัวใดมีปีปัจจุบันแต่ได้ 0 แถวหลังกรอง `id`, ไม่มีรายงานที่ใช้งานตัวใดมีแถวในปีปัจจุบันเลย (ยังไม่ได้ sync ปีปัจจุบัน หรือ `current_year` ผิด), `?action=registry_population` ดึงไม่ได้หลัง retry ตอบผิดรูป หรือแถวอายุหรือแถวหมู่บ้านของปีใดก็ได้ไม่ตรงกับแถวประชากร (SCHEMA §7, ตั้งแต่ Track K ตรวจทุกปี ก่อนนั้นเฉพาะปีที่แสดง), คำขอของ PA ตัวใดดึงไม่ได้หลัง retry หรือโครงไม่ผ่านการตรวจข้างบน (Track N: build ล้มทั้งเว็บ ไม่ใช่แค่ `/pa`), `?action=pm25` ดึงไม่ได้หลัง retry (รวม `Busy` ตลอด) ตอบผิดรูป มีแถวผิดรูป (วันที่, พื้นที่) ซ้ำ หรือรหัสพื้นที่ที่ไม่ใช่ `district_code` หรือตำบลของ `catalog.json.areas` (Track P, SCHEMA §7), หรือไฟล์ใดเกินขนาดเป้าหมายใน §6.1 → exit 1 → build ล้ม → Cloudflare คง deployment ก่อนหน้าไว้ เว็บไม่เปลี่ยน (เตือนเมื่อไฟล์ถึง 80% ของเป้าหมาย) · ยังไม่มีข้อมูลประชากรไม่ล้ม: เขียน `population.json` และ `reports/population.json` ที่ไม่มีปี แล้วหน้าแรกแสดงแบบเฟส 1 และรายงานประชากรแสดงสถานะไม่มีข้อมูล (§9.4.1)
 - ไม่ใช้ข้อมูลเก่าหรือข้อมูลบางส่วนแทนที่ของจริงเด็ดขาด
 - อ่าน URL ของ GAS จาก env `NEXT_PUBLIC_GAS_SCRIPT_URL` เท่านั้น ถ้าไม่ตั้ง → exit 1 (ไม่มี URL สำรองในโค้ด เพื่อให้ build ที่ลืมตั้ง env ล้มชัด ๆ ไม่ใช่ไปดึงจาก deployment ผิดตัว)
 
@@ -295,7 +330,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 - Cloudflare Pages → Deploy Hook หนึ่งตัว URL เก็บในชีต `settings` คอลัมน์ `deploy_hook_url` (ว่าง = ปิดการ rebuild อัตโนมัติ)
 - GAS มี POST `rebuild` (SCHEMA §3.7): เรียก hook แล้วตอบผล จำกัด **5 ครั้งต่อวัน** นับใน `PropertiesService` ต่อวัน เกินแล้วตอบ error โดยไม่เรียก hook เพราะไม่มีการยืนยันตัวตน (D5) การจำกัดนี้กันไม่ให้ใครยิงจนโควตา build ของ Cloudflare (500 ครั้ง/เดือน) หมด ผลร้ายสุดคือ deploy ไม่ได้ชั่วคราว ไม่ใช่ข้อมูลเสีย
-- ใครเรียก `rebuild`: `syncAllData` ตอนจบถ้ามีตารางใดบันทึกสำเร็จ · `sync-moph-to-gas.js` ตอนจบ · หน้า `/sync` ตอนจบ · ส่วนอัปโหลดประชากรในหน้า `/sync` ตอนจบถ้ามีไฟล์ใดบันทึกสำเร็จ (เฟส 2) · ผู้ดูแลเรียกเองหลังแก้ `hdc_reports` (เมนู "Rebuild Website" ในสเปรดชีต)
+- ใครเรียก `rebuild`: `syncAllData` ตอนจบถ้ามีตารางใดบันทึกสำเร็จ · `sync-moph-to-gas.js` ตอนจบ · หน้า `/sync` ตอนจบ · ส่วนอัปโหลดประชากรในหน้า `/sync` ตอนจบถ้ามีไฟล์ใดบันทึกสำเร็จ (เฟส 2) · trigger รายชั่วโมงของ PM2.5 ครั้งเดียวต่อวัน เมื่อชีตมีค่าของเมื่อวานครั้งแรก (Track P, SCHEMA §12.2) จึงเหลือโควตาให้ปุ่มบน `/sync` วันละ 3 ครั้งหลัง sync รายวันกับ PM2.5 · ผู้ดูแลเรียกเองหลังแก้ `hdc_reports` (เมนู "Rebuild Website" ในสเปรดชีต)
 - push โค้ดไป `main` ก็ build ตามปกติของ Cloudflare (นับโควตาเดียวกัน)
 
 ## 7. ข้อมูลย้อนหลัง 5 ปี
@@ -338,16 +373,17 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | GET | `?action=report&id={opendata_id}` | prebuild script | ใหม่ |
 | GET | `?action=registry_population` | prebuild script, ส่วนอัปโหลดประชากรในหน้า `/sync` | ใหม่ (เฟส 2) |
 | GET | `?action=sync_status` | หน้า `/sync` (วันที่ข้อมูลของปีที่เลือก) | ใหม่ (Track M) |
+| GET | `?action=pm25` | prebuild script | ใหม่ (Track P) |
 | GET | `?sheet=BATCH_ALL` | PA, `/sync`, node, prebuild script (Track N) | แก้เล็กน้อย: เพิ่ม `meta.years` และรายการ DC ใน `meta.kpi_config` การคำนวณไม่แก้ |
 | GET | `?sheet=hospitals` ฯลฯ | PA, prebuild script (Track N) | เดิม |
-| GET | `?action=diag&pin=…` | ผู้ดูแล | เพิ่ม `setup=datacenter` และ `setup=dc_seed` |
+| GET | `?action=diag&pin=…` | ผู้ดูแล | เพิ่ม `setup=datacenter` และ `setup=dc_seed` · Track P เพิ่ม `setup=pm25` (ชีต `pm25_daily` และ trigger รายชั่วโมง) |
 | POST | `save_kpi_data` | `/sync`, node, `syncAllData` | แก้: รับ `year`, `total`, `force` และบันทึกลงชีตตามปี |
 | POST | `save_catalog` | `hdc-catalog.js`, ส่วนแค็ตตาล็อก HDC ในหน้า `/sync` | ใหม่ |
 | POST | `rebuild` | `/sync`, node, `syncAllData`, ผู้ดูแล | ใหม่ |
 | POST | `save_registry_population` | ส่วนอัปโหลดประชากรในหน้า `/sync` | ใหม่ (เฟส 2) |
 
 - ไม่มีการยืนยันตัวตนฝั่ง server เหมือนเดิม (D5, §14)
-- เว็บสาธารณะไม่เรียก endpoint ใดเลย `catalog`/`report`/`registry_population`/`sync_status` จึงไม่ต้องแคช · ยกเว้นรายชื่อ DC units (ชื่อตารางจาก `hdc_reports`) ซึ่ง `getSyncUnits` ต้องใช้ทุกครั้งที่ PA เรียก `BATCH_ALL` ให้แคช 60 วินาทีแบบเดียวกับ `kpi_master` (SCHEMA §3.5) ไม่อย่างนั้น PA จะช้าลงเพราะอ่านชีตเพิ่ม 2 ชีตทุกครั้ง
+- เว็บสาธารณะไม่เรียก endpoint ใดเลย `catalog`/`report`/`registry_population`/`sync_status`/`pm25` จึงไม่ต้องแคช · ยกเว้นรายชื่อ DC units (ชื่อตารางจาก `hdc_reports`) ซึ่ง `getSyncUnits` ต้องใช้ทุกครั้งที่ PA เรียก `BATCH_ALL` ให้แคช 60 วินาทีแบบเดียวกับ `kpi_master` (SCHEMA §3.5) ไม่อย่างนั้น PA จะช้าลงเพราะอ่านชีตเพิ่ม 2 ชีตทุกครั้ง
 
 ## 9. หน้าจอ
 
@@ -378,6 +414,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
   - ค่าตั้งต้นมาจาก design.md และปรับได้เพื่อให้คู่สีที่ใช้จริงผ่าน WCAG AA (ข้อความ 4.5:1, ข้อความตัวใหญ่ 3:1, ส่วนกราฟิกที่ต้องเห็นเพื่อเข้าใจ 3:1) แล้วบันทึกอัตราส่วนใน PR · ตั้งแต่ #384 คู่สีของข้อความในสถานะที่ URL เปิดหน้ามา ตรวจด้วย `npm run dc:check` (ทุกหน้าที่มันเปิดที่ 360px หน้าที่มันเปิดที่ความกว้างรีวิวที่ 1440px และ `/pa` ที่ 360 กับ 1440px) ไม่มีรายการยกเว้น · ข้อความของปุ่มที่กดไม่ได้ไม่นับ ตามข้อยกเว้นของ WCAG 1.4.3 · ส่วนกราฟิกและสถานะอื่น (hover, focus, หลังการกด) ยังวัดใน ticket ที่แก้มัน (`npm run dc:contrast` หรือสคริปต์ที่ import ตัววัด, docs/agents/page-checks.md) และบันทึกอัตราส่วนใน PR · คู่สีของค่าตั้งต้นที่ไม่ผ่าน (คำนวณ 10 พ.ย. 2569 กับพื้น ขาว / `dc-canvas` / `dc-surface-muted` / `dc-highlight-soft`): ข้อความ `dc-text-secondary` ไม่ผ่านทุกพื้น (4.24 / 4.02 / 3.77 / 3.77:1) · ข้อความ `dc-brand-accent` ผ่านเฉพาะบนขาว (4.63:1) ไม่ผ่านบนพื้นอื่น (4.38 / 4.12 / 4.11:1) · แท่ง `dc-pyramid-female` ต่ำกว่า 3:1 ทุกพื้น (บนขาว 2.82:1) · `dc-brand-deep` และ `dc-brand-primary` ผ่านทุกพื้น · ตัวเลขข้างแท่งพีระมิดใช้สีข้อความ ไม่ใช้สีแท่ง
   - **expand–contract (ADR-0012):** ขั้นขยายใน Track G ให้ชื่อเก่าของ R6 (`dc-blue`, `dc-blue-dark`, `dc-blue-light`, `dc-ink`, `dc-muted`, `dc-border`, `dc-navy`, `dc-navy-dark`, `dc-teal`, `dc-teal-light`, `dc-gold`, `dc-focus`) ชี้ไปที่ token ใหม่ที่ใกล้ที่สุด `/reports` และ `/reports/{id}` จึงเป็นโทนเขียวโดยไม่ต้องแก้ไฟล์ของหน้านั้น · `dc-gold` และ `dc-teal` มีความหมายในกราฟของหน้ารายงานด้วย จึงตัดสินเป็นรายตัว · `dc-canvas` เป็นทั้งชื่อเก่าและชื่อใหม่ จึงเปลี่ยนค่าตรง ๆ · ระหว่างขั้นขยาย `dc-blue` ที่เป็นสีเขียวจึงเป็นเรื่องตั้งใจ ไม่ใช่บั๊ก · หน้าแรก Masthead Footer และโค้ดใหม่ใช้แต่ชื่อใหม่ · ขั้นหดแบ่งสองรอบ (ADR-0013): Track H ย้ายไฟล์ของ `/reports` ไปใช้แต่ชื่อใหม่ แล้ว F63 ของ Track J (ADR-0015) ย้ายไฟล์ที่เหลือและลบชื่อเก่าจาก `globals.css` หลังทุกหน้ารายงานทำใหม่แล้ว · ตอนนี้ทุกไฟล์ใช้แต่ชื่อใหม่ และ lint ห้ามชื่อเก่าใน `src/app/(dc)/` กับ `src/components/dc/`
   - ไม่มี CSS เขียนเองเพิ่มนอกจาก token ใน `@theme` ของ Tailwind v4 (design.md §1, §9) · PA ไม่ใช้ `dc-*`
+  - **สีของระดับคุณภาพอากาศ (Track P, ADR-0020):** 5 สีของ GISTDA โปร่งแสง `0x96` แบบที่เว็บ GISTDA วาด (ค่าใน SCHEMA §12.3) เป็น token `dc-air-1` (ดีมาก) ถึง `dc-air-5` (มีผลต่อสุขภาพ) ใน `@theme` ผู้ชมจึงเห็นสีของระดับแบบเดียวกับเว็บและแอปของ GISTDA ไม่ใช่สีของ V7.6 · ใช้เฉพาะพื้นของช่อง แท่ง และป้ายสีที่แสดงค่าเฉลี่ย 24 ชั่วโมงหรือ PM2.5 รายวัน และคำอธิบายสี · ค่ารายชั่วโมงและค่าคาดการณ์ใช้สีเดียวจาก token ของ Data Center · ข้อความไม่ใช้สีของระดับ ใช้ token ของข้อความ (`dc:check` วัดคู่สี) · สีอ่อน (ฟ้า เขียว เหลือง) ตัดกับพื้นขาวไม่ถึง 3:1 ระดับของทุกช่องและทุกแท่งจึงต้องอ่านเป็นตัวอักษรได้ด้วย ผ่านคำอธิบายสีที่มีชื่อระดับและช่วงค่า ชื่อที่เข้าถึงได้ tooltip หรือตาราง ไม่ใช้สีอย่างเดียว
 - **focus:** วงแหวน focus ของหน้า Data Center เป็นสี `dc-brand-accent` ตาม V7.6 (เดิมสีส้มของ R6) ยังเป็นกฎเดียวใน base layer ที่ utility เปลี่ยนได้
 - ฟอนต์ใช้ Prompt/Sarabun ที่มีอยู่ (ชุดของ Data Center ที่ไม่ preload §4): หัวเรื่อง `font-prompt` ข้อความ `font-dc` (Sarabun) ซึ่ง layout ของ `(dc)` ตั้งไว้แล้ว ไม่ใช้ `font-sans` เพราะได้ฟอนต์ของเครื่อง (§11) · ตัวเลขใช้ `tabular-nums`
 - **ขนาดตัวอักษร (Track O, F89):** ไม่มีข้อความของเว็บเล็กกว่า 12px บนหน้าของ Data Center (หน้าแรก `/reports` หน้ารายงานทุกแบบ และรายงานประชากร) นับขนาดที่แสดงบนจอ ข้อความใน SVG จึงนับขนาดหลังย่อตาม `viewBox` · ข้อความของ Leaflet บนแผนที่ไม่นับ เพราะไม่ใช่ข้อความของเว็บนี้ · แทน 11–12px ของ design.md §3.2 (ADR-0012)
@@ -394,7 +431,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 - **สถานะของ control (Track O, F90, F95):** ปุ่มหลัก ปุ่มรอง ปุ่มสลับ ลิงก์ และแถวหรือแท่งที่กดได้มีสถานะ hover, focus และกด ที่ตรงกันทุกหน้า (ลิงก์ของ Masthead และ Footer ไม่ใช้ Motion สถานะกดจึงเป็นสีด้วย Tailwind ไม่ยุบ) · ส่วนที่เลือกไม่เสียสีตอน hover · control ที่ใช้ไม่ได้ดูต่างจากที่ใช้ได้และไม่มี hover · เป้ากดอย่างน้อย 24×24px และ control บนจอสัมผัสสูงอย่างน้อย 44px ยกเว้นลิงก์ในประโยค ข้อความของ Leaflet (attribution) และรูปตำบลบนแผนที่ ซึ่งขนาดเป็นไปตามพื้นที่จริง และเลือกตำบลเดียวกันได้จาก "เลือกตำบล" กับแท่งของส่วนเปรียบเทียบ (F95) · จอสัมผัสไม่หน่วงการแตะ · หัวข้อขึ้นบรรทัดแบบสมดุล · ข้อความใช้ `…` ไม่ใช้จุดสามจุด · ตัวเลขที่เปลี่ยนหรือเทียบกันใช้ `tabular-nums` · ตารางที่เลื่อนแนวนอนได้มีข้อความบอกทุกตาราง
 - **การบอกสถานะ (Track O):** อยู่ที่ตัว control หรือส่วนที่รอ ไม่ใช้ toast (sonner ยังอยู่เฉพาะ PA กับ `/sync`, §4) · ปุ่มดาวน์โหลด CSV ขึ้น "ดาวน์โหลดแล้ว" 2 วินาทีแล้วกลับเป็นชื่อเดิม ความกว้างไม่ขยับ และ screen reader ได้ยิน (F91) · ตอนรอโหลด ข้อความ "กำลังโหลด…" ตามด้วยโครงสีเทาคร่าว ๆ ของผลรายงาน (ตัวกรอง บรรทัดใต้หัวข้อผล และกล่องผล ส่วนย่อยของรายงานประชากรมีแค่กล่องผล) อยู่ในกล่องที่สูงเท่าจอ (`min-h-svh`) ส่วนที่อยู่ข้างล่างจึงอยู่นอกจอระหว่างรอ และไม่ถูกดันลงเมื่อข้อมูลมา (F91) · ความสูงเท่าจอแทนความสูงของเนื้อหาจริง เพราะความสูงจริงต่างกันตามรายงานและความกว้างจอ (358–4182px ที่ 390 และ 1280px, 23 พ.ย. 2569) ผลรายงานที่สั้นกว่าจอ (`s_dental_0_5_cavity_free` ที่ 1280px) จึงให้ส่วนข้างล่างเลื่อนขึ้นแทน · การย้าย focus และข้อความของ live region เหมือนเดิม
 - **PA ใต้ Masthead (Track O, ADR-0019, F97–F98):** `/pa` และ `/pa/{ปี}` อยู่ใต้ Masthead และ Footer ของ Data Center · หัวหน้า PA เดิม (ชื่อ บรรทัด "อัปเดตล่าสุด" ปีงบประมาณ) อยู่ใต้ Masthead ตามเดิม · Masthead ไม่บังส่วนหัวของตารางที่ sticky · ไม่เลื่อนแนวนอนตั้งแต่ 320px · สีของ PA เปลี่ยนเป็นโทนของ Data Center ผ่านค่า token ของ PA ใน `globals.css` (`brand-*`, `neutral-*`, `accent-*` และสีสถานะ) โดยสีที่บอกผ่านเกณฑ์ (เขียว) และไม่ผ่านเกณฑ์ (แดง) คงความหมายเดิม และคู่สีที่ใช้จริงผ่าน WCAG AA แบบเดียวกับ token ของ Data Center · token `dc-*` ไม่เปลี่ยน · ค่าสีมีชุดเดียวทั้งเว็บ `/sync` จึงเปลี่ยนสีตามโดยไม่แก้ไฟล์ ยกเว้นสีสำเร็จรูปของ Tailwind ใน `src/app/sync/page.tsx` ซึ่ง #377 เลื่อนเป็นขั้นที่ตัดกับพื้นมากขึ้นให้คู่สีผ่าน AA (§12.1) · PA ไม่ใช้ Motion · ไฟล์ PA ที่แก้ได้: CODING_STANDARDS §1
-- ไม่มีคำว่า "ข้อมูลจำลอง" หรือ "ข้อมูลตัวอย่าง" อีก เพราะทุกตัวเลขมาจากแหล่งทางการ: รายงานมาจาก HDC และประชากรบนหน้าแรก (เฟส 2) กับรายงานประชากร (Track K) มาจากกรมการปกครองผ่าน stat.bora (ADR-0011, ADR-0016)
+- ไม่มีคำว่า "ข้อมูลจำลอง" หรือ "ข้อมูลตัวอย่าง" อีก เพราะทุกตัวเลขมาจากแหล่งทางการ: รายงานมาจาก HDC และประชากรบนหน้าแรก (เฟส 2) กับรายงานประชากร (Track K) มาจากกรมการปกครองผ่าน stat.bora (ADR-0011, ADR-0016) · ค่าประมาณ PM2.5 จากดาวเทียมบนหน้าแรกและในรายงาน PM2.5 (Track P) มาจาก GISTDA (ADR-0020)
 - การเข้าถึง: จัดการ focus, ตารางเลื่อนแนวนอนภายในกรอบของตัวเอง, `<select>` แทนแถบซ้ายของ `/reports` บนมือถือ (§9.3) · ทุกความกว้างตั้งแต่ 320px หน้าไม่ scroll แนวนอน · การเลื่อนหน้าและ animation เคารพ `prefers-reduced-motion` (ข้อ "motion" ข้างบน) · icon ใช้ `lucide-react` ที่มีอยู่แล้ว ไม่ใช้ emoji
 - กราฟวาดด้วย SVG หรือ HTML ไม่เพิ่มไลบรารีกราฟ
 - root layout ตั้ง `<html lang="th">` (เดิม `en`) ตั้งแต่ F13 เพราะทุกหน้าเป็นภาษาไทย
@@ -410,8 +447,9 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | ข้อมูลพื้นที่ | แผนที่ Leaflet + OpenStreetMap tiles + GeoJSON ไฟล์คงที่ (SCHEMA §8, D4) สี polygon ปกติ hover และที่เลือกจาก token · polygon ของแต่ละตำบลเป็นปุ่มที่อยู่ในลำดับ Tab ชื่อ "ตำบล…" บอกสถานะเลือกด้วย `aria-pressed` และ Enter หรือ Space เลือกเหมือนคลิก (design.md §8) · `<select>` แบบ native มี "ทั้งอำเภอสอง" กับตำบลจาก `catalog.json.areas` แทนแถวปุ่มตำบล ใช้ได้แม้แผนที่โหลดไม่ขึ้น · ปุ่มข้อความ "ล้างการเลือก" · แผงตำบล: ชื่อตำบล ประชากรทั้งหมด ชาย / หญิง และบ้าน แล้วหน่วยบริการที่ตั้งอยู่ในตำบลนั้น (`catalog.json.hospitals` ตาม `tambon_id`) เป็นแถวเรียบไม่มีกรอบรายแถว ใช้คำว่า "ตั้งอยู่ใน" ให้อ่านเป็นตำบลที่ตั้ง ไม่ใช่ตำบลที่รับผิดชอบ (GLOSSARY) แล้วหมู่บ้าน (Track I, ADR-0014): หัว "หมู่บ้าน {จำนวน} หมู่" กับรายการที่กางไว้ตลอด ไม่ต้องกดขยาย แต่ละแถวเป็น หมู่ที่ + ชื่อ (เช่น "หมู่ 4 ศรีมูลเรือง" เพราะชื่อซ้ำกันในตำบลเดียวได้ GLOSSARY) · คน · บ้าน เรียงตามหมู่ที่ ยอดรวมข้ามสำนักทะเบียนแล้ว (SCHEMA §11.3) · แถว "ไม่ระบุหมู่" อยู่ท้ายรายการ ไม่แสดงชื่อตามไฟล์ และไม่นับในจำนวนหมู่ · ไม่เลือกตำบล → ยอดทั้งอำเภอ และบรรทัดสรุป "{จำนวน} ตำบล · {จำนวน} หมู่บ้าน · หน่วยบริการ {จำนวน} แห่ง" (ปี 2568: "8 ตำบล · 85 หมู่บ้าน · หน่วยบริการ 17 แห่ง") ไม่แสดงรายชื่อหน่วยบริการหรือหมู่บ้านทั้งอำเภอ · ปีที่แสดงไม่มีแถวหมู่บ้าน → ไม่มีรายการหมู่บ้านและจำนวนหมู่บ้าน ทั้งในตำบลและบรรทัดสรุป | แผงไม่มีแถวประชากรและหมู่บ้าน |
 | เปรียบเทียบประชากรรายตำบล | แทนตารางประชากรรายตำบลเดิม · ค่าเริ่มต้นเป็นกราฟแท่งแนวนอนของทุกตำบล มีตัวเลขข้างแท่งโดยไม่ต้อง hover · segmented control สลับ กราฟ ↔ ตาราง แสดงทีละแบบ · ตาราง: ตำบล ชาย หญิง รวม บ้าน แถวรวมทั้งอำเภอ และ `<caption>` · เรียงตามรหัสตำบล (ค่าเริ่มต้น) หรือตามจำนวนประชากร ลำดับคงที่ (ยอดเท่ากันเรียงตามรหัสตำบล) · กดแท่งหรือแถวแล้วเลือกตำบลนั้น · บนมือถือตารางเลื่อนแนวนอนภายในกรอบของมันพร้อมข้อความบอกว่าเลื่อนได้ แทนรายการแบบกดขยายเดิม · ยอดรายตำบลรวมทุกสำนักทะเบียนแล้ว บ้านหนุนและบ้านกลางจึงรวมส่วนที่อยู่ในเขตเทศบาลตำบลสอง (SCHEMA §11.3) · ป้ายที่มาเหมือนภาพรวมประชากร · ใช้คำว่า "บ้าน" ตามกรมการปกครอง (GLOSSARY, ADR-0011) | ไม่มีส่วนนี้ |
 | โครงสร้างประชากร | พีระมิดของตำบลที่เลือก (ไม่เลือก = ทั้งอำเภอ): 17 ช่วงอายุ 0–4 … 75–79 และ 80+ ชายซ้าย หญิงขวา สี `dc-pyramid-male` / `dc-pyramid-female` · ตัวเลขชายและหญิงแสดงข้างแท่งทุกช่วงอายุโดยไม่ต้อง hover ตั้งแต่ 320px · ป้ายเพศเป็นข้อความ ไม่ใช้สีอย่างเดียว · แถวช่วงอายุเป็น `<button>` กดหรือ focus แล้วแสดงยอดรวมกับร้อยละของพื้นที่นั้นในที่เดียวกัน ไม่เปิด modal และมีชื่อสำหรับ screen reader ที่บอกช่วงอายุ ชาย หญิง และพื้นที่ · สรุปอายุ 60 ปีขึ้นไปวางข้างพีระมิดบนจอกว้าง ซ้อนใต้บนมือถือ: จำนวนและร้อยละ (ร้อยละผ่าน `formatPct`) พร้อมบอกตัวหารว่าเป็นผู้ที่แยกอายุได้ และจำนวนประชากรที่ไม่แยกอายุแยกตามประเภท ไม่แสดงประเภทที่เป็น 0 · ป้ายขอบเขต "ทั้งอำเภอสอง" หรือ "ตำบล…" พร้อมปุ่มข้อความล้างการเลือก | ไม่มีส่วนนี้ · ปีล่าสุดไม่มีแถวอายุก็ไม่มีส่วนนี้ |
-| รายงานตามหัวข้อ | แถวลิงก์เรียบหนึ่ง `<a>` ต่อหัวข้อที่มีรายงานที่ใช้งาน ไป `/reports?cat={cat_id}`: icon หนึ่งตัว ชื่อหัวข้อ ชื่อหมวดตัวเล็ก และจำนวนรายงาน · แถวแรกเป็นหัวข้อ "ประชากรทะเบียนราษฎร" ของรายงานประชากร (§5.6, Track K) ไป `/reports?cat=population` ชื่อหมวด "ข้อมูลประชากร" 1 รายงาน เป็นแถวเดียวที่ Track K เพิ่มบนหน้าแรก · ไม่มีเลขลำดับและการ์ดรายแถว · ลิงก์ข้อความ "ดูรายงานทั้งหมด" ไป `/reports` | เหมือนเดิม แถวของหัวข้อประชากรยังอยู่ |
-| ที่มาของข้อมูล | แบบกระชับ: รายงานจาก HDC Open Data พร้อมวันที่ข้อมูลล่าสุด (`meta.latest_date_com` ผ่าน `formatThaiDate` แสดงครั้งเดียวบนหน้า) · ประชากร: กรมการปกครอง พร้อมลิงก์ stat.bora · ขอบเขตตำบล: MOPH GIS พร้อมวันที่ดาวน์โหลด (SCHEMA §8) · แผนที่พื้นหลัง: OpenStreetMap · เวลาที่ build (`meta.json`) | ไม่มีบรรทัดประชากร |
+| คุณภาพอากาศ (Track P) | หัวเรื่อง "คุณภาพอากาศ อำเภอสอง" ค่าล่าสุดของ PM2.5 ที่ดึงจาก GISTDA สด และแนวโน้ม PM2.5 รายวัน 30 วันจาก snapshot ตามข้อ "ส่วนคุณภาพอากาศ" ข้างล่าง · ส่วนที่ 8 ซึ่ง V7.6 ไม่มี (ตารางจุดที่ตั้งใจต่างท้ายข้อนี้) | ไม่ขึ้นกับข้อมูลประชากร · ไม่มี `pm25.json` → ไม่มีส่วนนี้ |
+| รายงานตามหัวข้อ | แถวลิงก์เรียบหนึ่ง `<a>` ต่อหัวข้อที่มีรายงานที่ใช้งาน ไป `/reports?cat={cat_id}`: icon หนึ่งตัว ชื่อหัวข้อ ชื่อหมวดตัวเล็ก และจำนวนรายงาน · แถวแรกเป็นหัวข้อ "ประชากรทะเบียนราษฎร" ของรายงานประชากร (§5.6, Track K) ไป `/reports?cat=population` ชื่อหมวด "ข้อมูลประชากร" 1 รายงาน เป็นแถวเดียวที่ Track K เพิ่มบนหน้าแรก · แถวที่สองเป็นหัวข้อ "คุณภาพอากาศ" ของรายงาน PM2.5 (§5.7, Track P) ไป `/reports?cat=air-quality` ชื่อหมวด "สิ่งแวดล้อม" 1 รายงาน · ไม่มีเลขลำดับและการ์ดรายแถว · ลิงก์ข้อความ "ดูรายงานทั้งหมด" ไป `/reports` | เหมือนเดิม แถวของหัวข้อประชากรยังอยู่ |
+| ที่มาของข้อมูล | แบบกระชับ: รายงานจาก HDC Open Data พร้อมวันที่ข้อมูลล่าสุด (`meta.latest_date_com` ผ่าน `formatThaiDate` แสดงครั้งเดียวบนหน้า) · ประชากร: กรมการปกครอง พร้อมลิงก์ stat.bora · คุณภาพอากาศ: GISTDA พร้อมลิงก์ `https://pm25.gistda.or.th/` (Track P) · ขอบเขตตำบล: MOPH GIS พร้อมวันที่ดาวน์โหลด (SCHEMA §8) · แผนที่พื้นหลัง: OpenStreetMap · เวลาที่ build (`meta.json`) | ไม่มีบรรทัดประชากร · ไม่มี `pm25.json` → ไม่มีบรรทัดคุณภาพอากาศ |
 
 **ตำบลที่เลือก:**
 
@@ -429,6 +467,24 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 - ไม่มีข้อมูลประชากร (`years` ว่าง) → เป็นไปตามคอลัมน์ขวาของตาราง ไม่แสดงเป็นช่องว่างหรือศูนย์
 - JavaScript ของหน้าแรกต้องอยู่ในงบเดิม (§9.6)
 
+**ส่วนคุณภาพอากาศ (Track P, ADR-0020, ต้นแบบ PM2.5 V0.2):**
+
+- **หัวเรื่องและประโยคกำกับ:** `<h2>` "คุณภาพอากาศ อำเภอสอง" และประโยคว่าเป็นค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) ของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ · ไม่ตามตำบลที่เลือกของหน้า (ทั้งอำเภอเสมอ)
+- **โครง:** จอกว้างมีค่าล่าสุดทางซ้ายและแนวโน้มทางขวา · มือถือค่าล่าสุดอยู่ก่อนแนวโน้ม · ค่าล่าสุดถูกซ่อน → แนวโน้มกว้างเต็มส่วน
+- **ค่าล่าสุด** (client component, GISTDA สด SCHEMA §12.1):
+  - ตัวเลขใหญ่คือ **ค่าเฉลี่ย 24 ชั่วโมง** ของอำเภอ (`pm25Avg24hr` ปัดตาม SCHEMA §12.3) หน่วย µg/m³ ตามด้วยป้ายสีพร้อมชื่อ **ระดับคุณภาพอากาศ** คำว่า "เกินมาตรฐาน" หรือ "ไม่เกินมาตรฐาน" (ค่าหลังปัดมากกว่า 37.5) และ "ณ {HH:MM} น. · {วันที่ไทย}" จาก `dt` ซึ่งอ่านเป็นเวลาไทยแม้ลงท้าย `Z`
+  - บรรทัดรอง "ชั่วโมงล่าสุด {ค่า} µg/m³" (`pm25`) ไม่มีสีของระดับ
+  - กราฟแท่งรายชั่วโมง 24 ช่อง ช่องสุดท้ายคือชั่วโมงของ `dt` ย้อนหลังทีละชั่วโมง ค่าจาก `graphHistory24hrs` · ชั่วโมงที่ไม่มีค่าเป็นช่องว่างในตำแหน่งของมัน ไม่บีบช่องและไม่เติมค่า · สีเดียว ไม่มีเส้นมาตรฐาน · ต่อด้วยคาดการณ์ 3 ชั่วโมง (`graphPredictByHrs`) เป็นแท่งเส้นประพร้อมป้าย "คาดการณ์" · ชี้หรือโฟกัสที่แท่งแล้วเห็นเวลาและค่า และ screen reader อ่านค่าของทุกแท่งได้
+  - ไม่มีบรรทัดบอกสถานะการดึง ไม่มีบรรทัดอธิบายช่องว่าง และไม่มีรายการค่าคาดการณ์ (ตัดตามความเห็นต่อต้นแบบ V0.1)
+  - **การดึง:** ตัวอ่านค่าล่าสุด (§9.5) เรียก 3 endpoint ตอนเปิดหน้า และทุก 60 นาทีขณะแท็บแสดงอยู่ · กลับมาที่แท็บเมื่อดึงครั้งล่าสุดผ่านไปเกิน 60 นาทีแล้วดึงทันที · คำขอใดล้ม หมดเวลา (10 วินาทีต่อคำขอ) คำตอบผิดรูป หรือไม่มีแถวของ `5406` → ซ่อนส่วนค่าล่าสุดทั้งก้อน ไม่แสดงข้อความผิดพลาดและไม่ค้างค่าเก่าที่ดูเหมือนค่าปัจจุบัน รวมการดึงซ้ำรอบหลังที่ล้ม · ระหว่างโหลดครั้งแรกจองพื้นที่ไว้ไม่ให้หน้ากระโดด · HTML ที่ build ไม่มีค่าล่าสุด · URL ของ GISTDA อยู่ในโค้ดของหน้าได้ เพราะไม่ใช่ความลับ
+- **แนวโน้ม** (render ตอน build: server component อ่าน `pm25.json` ผ่านชั้นข้อมูลเดียวกับรายงาน PM2.5 §9.5 แล้วส่งให้ client เฉพาะค่าที่ใช้ `HomePm25` SCHEMA §9 ไม่ส่งทั้งไฟล์):
+  - กราฟแท่ง **PM2.5 รายวัน** ของอำเภอ 30 วันที่จบที่วันล่าสุดใน `pm25.json` สีตามระดับ มีเส้น "มาตรฐาน 37.5" และคำอธิบายสีที่มีชื่อระดับกับช่วงค่า · วันที่ไม่มีค่าเว้นว่าง · ชี้หรือโฟกัสแล้วเห็นวันที่ ค่า และระดับ
+  - บรรทัด "เกินมาตรฐาน X วัน จาก N วันที่มีข้อมูล" ของ 30 วันนั้น
+  - บรรทัด "ปีงบประมาณ {ปี} ตั้งแต่ 1 ต.ค. {ปีก่อน}: เกินมาตรฐาน X วัน จาก N วันที่มีข้อมูล · ช่วงเดียวกันของปีก่อน Z วัน" ของปีงบประมาณของวันล่าสุด ช่วงเดียวกันตาม SCHEMA §12.4 · ปีก่อนไม่มีข้อมูล → ไม่มีส่วนหลัง
+  - ลิงก์ "เปิดรายงาน PM2.5" ไป `/reports/pm25`
+- **ไม่มีข้อมูล PM2.5** (build ไม่มี `pm25.json`): ไม่มีส่วนนี้ทั้งส่วน รวมค่าล่าสุด และไม่มีบรรทัดคุณภาพอากาศใน "ที่มาของข้อมูล" · ไม่แสดงช่องว่างหรือศูนย์
+- JavaScript ที่เพิ่ม (ตัวอ่านค่าล่าสุดและ tooltip) อยู่ในงบ 170 KB (§9.6) · ส่วนนี้อยู่ใต้ fold LCP ยังเป็นข้อความใน Hero
+
 **จุดที่ตั้งใจต่างจาก design.md (ADR-0012):**
 
 | design.md | หน้าแรก | เหตุผล |
@@ -442,6 +498,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | เรียงส่วนเปรียบเทียบตามจำนวนประชากรหรือบ้าน (§5.5, §6 `comparisonSort`) | เรียงตามรหัสตำบลหรือจำนวนประชากร | ตกลงใน F34 (#202) |
 | ตัวเลขข้างแท่งพีระมิดเป็นสีเดียวกับแท่ง (§3.1) | ตัวเลขเป็นสีข้อความ | สีแท่งไม่ผ่าน AA สำหรับข้อความ (§9.1) |
 | ภาพรวมอำเภอในแผงมีลิงก์ไปรายชื่อหน่วยบริการ (§5.3) | ไม่มีลิงก์ แผงบอกจำนวนหน่วยบริการ | ไม่มีหน้ารายชื่อหน่วยบริการ (ไม่ทำ drawer) |
+| หน้ามี 7 ส่วนตาม §2 ไม่มีคุณภาพอากาศ | ส่วนที่ 8 "คุณภาพอากาศ อำเภอสอง" ต่อจากโครงสร้างประชากร ก่อนรายงานตามหัวข้อ หน้าตาตามต้นแบบ PM2.5 V0.2 (Track P) | ADR-0020: ผู้ชมต้องการค่าฝุ่นของอำเภอ · วางท้ายส่วนประชากรเพื่อไม่ตัดลำดับภาพรวมประชากร → ข้อมูลพื้นที่ → พีระมิด |
 
 ### 9.3 รายงานสุขภาพ `/reports`
 
@@ -455,13 +512,14 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | ค้นหา | ช่องค้นหาเต็มความกว้างเหนือแถบซ้ายและรายการ มี label คำแนะนำใต้ช่อง "ค้นหาในหัวข้อที่เลือก และแสดงผลทันที" และปุ่ม × ล้างคำค้น · กรองทันทีที่พิมพ์ ไม่มีปุ่มค้นหา |
 | ตัวเลือกหมวดและหัวข้อ | จอกว้าง: แถบซ้ายมี "รายงานทั้งหมด" แล้วหมวด และหัวข้อเยื้องใต้หมวดของมัน ทุกรายการเป็นลิงก์ · แสดงเฉพาะหัวข้อที่มีรายงานที่ใช้งาน ซึ่งคือทุกหัวข้อใน `catalog.json` (§5.4) · จำนวนรายงานแสดงเฉพาะที่ "รายงานทั้งหมด" และรายการที่เลือกอยู่ · มือถือ: `<select>` แบบ native ที่มี label แทนแถบซ้าย ตัวเลือกคือ "รายงานทั้งหมด" แล้วทุกหมวด แต่ละหมวดมี "ทั้งหมดในหมวด {ชื่อหมวด}" ตามด้วยหัวข้อของหมวดนั้น · เป้ากดสูงอย่างน้อย 44px · ชื่อยาวตัดบรรทัดตั้งแต่ 320px ไม่ถูกตัดทิ้ง |
 | หัวผลลัพธ์ | `<h2>` เป็น "ผลการค้นหา" เมื่อมีคำค้น · ไม่มีคำค้น: ชื่อหัวข้อหรือหมวดที่เลือก หรือ "รายงานทั้งหมด" เมื่อไม่ได้เลือก · ข้าง ๆ เป็น "N รายงาน" ที่ตรงทั้งหมด · ข้อความเดียว "บางรายการตรงกับข้อมูลอ้างอิงภายในระบบ จึงอาจไม่พบคำค้นหาในชื่อรายงาน" ใต้หัวผลลัพธ์ เมื่อมีรายงานที่ตรงเพราะ `source_table` หรือ `opendata_id` เท่านั้น ไม่มีป้ายรายแถว |
-| รายการ | ทุกรายงานที่ตรงต่อกันตามหัวข้อ → กลุ่ม ลำดับตาม `catalog.json` (§5.4) ไม่แบ่งหน้า โดยรายงานประชากรอยู่ก่อน (§5.6) · หัวข้อมีหัวเรื่องพร้อมจำนวนรายงาน กลุ่มมีหัวเรื่องย่อยเมื่อ `subgroup` ไม่ว่าง · แถวเป็นลิงก์เดียวไป `/reports/{opendata_id}` (รายงานประชากรไป `/reports/population`) มีชื่อรายงานกับลูกศร (icon `aria-hidden`) มี hover และ focus-visible · ไม่มีปีล่าสุดและ `source_table` บนแถว · ข้อความรองใต้ชื่อ "HDC ไม่แสดงรายงานนี้แล้ว" เมื่อ `catalog_status = removed` และ "ยังไม่มีข้อมูล" เมื่อ `years` ของรายงานว่าง หรือเมื่อ `reports/population.json` ไม่มีปี (รายงานประชากร อ่านตอน build) |
+| รายการ | ทุกรายงานที่ตรงต่อกันตามหัวข้อ → กลุ่ม ลำดับตาม `catalog.json` (§5.4) ไม่แบ่งหน้า โดยรายงานประชากรอยู่ก่อน (§5.6) ตามด้วยรายงาน PM2.5 (§5.7, Track P ไป `/reports/pm25` "ยังไม่มีข้อมูล" เมื่อ build ไม่มี `pm25.json`) · หัวข้อมีหัวเรื่องพร้อมจำนวนรายงาน กลุ่มมีหัวเรื่องย่อยเมื่อ `subgroup` ไม่ว่าง · แถวเป็นลิงก์เดียวไป `/reports/{opendata_id}` (รายงานประชากรไป `/reports/population`) มีชื่อรายงานกับลูกศร (icon `aria-hidden`) มี hover และ focus-visible · ไม่มีปีล่าสุดและ `source_table` บนแถว · ข้อความรองใต้ชื่อ "HDC ไม่แสดงรายงานนี้แล้ว" เมื่อ `catalog_status = removed` และ "ยังไม่มีข้อมูล" เมื่อ `years` ของรายงานว่าง หรือเมื่อ `reports/population.json` ไม่มีปี (รายงานประชากร อ่านตอน build) |
 | ผลว่าง | "ไม่พบรายงานที่ตรงกับการค้นหา" กับปุ่ม "ค้นหาทุกหัวข้อ" (เฉพาะเมื่อเลือกหมวดหรือหัวข้ออยู่และคำค้นนี้ตรงกับรายงานในหัวข้ออื่น: ล้าง `main`/`cat` เก็บ `q`) และ "แสดงรายงานทั้งหมด" (ล้างทั้ง `q`, `main` และ `cat`) |
 
 **ค้นหา:**
 
 - ค้นจาก `report_name`, `source_table`, `opendata_id`, ชื่อหัวข้อ, ชื่อกลุ่ม และชื่อหมวด แบบมีคำค้นอยู่ในข้อความ ไม่สนตัวพิมพ์เล็กใหญ่และช่องว่างหัวท้าย · ค้นภายในหมวดหรือหัวข้อที่เลือก (`q` AND `main`/`cat`)
 - รายงานประชากร (§5.6) ไม่มี `source_table` และ `opendata_id` · ค้นจากชื่อรายงาน ชื่อหัวข้อ ชื่อหมวด และคำค้นตายตัว "ผู้สูงอายุ" ซึ่งนับเป็นข้อมูลอ้างอิงภายในระบบแบบ `source_table` (ข้อความใต้หัวผลลัพธ์ §9.3 ตารางบน) · "ประชากร", "ทะเบียนราษฎร", "หมู่บ้าน" และ "ผู้สูงอายุ" จึงเจอรายงานนี้
+- รายงาน PM2.5 (§5.7, Track P) ก็ไม่มี `source_table` และ `opendata_id` · ค้นจากชื่อรายงาน ชื่อหัวข้อ ชื่อหมวด และคำค้นตายตัว "ฝุ่น" ที่นับแบบเดียวกับ "ผู้สูงอายุ" ข้างบน · "PM2.5", "คุณภาพอากาศ", "สิ่งแวดล้อม" และ "ฝุ่น" จึงเจอรายงานนี้
 - ส่วนที่ตรงในชื่อรายงานครอบด้วย `<mark>` สร้างเป็น element ของ React ไม่ใช้ `dangerouslySetInnerHTML` คำค้นที่เป็น HTML หรือ script จึงแสดงเป็นข้อความ
 
 **URL และประวัติ:**
@@ -657,6 +715,62 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 **ไม่แสดง:** คนต่อบ้าน (บ้านไม่ใช่ครัวเรือน) · ความหนาแน่น (ไม่มีพื้นที่ทางการ และหมู่บ้านไม่มีขอบเขต) · แผนที่ · รายงานที่เกี่ยวข้อง · ตัวเลือกปีบนหน้าแรก (ADR-0016)
 
+#### 9.4.2 รายงาน PM2.5 รายวัน `/reports/pm25` (Track P)
+
+สัญญาของรายงาน PM2.5 (ADR-0020) · ต้นแบบ PM2.5 V0.2 (`docs/reference/pm25-v0-2/`) เป็นแบบอ้างอิงด้านหน้าตาและการใช้งาน เมื่อขัดกันให้ถือ SPEC จุดที่ตั้งใจต่างอยู่ท้ายข้อนี้ · กรอบหน้าและชิ้นส่วนร่วมของ §9.4 แบบรายงานประชากร (§9.4.1) · ระดับ การปัด การคำนวณ และตัวเลขอ้างอิงอยู่ใน SCHEMA §12.3–12.5 · ทุกตัวเลขเป็น PM2.5 รายวันตามปีงบประมาณ (GLOSSARY)
+
+**กรอบหน้า:**
+
+- breadcrumb: รายงานสุขภาพ / สิ่งแวดล้อม (`/reports?main=environment`) / คุณภาพอากาศ (`/reports?cat=air-quality`)
+- hero: ชื่อรายงาน "PM2.5 รายวัน" (§5.7) และบรรทัดล่าง "อำเภอสอง จังหวัดแพร่ · ค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) · ข้อมูลถึง {วันล่าสุดเป็นวันที่ไทย}" · ไม่มีชื่อหัวข้อเหนือชื่อรายงาน (ข้อ "การลดความรก" ของ §9.4) ป้าย `source_table` และป้าย "HDC ไม่แสดงรายงานนี้แล้ว"
+- กรอบหน้า pre-render ตอน build ส่วนผลรายงานโหลด `/data/pm25.json` ฝั่ง client แล้วคำนวณตามตัวกรองด้วยชั้นข้อมูลฟังก์ชันเดียว (§9.5) · ไม่มีรายงานที่เกี่ยวข้อง
+- ไม่มีข้อมูล (build ไม่มี `pm25.json`): สถานะไม่มีข้อมูล "ยังไม่มีข้อมูล PM2.5" แทนผลรายงาน ตัวกรอง และ CSV แบบรายงานประชากร build ไม่ล้ม
+
+**ตัวกรอง** (ฟอร์มพร้อมปุ่ม "แสดงผล" แบบ §9.4):
+
+- **ปีงบประมาณ:** ทุกปีงบประมาณที่มีอย่างน้อยหนึ่งวันใน `pm25.json` ใหม่ก่อน ค่าเริ่มต้นเป็นปีงบประมาณของวันล่าสุด (ปีงบประมาณปัจจุบัน) · `?year=` ที่ไม่มีข้อมูล → "ไม่มีข้อมูลปีงบประมาณ … ในระบบ" ไม่แสดงปีอื่นแทนและไม่แสดงเป็นศูนย์
+- **พื้นที่:** `<select>` เดียว "ทั้งอำเภอสอง" กับ 8 ตำบล (`catalog.json.areas`) ค่าเริ่มต้นทั้งอำเภอ · มี label และเป้ากดสูงอย่างน้อย 44px
+
+**URL:** `?year=&area=` (ค่าที่ยอมรับ: SCHEMA §9 `Pm25Query`) · `year` เป็นปีงบประมาณ 4 หลัก (`2569`) · `area` เป็น `all` หรือรหัสตำบล 6 หลัก · "แสดงผล" และการกดปฏิทินเล็กของส่วนเทียบทุกปี push history แล้ว back/forward refresh และลิงก์ที่แชร์ได้หน้าตาม URL · ค่าที่ไม่ยอมรับได้ค่าเริ่มต้นโดยหน้าไม่พัง: พื้นที่ที่ไม่ใช่ตำบลได้ทั้งอำเภอ ปีที่ไม่ใช่ 4 หลักได้ปีเริ่มต้น
+
+**ส่วนของหน้า** (เรียงตามนี้ แต่ละส่วนมีหัวเรื่อง `<h2>`):
+
+- **ตัวเลขด้านบน 4 ตัว** (F103):
+  - **วันที่เกินมาตรฐาน** "X วัน จาก N วันที่มีข้อมูล" และ **การเปลี่ยนแปลงจากปีก่อน** "ช่วงเดียวกันของปีก่อน Z วัน (เพิ่มขึ้น/ลดลง k วัน หรือเท่าเดิม)" ช่วงตาม SCHEMA §12.4 · ปีก่อนไม่มีข้อมูล → "ไม่มีปีก่อนให้เทียบ" · ปีงบประมาณ 2568 มีหมายเหตุ "ปี 2567 มีข้อมูลตั้งแต่ 1 ม.ค." · ไม่ใช้สีอย่างเดียวบอกขึ้นหรือลง
+  - **ค่าสูงสุด** µg/m³ พร้อมวันที่และชื่อระดับ
+  - **เกินมาตรฐานติดต่อกันนานสุด** จำนวนวันพร้อมช่วงวันที่ · 0 วัน → "ไม่มีวันที่เกินมาตรฐาน"
+  - **ค่าเฉลี่ยของปี** µg/m³ "เฉลี่ยจาก PM2.5 รายวัน N วัน"
+- **ปฏิทินฝุ่น** (F103): 12 แถว (ต.ค.–ก.ย.) × 31 ช่อง หนึ่งช่องต่อวัน สีตามระดับ (§9.1) · วันที่ไม่มีค่าเป็นลายขีด · วันก่อนข้อมูลแรกหรือหลังวันล่าสุดเป็นสีพื้นจาง · วันที่ไม่มีในเดือน (เช่น 30 ก.พ.) ไม่มีช่อง · ทุกช่องที่มีวันมีชื่อที่เข้าถึงได้ (วันที่ ค่า และระดับ หรือ "ไม่มีข้อมูล") และ tooltip ทั้งตอนชี้และโฟกัส · คำอธิบายสีมีชื่อระดับ ช่วงค่า ลายขีด และสีพื้นจาง
+- **เทียบทุกปี** (F104): ปฏิทินเล็กของทุกปีงบประมาณที่มีข้อมูล ปีที่เลือกเด่น แต่ละปีมี "เกินมาตรฐาน X วัน จาก N วัน" · แต่ละปีเป็นปุ่มที่เปิดปีนั้น (พื้นที่เดิม)
+- **วันที่เกินมาตรฐานสะสม** (F104): เส้นของทุกปีบนแกนวันที่ของปีงบประมาณ (1 ต.ค.–30 ก.ย.) นับวันที่เกินมาตรฐานสะสมตั้งแต่ 1 ต.ค. · เส้นของปีที่เลือกเด่น ปีอื่นสีเทา · ป้ายท้ายเส้นบอกปีและจำนวนวัน ป้ายที่ชนกันขยับออกจากกัน · ปีที่ยังไม่จบเส้นหยุดที่วันล่าสุด ปีที่เริ่มกลางปี (2567) เส้นเริ่มที่วันแรกของข้อมูล · เส้นตั้งตามเมาส์พร้อม tooltip ของทุกปี และอ่านค่าได้ด้วยคีย์บอร์ด
+- **รายเดือน** (F104): ตาราง เดือน, วันที่มีข้อมูล, ค่าเฉลี่ย, ค่าสูงสุด, วันที่เกินมาตรฐาน และแถบแบ่งจำนวนวันตามระดับซึ่งมีชื่อที่เข้าถึงได้ · เฉพาะเดือนที่เริ่มแล้ว (มีอย่างน้อยหนึ่งวันไม่เกินวันล่าสุด) · เดือนที่เริ่มแล้วแต่ไม่มีค่าเลยแสดง "—"
+- **รายตำบล** (F104): ตาราง ตำบล, ค่าเฉลี่ย, ค่าสูงสุด, วันที่เกินมาตรฐาน และแถบเทียบจำนวนวันที่เกินมาตรฐาน (ไม่มีแถบเมื่อ 0 วัน) ของปีที่เลือก · เรียงตามวันที่เกินมาตรฐานมากไปน้อย เท่ากันเรียงตามรหัสตำบล · ตำบลที่เลือกในตัวกรองเป็นตัวหนา · แสดงทั้งตอนเลือกทั้งอำเภอและตอนเลือกตำบล
+
+- **ตัวเลข:** PM2.5 ทศนิยม 1 ตำแหน่ง (SCHEMA §12.3) หน่วย µg/m³ · จำนวนวันเป็นจำนวนเต็ม · วันที่เป็นวันที่ไทยแบบ "2 เม.ย. 2569"
+- **การเข้าถึง:** ตามข้อ "การเข้าถึง" ของ §9.4 · ตารางมี `<caption>` · กราฟ SVG มี `role="img"` + `aria-label` · tooltip ทำงานทั้งเมาส์และคีย์บอร์ด และไม่ใช่ทางเดียวที่อ่านค่าได้: ตารางรายเดือน ตารางรายตำบล และ CSV มีค่าครบ · ปฏิทินและตารางบนมือถือเลื่อนแนวนอนในกรอบของตัวเองพร้อมคำบอกว่าเลื่อนได้ ทุกความกว้างตั้งแต่ 320px หน้าไม่ scroll แนวนอน
+- **สี:** สีของระดับคุณภาพอากาศ (§9.1) เฉพาะช่องปฏิทินและแถบตามระดับ · นอกนั้น token ที่มีอยู่ · เส้นสะสมของปีที่เลือกใช้ `dc-brand-deep` ปีอื่น `dc-text-secondary` · แถบเทียบรายตำบลสีเดียว
+
+**CSV:** ของปีงบประมาณและพื้นที่ที่เลือก · UTF-8 มี BOM ขึ้นบรรทัดด้วย CRLF กันสูตร และตัวเลขเป็นตัวเลขที่ Excel บวกได้ ตามกติกาของ §9.4
+
+- เนื้อหา: หนึ่งแถวต่อวันที่มีค่าในปีงบประมาณนั้น เรียงตามวัน คอลัมน์ วันที่ (`YYYY-MM-DD` ค.ศ. แบบ CSV ของ GISTDA), พื้นที่ (ชื่อ), PM2.5 รายวัน (ทศนิยม 1 ตำแหน่ง), ระดับคุณภาพอากาศ (ชื่อ), เกินมาตรฐาน ("ใช่" หรือ "ไม่")
+- บรรทัดหัว: ชื่อระบบ, ชื่อรายงาน, พื้นที่, ปีงบประมาณ, ข้อมูลถึง, แหล่งข้อมูล (GISTDA) ตามด้วยตาราง
+- ชื่อไฟล์: `SHDC-pm25-{ปีงบประมาณ}-{รหัสพื้นที่}.csv` · รหัสพื้นที่ของทั้งอำเภอคือ `district_code` (`5406`) เช่น `SHDC-pm25-2569-540601.csv`
+
+**เกี่ยวกับรายงานนี้** (พับได้ตามข้อ "การลดความรก" ของ §9.4: เห็นตลอดคือแหล่งข้อมูลพร้อมลิงก์และข้อมูลถึงวันที่ ส่วนที่พับคือนิยามและข้อจำกัด รายงานนี้ไม่มีรหัสอ้างอิง):
+
+- **แหล่งข้อมูล:** ระบบติดตาม PM2.5 ของ GISTDA (ลิงก์ `https://pm25.gistda.or.th/`) วิเคราะห์จากข้อมูลดาวเทียมร่วมกับสถานีภาคพื้นดิน เป็นค่าประมาณของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ · ข้อมูลตั้งแต่ 1 ม.ค. 2567 ถึงวันล่าสุด
+- **นิยาม:** PM2.5 รายวันคือค่าเฉลี่ย 24 ชั่วโมงที่จบ ณ 23:00 น. ของวันนั้นตามที่ GISTDA ให้ · วันที่เกินมาตรฐานคือวันที่ PM2.5 รายวันมากกว่า 37.5 µg/m³ ตามค่ามาตรฐานเฉลี่ย 24 ชั่วโมงของกรมควบคุมมลพิษ นับเฉพาะวันที่มีข้อมูล · ระดับคุณภาพอากาศ 5 ระดับตาม GISTDA · ปัดทศนิยม 1 ตำแหน่งก่อนจัดระดับ · ปีงบประมาณ 1 ต.ค.–30 ก.ย. ฤดูฝุ่นหนึ่งฤดูจึงอยู่ในปีเดียว
+- **ข้อจำกัด:** ค่าของ 31 วันล่าสุดยังเปลี่ยนได้เมื่อ GISTDA ปรับข้อมูล · บางวันไม่มีข้อมูล (เช่น 28–29 ก.ค. 2567) · ปีงบประมาณ 2567 มีข้อมูลตั้งแต่ 1 ม.ค. 2567 · ค่าของวันนี้ยังไม่อยู่ในรายงาน ดูค่าล่าสุดบนหน้าแรก
+
+**จุดที่ตั้งใจต่างจาก PM2.5 V0.2:**
+
+| PM2.5 V0.2 | `/reports/pm25` | เหตุผล |
+|---|---|---|
+| เปลี่ยนปีหรือพื้นที่แล้วแสดงผลทันที และ URL ไม่เปลี่ยน | ฟอร์มพร้อมปุ่ม "แสดงผล" และค่าอยู่ใน URL | กรอบหน้าเดียวกับทุกรายงาน (§9.4) ลิงก์ที่แชร์ได้หน้าเดียวกัน |
+| ชื่อไฟล์ CSV `pm25-{พื้นที่}-{ปี}.csv` ไม่มีบรรทัดหัว | `SHDC-pm25-{ปี}-{พื้นที่}.csv` มีบรรทัดหัว | กติกา CSV ของ §9.4 |
+| สีเป็น hex ดิบ ข้อมูลฝังในไฟล์ และส่วนค่าล่าสุดดึง GISTDA จากไฟล์เดียวกัน | token (`dc-air-*` และ token เดิม) ข้อมูลจาก `pm25.json` | ไม่มี CSS เขียนเองนอก token (§9.1) และตัวเลขมาจาก snapshot ของ build |
+| แถบบนของต้นแบบ (สลับหน้าแรกกับรายงาน) | ไม่มี | เป็นเครื่องมือของต้นแบบ |
+
 ### 9.5 โครงไฟล์ frontend (ใหม่)
 
 | ไฟล์ | หน้าที่ | รันที่ |
@@ -682,6 +796,10 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | `src/lib/dc/catalog-refresh.ts` + `catalog-refresh.test.ts` (Track M) | ชั้นข้อมูลของการรีเฟรชแค็ตตาล็อก (§12.1): รับ `fetch`, URL ของ GAS และตัวรอเข้ามา ไล่หัวข้อ ดึงจาก MOPH ลองใหม่ POST `save_catalog` แล้วคืนผลรายหัวข้อกับผลสรุป · ไม่ import React ไม่แตะ DOM · เทสต์ด้วย `fetch` และตัวรอที่เป็น stub | เบราว์เซอร์ของ `/sync` + เทสต์ |
 | `src/components/dc/CatalogRefresh.tsx` (Track M) | ส่วน "แค็ตตาล็อก HDC" ในหน้า `/sync` (§12.1) ชั้นแสดงผลของ `catalog-refresh.ts` อีกตัวใน `src/components/dc/` ที่เรียก GAS ได้ และเรียก API แค็ตตาล็อกของ MOPH ด้วย | เบราว์เซอร์ |
 | `src/scripts/build-snapshot.mjs` | prebuild script (§6.2) ไม่ import จาก `src/lib` เพื่อให้รันด้วย node ตรง ๆ ได้ | build |
+| `src/lib/dc/pm25.ts` + `pm25.test.ts` (Track P) | ชั้นข้อมูลของ PM2.5: ระดับคุณภาพอากาศและการปัด (SCHEMA §12.3) และฟังก์ชันเดียวของรายงาน `Pm25Snapshot` + `Pm25Query` + `areas` → `Pm25Report` (SCHEMA §9, §12.4) กับฟังก์ชันของหน้าแรก `Pm25Snapshot` → `HomePm25` ที่ server component เรียกตอน build · ค่าคงที่ `PM25_REPORT` อยู่ที่นี่ และ `libraryMains` ของ `values.ts` ใช้รวมรายงานนี้เข้ากับแค็ตตาล็อก (§5.7) แบบ `POPULATION_REPORT` ไฟล์นี้จึงติดไปทุกหน้าที่ใช้ `values.ts` · ไม่ import React ไม่แตะ DOM ไม่ `fetch` · เทสต์ด้วย fixture ที่ตัดจาก CSV ของ GISTDA ใน `src/lib/dc/fixtures/` ค่าคาดหวังจาก SCHEMA §12.5 | build + เบราว์เซอร์ + เทสต์ |
+| `src/lib/dc/pm25-csv.ts` + `pm25-csv.test.ts` (Track P) | CSV ของรายงาน PM2.5 (§9.4.2) บน `csvText` ของ `csv.ts` แยกจาก `pm25.ts` เพื่อไม่ให้หน้าอื่นโหลด แบบ `population-csv.ts` | เบราว์เซอร์ + เทสต์ |
+| `src/lib/dc/pm25-live.ts` + `pm25-live.test.ts` (Track P) | ตัวอ่านค่าล่าสุดของหน้าแรก (§9.2): รับ `fetch` เข้ามา เรียก 3 endpoint ของ GISTDA (SCHEMA §12.1) พร้อมหมดเวลา แล้วคืนค่าที่พร้อมแสดง (`Pm25Live` SCHEMA §9) หรือ "ซ่อน" · อ่านเวลาที่ลงท้าย `Z` เป็นเวลาไทย · โมดูลเดียวของ `src/lib/dc/` ที่ดึงข้อมูลจากเว็บภายนอก (CODING_STANDARDS §4) · ไม่ import React ไม่แตะ DOM · เทสต์ด้วย `fetch` ที่เป็น stub ตัดจาก JSON จริงของ GISTDA | เบราว์เซอร์ + เทสต์ |
+| `src/app/(dc)/reports/pm25/page.tsx` และ `src/components/dc/pm25/*` (Track P) | กรอบหน้าของรายงาน PM2.5 ตอน build และชั้นแสดงผลที่โหลด `pm25.json` แล้วจัดวางชิ้นส่วน (§9.4.2) · ส่วนคุณภาพอากาศของหน้าแรก (§9.2): แนวโน้มที่ render ตอน build และ client component ของค่าล่าสุดที่เรียก `pm25-live.ts` ตั้งเวลา 60 นาที และฟัง `visibilitychange` · ไม่คำนวณเอง | build + เบราว์เซอร์ |
 
 ### 9.6 งบประมาณประสิทธิภาพ (วัดตอนตรวจรับ)
 
@@ -694,9 +812,11 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | `/reports/{id}` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track J) |
 | JavaScript ของ `/reports/population` (gzip, Track K) | < 150 KB ที่ HTML โหลด ไม่รวม chunk ของส่วนเปรียบเทียบหน่วยย่อยและส่วนโครงสร้างอายุที่ `next/dynamic` โหลดหลังได้ข้อมูล (ตั้งแต่ F70) · `npm run dc:budget` ตรวจ · ตั้งแต่ F90 < 170 KB |
 | `/reports/population` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track K) |
+| JavaScript ของ `/reports/pm25` (gzip, Track P) | < 170 KB ที่ HTML โหลด (งบของ Track O) · `npm run dc:budget` ตรวจ |
+| `/reports/pm25` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track P) |
 | `/pa` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track N) วัด 16 พ.ย. 2569 ก่อน Track N ได้ 24.0 วินาที (§2.11) · หลัง Track N (F86, 17 พ.ย. 2569) ได้ค่ากลาง 3.7–3.9 วินาทีใน 3 ครั้ง ยังไม่ผ่าน · #332 เลิก preload ฟอนต์บน `/pa` ได้ค่ากลาง 2.77 วินาที (17 พ.ย. 2569) ยังไม่ผ่าน · #338 ลบ `loading.tsx` |
 | `catalog.json` | < 100 KB |
-| `reports/{id}.json` และ `reports/population.json` | < 500 KB ก่อน gzip |
+| `reports/{id}.json`, `reports/population.json` และ `pm25.json` (Track P) | < 500 KB ก่อน gzip |
 | เวลาคำนวณหน้ารายงานหลังโหลด JSON (เปลี่ยนตัวกรอง) | < 100 ms บนมือถือระดับกลาง (คำนวณใน memo ไม่เรียกเครือข่ายซ้ำ) |
 | เวลา build บน Cloudflare | < 5 นาที (prebuild ราว 1–2 นาที) |
 
@@ -712,6 +832,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 
 - **งบของ Track O (ADR-0018):** JavaScript ที่ HTML โหลดของทุกหน้า Data Center (`/`, `/reports`, ทุก `/reports/{id}`, `/reports/population`) < 170 KB (gzip) เดิม 150 KB · `dc:budget` ของ `main` 1ff6378 (ก่อน Track O): `/` 148.2 KB, `/reports` 145.1 KB, `/reports/population` 148.4 KB, `/reports/{id}` สูงสุด 138.9 KB · ชุด feature ของ Motion (`domAnimation`) โหลดทีหลังด้วย dynamic import และไม่นับในงบ แบบเดียวกับ Leaflet · `dc:budget` ล้มเมื่อชุด feature อยู่ใน JavaScript ที่ HTML โหลด (F90) · วัดนอก repo ด้วย esbuild แบบ minify แล้ว `gzip -9` ไม่นับ React (Motion 14.14.0, 23 พ.ย. 2569): `LazyMotion` กับ `m` 15.9 KB ตอนแรก รวมชุด `domAnimation` 37.9 KB · ตัวเลขจริงของ F90 (`dc:budget`, `main` 6ca865c เทียบ branch ของ F90 ด้วยสคริปต์เดียวกัน): ตอนแรกเพิ่ม 16.2–16.3 KB ทุกหน้า `/` 148.2 → 164.6 KB, `/reports` 145.1 → 161.3 KB, `/reports/population` 148.3 → 164.6 KB, `/reports/{id}` สูงสุด 138.9 → 155.1 KB · Next.js 16.4.6 แยกชุด feature เป็น chunk ของตัวเอง 18.4 KB ที่ HTML ไม่โหลด · ถ้า Next.js แยกชุด feature ออกจาก JavaScript ที่ HTML โหลดไม่ได้ ให้หยุดถามผู้ใช้ก่อนขยายงบอีก (ประเมินราว 195 KB) ไม่ขยายเอง
 - **LCP ของ Track O:** เกณฑ์เดิม บนเว็บจริงต่ำกว่า 2.5 วินาที และบนเครื่องช้ากว่า `main` ไม่เกิน 10% (`npm run dc:lcp`) · ใบที่เปลี่ยนหน้าใดวัดหน้านั้นตามข้อข้างบน (หน้ารายงานวัด `/reports/c88658f4d09acb8c76e6c06ffb58ebaf` และ `/reports/population`) · ทุกใบที่แตะ `/pa` (F97, F98) วัด `npm run dc:lcp -- /pa` ผ่านเมื่อช้ากว่า `main` ไม่เกิน 10% เพราะ `/pa` เหลืองบ 113 ms บนเว็บจริง (2387 ms, #338) · F99 วัดทุกหน้าบนเว็บจริงด้วย `npm run dc:lcp -- --live`
+- **Track P (ADR-0020):** งบ 170 KB ของ Track O ครอบ `/reports/pm25` และ JavaScript ที่ส่วนคุณภาพอากาศเพิ่มบนหน้าแรก (ตัวอ่านค่าล่าสุดและ tooltip) · `dc:budget` และ `dc:check` เปิด `/reports/pm25` ด้วย · ใบที่เปลี่ยนหน้าแรก (F105, F106) วัด `npm run dc:lcp -- /` และใบที่เปลี่ยน `/reports/pm25` (F103, F104) วัด `npm run dc:lcp -- /reports/pm25` เกณฑ์เดิม: บนเครื่องช้ากว่า `main` ไม่เกิน 10% · `/reports/pm25` ไม่มี `main` ให้เทียบจนกว่า F103 merge ใบนั้นจึงบันทึกค่ากลางของ branch เทียบกับ `/reports/population` ของ `main` แทน · LCP ของหน้าแรกยังเป็นข้อความใน Hero เพราะส่วนคุณภาพอากาศอยู่ใต้ fold และค่าล่าสุดที่มาจาก GISTDA ทีหลังต้องไม่เลื่อน LCP · `dc:check` ไม่พึ่งเครือข่ายภายนอก: ตั้งแต่ F106 stub หรือบล็อกคำขอไป `pm25.gistda.or.th` แล้วตรวจทั้งตอนที่ GISTDA ตอบและไม่ตอบ (CODING_STANDARDS §5) · F107 วัดบนเว็บจริงด้วย `npm run dc:lcp -- --live / /reports/pm25`
 
 ## 10. การคำนวณค่า coverage
 
@@ -801,6 +922,9 @@ API แค็ตตาล็อก (`/opendata_api/reports/*`) ตอบ 403 ใ
 - `?action=diag&pin=…&setup=datacenter`: สร้าง `hdc_topics`, `hdc_reports`, `sync_status` พร้อม header และเพิ่มคอลัมน์ `district_code`, `deploy_hook_url` ใน `settings` รันซ้ำได้โดยไม่เสียหาย
 - `?action=diag&pin=…&setup=dc_seed`: ตั้งค่าคอลัมน์ผู้ดูแลตาม SCHEMA §6 โดยจับคู่ `opendata_id` และตอบรายการที่ยังไม่มีแถวว่า "ไม่พบ"
 - ทดสอบ logic ของ GAS ก่อน deploy ด้วย harness ใน `src/scripts/test/` (โหลดไฟล์ GAS ใน `node:vm` พร้อม stub ของ `SpreadsheetApp` ฯลฯ) รันด้วย `npm test`
+- **Track P (ADR-0020):** ไฟล์ใหม่ `dc-pm25.js`: ฟังก์ชันของ trigger รายชั่วโมงที่ดึง PM2.5 รายวันจาก GISTDA (SCHEMA §12.2), handler ของ GET `?action=pm25` (SCHEMA §3.11) และ setup ของ `setup=pm25` · `รหัส.js` แก้เพิ่มเฉพาะ 2 จุด: (1) `doGet` เพิ่มทางแยกไป `pm25` ซึ่งถือ script lock แบบ `catalog`/`report`/`registry_population`/`sync_status` (2) `handleDiag` เพิ่มทางแยกไป `setup=pm25` · `syncAllData` และ trigger รายวันไม่เปลี่ยน
+- **trigger รายชั่วโมงของ PM2.5** เป็นผู้ถือ script lock เองแบบรอสั้น (ไม่ใช่ handler ของคำขอ) ถ้าไม่ได้ lock เช่นชนกับ `syncAllData` หรือ POST ให้ข้ามรอบโดยไม่เขียน log รอบถัดไปทำต่อ · เรียก `requestRebuild` ตอนถือ lock อยู่ ตามกติกาเดิมที่ `requestRebuild` ไม่ถือ lock เอง · ไม่เขียน `sync_status` ชีต `pm25_daily` ไม่อยู่ใน sync units
+- `?action=diag&pin=…&setup=pm25` (Track P): สร้างชีต `pm25_daily` พร้อม header และ trigger รายชั่วโมงของ PM2.5 ถ้ายังไม่มี รันซ้ำได้โดยไม่เสียหาย (ไม่สร้างชีตหรือ trigger ซ้ำ) แบบ `setup=trigger` · ผู้ดูแลรันหลัง deploy (F102) เท่านั้น
 
 ### 12.5 Cloudflare Pages
 
@@ -865,6 +989,10 @@ API แค็ตตาล็อก (`/opendata_api/reports/*`) ตอบ 403 ใ
 | `save_registry_population` (เฟส 2) ไม่มีการยืนยันตัวตนฝั่ง server | ใครมี URL ของ GAS เขียนตัวเลขประชากรที่ผ่านการตรวจลงชีตได้ รวมถึงปีที่สิ้นสุดแล้วแต่ยังไม่ได้อัปโหลด แล้วขึ้นเว็บใน rebuild ถัดไป | ยอมรับตาม ADR-0011 (ต่อจาก D5) · GAS เขียนได้เฉพาะชีตประชากร (`registry_population`, `registry_population_age`, `registry_population_village`) ตรวจแถวเอง และไม่รับปีที่ยังไม่สิ้นสุด (SCHEMA §3.8 ข้อ 2) · ถ้าพบ ลบแถวปลอมในชีตเหล่านั้นด้วยมือ (รวมปีที่ไม่ได้อัปโหลด) แล้วอัปโหลดไฟล์จาก stat.bora ของปีนั้นใหม่ เพราะการอัปโหลดซ้ำอย่างเดียวแทนที่ได้เฉพาะปีที่มีไฟล์จริง และถูกปฏิเสธเมื่อแถวอายุปลอมไม่ตรงกับไฟล์ (SCHEMA §3.8 ข้อ 14) |
 | กรมการปกครองเปลี่ยนรูปแบบไฟล์ (เฟส 2) | การตรวจตอนอัปโหลดปฏิเสธไฟล์ใหม่ | build ไม่ล้ม เว็บยังแสดงปีเดิม แก้ตัวอ่านใน `src/lib/dc/population.ts` แล้วอัปโหลดใหม่ |
 | ปีและจังหวัดของไฟล์อายุมาจากชื่อไฟล์ (เฟส 2) | ไฟล์ที่ชื่อผิดอาจถูกอ่านเป็นปีอื่น | ไฟล์อายุต้องมาคู่กับ `stat_m` ของปีเดียวกันและยอดรายตำบลต้องตรงกัน (SCHEMA §11.2) ไฟล์ผิดปีจึงถูกปฏิเสธ |
+| CSV รายวันของ GISTDA ไม่มีเอกสาร (Track P) | GISTDA เปลี่ยนหรือปิด endpoint ได้โดยไม่แจ้ง trigger เก็บค่าใหม่ไม่ได้ | ตรวจทั้งชุดก่อนเขียน (SCHEMA §12.2) จึงไม่เขียนข้อมูลผิดลงชีต · ERROR ครั้งแรกของวันใน `system_logs` · เว็บยังแสดงข้อมูลถึงวันล่าสุดที่เก็บได้ · ผู้ดูแลแจ้งการใช้ข้อมูลไปที่ `InnoTech@gistda.or.th` ตามหน้าชุดข้อมูล (F102, ADR-0020) |
+| GISTDA ล่ม (Track P) | trigger เก็บไม่ได้ และส่วนค่าล่าสุดบนหน้าแรกดึงไม่ได้ | เมื่อ GISTDA กลับมา รอบถัดไปเก็บวันที่ขาดเอง: เดือนปัจจุบันจากการรีเฟรช เดือนที่จบระหว่างล่มจากการเติมเดือน (SCHEMA §12.2) ข้อมูลไม่ขาดตราบที่ GISTDA ยังให้ดาวน์โหลด · ส่วนค่าล่าสุดหายจากหน้า ส่วนอื่นไม่กระทบ (§9.2) · build ไม่อ่านจาก GISTDA จึงไม่ล้ม (§6.2) |
+| หน้าแรกเรียกเว็บภายนอกตอนเปิดหน้า (Track P) | ทุกผู้ชมหน้าแรกส่งคำขอไป GISTDA 3 คำขอต่อชั่วโมงที่เปิดหน้าไว้ และ GISTDA เห็น IP ของผู้ชม | ยอมรับตาม ADR-0020: เป็น endpoint ในรายการข้อมูลเปิดของ GISTDA ไม่มีคีย์ ไม่ส่งข้อมูลของผู้ชมนอกจากคำขอ · ข้อยกเว้นนี้มีเฉพาะส่วนค่าล่าสุด หน้าอื่นไม่ดึงข้อมูลจากเว็บภายนอก |
+| trigger รายชั่วโมงใช้เวลาของ GAS (Track P) | กินโควตาเวลา trigger ต่อวันของบัญชี และอาจชน `syncAllData` ตอนบ่าย | รอบปกติมี 2 คำขอ รอบเติมเดือนที่ขาดไม่เกิน 26 คำขอ · ไม่ได้ lock ก็ข้ามรอบ · F102 และ F107 บันทึกเวลาที่ใช้และดู Executions ว่าไม่มีรอบที่ล้ม |
 
 ## 15. ข้อตัดสินใจ
 
@@ -890,5 +1018,6 @@ API แค็ตตาล็อก (`/opendata_api/reports/*`) ตอบ 403 ใ
 | D16 | PA อ่าน snapshot และ PA ปีที่ปิดแล้ว | prebuild เก็บ response ของ GAS ทั้งห้าที่ PA ใช้แบบไม่แปลงเป็น `pa.json` · ฟังก์ชันประมวลผลตัวเดียวใช้ทั้งตอน build และในเบราว์เซอร์ · HTML ของ `/pa` มีตัวเลขของ build แล้วดึง GAS สดในพื้นหลัง GAS ล้มแสดงข้อมูลของ build ต่อ · เลิกใช้ `PA_DASHBOARD_CACHE_V4` · `?cat=` อ่านหลัง hydrate · แก้ไฟล์ PA ได้แค่ `src/app/pa/page.tsx` และ `src/lib/useKPIData.ts` · ก่อนเปลี่ยนปีงบแช่แข็ง `pa.json` ของปีเดิมไว้ใน repo แล้ว build `/pa/{ปี}` จากไฟล์นั้น เริ่มที่ 2569 (§2.11, §4, §7, ตัดสิน 16 พ.ย. 2569) | [0017](docs/adr/0017-pa-build-time-render-and-closed-years.md) |
 | D17 | motion และการบอกสถานะของ Data Center | แพ็กเกจ `motion` ผ่าน `LazyMotion` กับ `m` ชุด `domAnimation` โหลดทีหลังและไม่นับในงบ · สีตอน hover และ focus ใช้ transition ของ Tailwind · งบ JavaScript 170 KB แยกชุด feature ไม่ได้ให้หยุดถาม · เกณฑ์ LCP เดิม · ทุก motion ตอบการกระทำ บอกส่วนที่เปลี่ยน หรือบอกสถานะรอ ไม่มีข้อยกเว้น (เส้นใน Hero F94 ตัดออก 24 พ.ย. 2569) · ไม่มี scroll reveal ตัวเลขวิ่งนับ animation ของ layout และระหว่างหน้า · ลดการเคลื่อนไหวแล้วไม่มีการเคลื่อนที่ · การบอกสถานะอยู่ที่ control ไม่ใช้ toast · ไม่มีส่วนที่ซ่อนรอ animation ใน HTML ที่ build · ขนาดตัวอักษรขั้นต่ำ 12px และการลดความรกของหน้ารายงานเป็นข้อของ SPEC ไม่มี ADR ของตัวเอง (§2.12, §9.1, §9.4, §9.6, ตัดสิน 23 พ.ย. 2569) | [0018](docs/adr/0018-motion-library-and-170kb-js-budget.md) |
 | D18 | PA ใต้กรอบและสีของ Data Center | `/pa` และ `/pa/{ปี}` อยู่ใต้ Masthead และ Footer · สีเป็นโทน Data Center ผ่าน token ความหมายของเขียวและแดงคงเดิม · ในไฟล์ component ของ PA แก้ได้เฉพาะ class ของสีและ transition · `pa:compare` ได้ "PA unchanged" · ไม่ใช้ Motion · วัด LCP ของ `/pa` ทุกใบที่แตะ · ทำหลังงานของ Data Center (§2.12, §9.1, §11, ตัดสิน 23 พ.ย. 2569) | [0019](docs/adr/0019-pa-takes-data-center-frame-and-colours.md) |
+| D19 | PM2.5 จาก GISTDA (Track P) | GISTDA เป็นแหล่งข้อมูลที่สาม · trigger รายชั่วโมงของ GAS ดึง CSV รายวันของอำเภอและ 8 ตำบลลงชีต `pm25_daily` เก็บเฉพาะวันที่จบแล้ว แทนที่ 31 วันล่าสุดทุกรอบ และสั่ง rebuild วันละครั้ง · รายงาน PM2.5 รายวันที่ `/reports/pm25` (segment คงที่ §4, หมวด "สิ่งแวดล้อม" §5.7) และส่วนคุณภาพอากาศบนหน้าแรก (§9.2) · ค่าล่าสุดบนหน้าแรกเบราว์เซอร์ดึงจาก GISTDA ตรง แทนข้อ "อ่านไฟล์เหล่านี้เท่านั้น" ของ ADR-0006 เฉพาะส่วนนี้ · ระดับและสีตาม GISTDA ปัดทศนิยม 1 ตำแหน่งก่อนจัดระดับ (§2.13, ตัดสิน 3 ธ.ค. 2569) | [0020](docs/adr/0020-gistda-pm25-hourly-gas-fetch-and-live-browser-read.md) |
 
 ข้อตัดสินใจที่ตกลงกันตั้งแต่ต้นและไม่มีเลข D: คง stack เดิม ไม่ใช้ branch `develop` ([0001](docs/adr/0001-keep-gas-sheets-static-stack.md)), แค็ตตาล็อกตาม HDC แบบ opt-in + กลุ่มกำหนดเอง ([0008](docs/adr/0008-hdc-catalog-opt-in.md)), คำนวณรายงานในเบราว์เซอร์จากข้อมูลดิบ ([0009](docs/adr/0009-client-side-coverage-calculation.md))
