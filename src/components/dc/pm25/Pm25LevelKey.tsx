@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PM25_LEVELS } from "@/lib/dc/pm25";
+import { PM25_LEVELS } from "@/lib/dc/pm25-level";
 
 // The ระดับคุณภาพอากาศ's colours (SPEC §9.1), shared by the ปฏิทินฝุ่น of
 // รายงาน PM2.5 and the home page's trend. No "use client": the home page

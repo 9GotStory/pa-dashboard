@@ -2,7 +2,8 @@ import { ArrowRight } from "lucide-react";
 import { PM25_STANDARD, pm25DayLabel, pm25MonthName, pm25Span } from "@/lib/dc/pm25";
 import type { HomePm25 } from "@/lib/dc/types";
 import { PressLink } from "../Press";
-import Pm25DayBars from "./Pm25DayBars";
+import Pm25Bars from "./Pm25Bars";
+import Pm25Latest from "./Pm25Latest";
 import Pm25LevelKey from "./Pm25LevelKey";
 
 // The plot's height, the axis's and the bars' alike
@@ -15,7 +16,8 @@ const LEVEL_FILL = ["fill-dc-air-1", "fill-dc-air-2", "fill-dc-air-3", "fill-dc-
 /**
  * The คุณภาพอากาศ section of the home page (SPEC §9.2, ADR-0020), rendered at
  * build time from HomePm25, the whole อำเภอ always: the heading and the line
- * that says the values are GISTDA's satellite estimate, then the trend of
+ * that says the values are GISTDA's satellite estimate, the ค่าล่าสุด that
+ * Pm25Latest reads from GISTDA in the browser, then the trend of
  * PM2.5 รายวัน over the 30 days ending on the snapshot's last day, as bars
  * coloured by level with the standard line and the key, the days over in
  * those 30 days and in the ปีงบประมาณ so far against the same span of the
@@ -32,8 +34,9 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
       <p className="text-sm text-dc-text-secondary">
         ค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) เป็นค่าประมาณของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ
       </p>
-      {/* F106 puts the ค่าล่าสุด before the trend: to its left from lg, above it on a phone; without it, the trend fills the row */}
+      {/* The ค่าล่าสุด before the trend: to its left from lg, above it on a phone; hidden, the trend fills the row */}
       <div className="mt-3 flex flex-col rounded-[10px] border border-dc-border-subtle bg-dc-surface lg:flex-row">
+        <Pm25Latest />
         <div className="min-w-0 flex-1 px-4 py-4 sm:px-5">
           <h3 className="font-prompt text-base font-semibold text-dc-brand-deep">
             30 วันล่าสุด <span className="ml-1 font-dc text-xs font-normal text-dc-text-secondary">{span}</span>
@@ -72,7 +75,7 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
  * The bars of the 30 days on a scale from 0 to 50, or to the next 25 above
  * the highest value, with a gridline every 25, the line "มาตรฐาน 37.5" over
  * the bars and a date under every seventh day back from the last. The axis,
- * the lines and the dates are drawn here; Pm25DayBars, in the browser, adds
+ * the lines and the dates are drawn here; Pm25Bars, in the browser, adds
  * the tooltip and the keys. A screen reader reads the days from the bars'
  * names, so it skips the rest.
  */
@@ -103,10 +106,10 @@ function DayChart({ home, span }: { home: HomePm25; span: string }) {
             className="absolute inset-x-0 border-t border-dc-border-subtle"
           />
         ))}
-        <Pm25DayBars
+        <Pm25Bars
           gap={COLUMN_GAP}
           label={`PM2.5 รายวันของทั้งอำเภอสอง ${span} · มาตรฐาน ${PM25_STANDARD} µg/m³`}
-          days={home.days.map((day) => ({
+          bars={home.days.map((day) => ({
             label: pm25DayLabel(day),
             height: day.value === null ? null : percentOf(day.value),
             fill: day.level === null ? "" : LEVEL_FILL[day.level - 1],

@@ -1,9 +1,9 @@
+import { PM25_LEVELS, pm25Date, pm25Level, pm25LevelName, pm25MonthName, pm25Over } from "./pm25-level";
 import type {
   DcCatalog,
   HomePm25,
   Pm25CalendarMonth,
   Pm25Day,
-  Pm25Level,
   Pm25Month,
   Pm25Previous,
   Pm25Query,
@@ -16,11 +16,22 @@ import type {
 } from "./types";
 
 // PM2.5 from GISTDA (ADR-0020): รายงาน PM2.5's fixed place in the catalog
-// (SPEC §5.7), the ระดับคุณภาพอากาศ (SCHEMA §12.3) and the data layer of the
-// report (SCHEMA §12.4), which the page calls with pm25.json and the URL's
-// query. Pure functions: no React, no DOM, no fetch (CODING_STANDARDS §4).
-// values.ts takes PM25_REPORT alone from here, and the CSV lives in
-// pm25-csv.ts, so other pages carry none of this.
+// (SPEC §5.7) and the data layer of the report (SCHEMA §12.4), which the page
+// calls with pm25.json and the URL's query, with the ระดับคุณภาพอากาศ (SCHEMA
+// §12.3) of pm25-level.ts passed on. Pure functions: no React, no DOM, no
+// fetch (CODING_STANDARDS §4). values.ts takes PM25_REPORT alone from here,
+// and the CSV lives in pm25-csv.ts, so other pages carry none of this.
+
+export {
+  PM25_LEVELS,
+  PM25_STANDARD,
+  pm25Date,
+  pm25Level,
+  pm25LevelName,
+  pm25MonthName,
+  pm25Over,
+  pm25Round,
+} from "./pm25-level";
 
 /** รายงาน PM2.5's หมวด, หัวข้อ and report, fixed in code (SPEC §5.7) */
 export const PM25_REPORT: Pm25ReportEntry = {
@@ -32,43 +43,6 @@ export const PM25_REPORT: Pm25ReportEntry = {
   main_report_name: "สิ่งแวดล้อม",
   keywords: ["ฝุ่น"],
 };
-
-/** ค่ามาตรฐานเฉลี่ย 24 ชั่วโมง of กรมควบคุมมลพิษ, µg/m³ (SCHEMA §12.3) */
-export const PM25_STANDARD = 37.5;
-
-/** The ระดับคุณภาพอากาศ, 1 to 5: name, the range as GLOSSARY writes it, and the largest value of each (SCHEMA §12.3) */
-export const PM25_LEVELS: { level: Pm25Level; name: string; range: string; max: number }[] = [
-  { level: 1, name: "ดีมาก", range: "ไม่เกิน 15", max: 15 },
-  { level: 2, name: "ดี", range: "15.1–25", max: 25 },
-  { level: 3, name: "ปานกลาง", range: "25.1–37.5", max: PM25_STANDARD },
-  { level: 4, name: "เริ่มมีผลต่อสุขภาพ", range: "37.6–75", max: 75 },
-  { level: 5, name: "มีผลต่อสุขภาพ", range: "มากกว่า 75", max: Infinity },
-];
-
-/**
- * A PM2.5 value with 1 decimal as GISTDA's site rounds it, toFixed on the
- * binary value, so 37.55 (stored 37.5499…) → 37.5 (SCHEMA §12.3); rounding
- * again changes nothing
- */
-export function pm25Round(value: number): number {
-  return Number(value.toFixed(1));
-}
-
-/** The ระดับคุณภาพอากาศ of a value, after rounding (SCHEMA §12.3) */
-export function pm25Level(value: number): Pm25Level {
-  const rounded = pm25Round(value);
-  return PM25_LEVELS.find((l) => rounded <= l.max)!.level;
-}
-
-/** The name of the ระดับคุณภาพอากาศ of a value, after rounding (SCHEMA §12.3) */
-export function pm25LevelName(value: number): string {
-  return PM25_LEVELS[pm25Level(value) - 1].name;
-}
-
-/** เกินมาตรฐาน: over 37.5 after rounding (SCHEMA §12.3), so levels 4 and 5 */
-export function pm25Over(value: number): boolean {
-  return pm25Round(value) > PM25_STANDARD;
-}
 
 /** A day as days since 1970-01-01 and back, in UTC so no time zone moves a date */
 const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 864e5;
@@ -293,18 +267,6 @@ export function homePm25(snapshot: Pm25Snapshot, districtCode: string): HomePm25
     year_to_date: { days: toDate.days, over: toDate.over },
     previous: previousOf(snapshot, value, year, snapshot.last),
   };
-}
-
-const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-
-/** A day (YYYY-MM-DD) as a Thai date, "2 เม.ย. 2569" (SPEC §9.4.2) */
-export function pm25Date(date: string): string {
-  return `${+date.slice(8)} ${MONTHS[+date.slice(5, 7) - 1]} ${+date.slice(0, 4) + 543}`;
-}
-
-/** A month (YYYY-MM) as the ปฏิทินฝุ่น names its row, "ต.ค." */
-export function pm25MonthName(month: string): string {
-  return MONTHS[+month.slice(5, 7) - 1];
 }
 
 /** A month (YYYY-MM) as the รายเดือน table names its row, "ต.ค. 2568" */

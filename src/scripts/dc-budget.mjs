@@ -15,7 +15,9 @@ const KB = 1024;
 // The pages §9.6 budgets, by the gzip (zlib's default level) of the scripts
 // their HTML loads: 170 KB since Track O brought in Motion (ADR-0018, F90).
 // Leaflet and Motion's feature set load later through a dynamic import, so
-// they are in no <script> or preload of the HTML and do not count.
+// they are in no <script> or preload of the HTML and do not count, nor does
+// the hourly chart of the home page's ค่าล่าสุด, which next/dynamic loads once
+// GISTDA has answered (F106).
 // /reports/population (Track K) loads its เปรียบเทียบ and age sections with
 // next/dynamic once its data is in (F70): its HTML neither runs nor preloads
 // their chunks, so every script the HTML loads counts.

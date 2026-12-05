@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { PM25_LIVE_20261203, PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
+import { pm25Hour, pm25HourLabel, readPm25Live } from "./pm25-live";
+
+// FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
+// §12.1), with a fetch stub that answers GISTDA's three endpoints from the
+// answers GISTDA sent (fixtures/pm25-live-20261205.ts). Expected values are
+// read off those answers by hand and rounded as SCHEMA §12.3 says.
+
+// The browser of a viewer in Thailand, where new Date("2026-12-03T13:00:00.000Z") reads 20:00
+process.env.TZ = "Asia/Bangkok";
+
+const REST = "https://pm25.gistda.or.th/rest/";
+const AMPHOE = `${REST}getPm25byAmphoe?pv_idn=54`;
+const HISTORY = `${REST}getPM25byAmphoe24hrs?ap_idn=5406`;
+const FORECAST = `${REST}pred/getPM25byAmphoe?ap_idn=5406`;
+
+type Answers = { amphoe: unknown; history: unknown; forecast: unknown };
+const ENDPOINTS = { amphoe: AMPHOE, history: HISTORY, forecast: FORECAST };
+
+/** How an endpoint answers instead of with its body: an HTTP status and text, a failure to connect, or never (until the request is aborted) */
+type Instead = { status: number; text?: string } | "network error" | "no answer";
+
+/**
+ * A fetch that answers each endpoint with its body from answers, HTTP 200,
+ * unless instead has another answer for it, and records the URLs asked and
+ * the signal of each request
+ */
+function stub(answers: Answers, instead: Partial<Record<keyof Answers, Instead>> = {}) {
+  const urls: string[] = [];
+  const signals: AbortSignal[] = [];
+  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    urls.push(url);
+    if (init?.signal) signals.push(init.signal);
+    const name = (Object.keys(ENDPOINTS) as (keyof Answers)[]).find((n) => ENDPOINTS[n] === url);
+    if (name === undefined) return new Response("not found", { status: 404 });
+    const answer = instead[name];
+    if (answer === "network error") throw new TypeError("Failed to fetch");
+    if (answer === "no answer")
+      // As the browser's fetch does: waits until its signal aborts, then rejects
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+      });
+    if (answer) return new Response(answer.text ?? "error", { status: answer.status });
+    return Response.json(answers[name]);
+  };
+  return { fetch: fetch as typeof globalThis.fetch, urls, signals };
+}
+
+test("GISTDA's answers of 5 Dec 2569 14:00 give the values the home page shows, an hour it lacks a gap", async () => {
+  const { fetch, urls } = stub(PM25_LIVE_20261205);
+  const live = await readPm25Live(fetch);
+  assert.deepEqual([...urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
+  assert.deepEqual(live, {
+    at: "2026-12-05T14:00",
+    avg24: 28.0, // pm25Avg24hr 28.006623694609544
+    level: 3, // ปานกลาง: 25.1–37.5
+    over: false,
+    last_hour: 26.2, // pm25 26.189751417292
+    hours: [
+      { at: "2026-12-04T15:00", value: 20.3 },
+      { at: "2026-12-04T16:00", value: 23.8 },
+      { at: "2026-12-04T17:00", value: 18.4 },
+      { at: "2026-12-04T18:00", value: 17.7 },
+      { at: "2026-12-04T19:00", value: 23.2 },
+      { at: "2026-12-04T20:00", value: 35.2 },
+      { at: "2026-12-04T21:00", value: 39.3 },
+      { at: "2026-12-04T22:00", value: 44.5 },
+      { at: "2026-12-04T23:00", value: 32.3 },
+      { at: "2026-12-05T00:00", value: 39.6 },
+      { at: "2026-12-05T01:00", value: 34.2 },
+      { at: "2026-12-05T02:00", value: 28.3 },
+      { at: "2026-12-05T03:00", value: 27.5 },
+      { at: "2026-12-05T04:00", value: null },
+      { at: "2026-12-05T05:00", value: 24.3 },
+      { at: "2026-12-05T06:00", value: 20.1 },
+      { at: "2026-12-05T07:00", value: null },
+      { at: "2026-12-05T08:00", value: 23.6 },
+      { at: "2026-12-05T09:00", value: 26.6 },
+      { at: "2026-12-05T10:00", value: 27.2 },
+      { at: "2026-12-05T11:00", value: null },
+      { at: "2026-12-05T12:00", value: 27.7 },
+      { at: "2026-12-05T13:00", value: null },
+      { at: "2026-12-05T14:00", value: 26.2 },
+    ],
+    forecast: [
+      { at: "2026-12-05T15:00", value: 28.9 },
+      { at: "2026-12-05T16:00", value: 27.9 },
+      { at: "2026-12-05T17:00", value: 27.4 },
+    ],
+  });
+});
+
+test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTDA lacks are gaps in their places", async () => {
+  const live = await readPm25Live(stub(PM25_LIVE_20261203).fetch);
+  assert.ok(live);
+  assert.equal(live.at, "2026-12-03T13:00");
+  assert.equal(pm25Hour(live.at), "13:00 น.");
+  assert.deepEqual(
+    { avg24: live.avg24, level: live.level, over: live.over, last_hour: live.last_hour },
+    { avg24: 24.5, level: 2, over: false, last_hour: 19.7 },
+  );
+  // 14:00 of 2 Dec to 13:00 of 3 Dec; 04:00, 08:00 and 12:00 of 3 Dec empty
+  assert.deepEqual(
+    live.hours.map((h) => `${h.at.slice(8, 10)} ${h.at.slice(11)} ${h.value}`),
+    [
+      "02 14:00 19.3",
+      "02 15:00 18.2",
+      "02 16:00 19.1",
+      "02 17:00 16.7",
+      "02 18:00 19.1",
+      "02 19:00 16.6",
+      "02 20:00 30.4",
+      "02 21:00 38.6",
+      "02 22:00 34.5",
+      "02 23:00 36.5",
+      "03 00:00 24.5",
+      "03 01:00 27.7",
+      "03 02:00 24.5",
+      "03 03:00 24.2",
+      "03 04:00 null",
+      "03 05:00 19.8",
+      "03 06:00 22",
+      "03 07:00 25.3",
+      "03 08:00 null",
+      "03 09:00 26.6",
+      "03 10:00 26.7",
+      "03 11:00 24.1",
+      "03 12:00 null",
+      "03 13:00 19.7",
+    ],
+  );
+  assert.deepEqual(live.forecast, [
+    { at: "2026-12-03T14:00", value: 21.2 },
+    { at: "2026-12-03T15:00", value: 21.8 },
+    { at: "2026-12-03T16:00", value: 22.0 },
+  ]);
+  // What a screen reader and the tooltip say of an hour, a gap and an hour of forecast
+  assert.equal(pm25HourLabel(live.hours[23]), "3 ธ.ค. 13:00 น. · 19.7 µg/m³");
+  assert.equal(pm25HourLabel(live.hours[22]), "3 ธ.ค. 12:00 น. · ไม่มีข้อมูล");
+  assert.equal(pm25HourLabel(live.forecast[2]), "3 ธ.ค. 16:00 น. · 22.0 µg/m³");
+});
+
+for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
+  test(`${name} answering HTTP 500 or 404, or not reached, hides the ค่าล่าสุด`, async () => {
+    for (const instead of [{ status: 500 }, { status: 404 }, "network error"] as const) {
+      assert.equal(await readPm25Live(stub(PM25_LIVE_20261205, { [name]: instead }).fetch), null, String(instead));
+    }
+  });
+
+  test(`${name} not answering for 10 seconds hides the ค่าล่าสุด: its request is aborted then`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { fetch, signals } = stub(PM25_LIVE_20261205, { [name]: "no answer" });
+    const pending = readPm25Live(fetch);
+    assert.equal(signals.length, 3);
+    t.mock.timers.tick(9_999);
+    assert.ok(signals.every((s) => !s.aborted));
+    t.mock.timers.tick(1);
+    assert.ok(signals.every((s) => s.aborted));
+    assert.equal(await pending, null);
+  });
+}
+
+/** 5 Dec's answers with one change, made on a copy */
+function changed(change: (answers: typeof PM25_LIVE_20261205) => void) {
+  const answers = structuredClone(PM25_LIVE_20261205);
+  change(answers);
+  return answers;
+}
+
+const sing = (a: typeof PM25_LIVE_20261205) => a.amphoe.data.find((r) => r.ap_idn === 5406)!;
+
+test("without the row of 5406 in getPm25byAmphoe, the ค่าล่าสุด is hidden", async () => {
+  const answers = changed((a) => {
+    a.amphoe.data = a.amphoe.data.filter((r) => r.ap_idn !== 5406);
+  });
+  assert.equal(await readPm25Live(stub(answers).fetch), null);
+});
+
+test("an answer not as SCHEMA §12.1 says hides the ค่าล่าสุด", async () => {
+  for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
+    const notJson = stub(PM25_LIVE_20261205, { [name]: { status: 200, text: "<html>blocked</html>" } });
+    assert.equal(await readPm25Live(notJson.fetch), null, `${name} not JSON`);
+  }
+  const cases: [string, Answers][] = [
+    ["amphoe status 500", changed((a) => (a.amphoe.status = 500))],
+    ["history status 500", changed((a) => (a.history.status = 500))],
+    ["forecast status 500", changed((a) => (a.forecast.status = 500))],
+    ["amphoe a JSON string", { ...PM25_LIVE_20261205, amphoe: "<html>" }],
+    ["amphoe without data", changed((a) => Reflect.deleteProperty(a.amphoe, "data"))],
+    ["ap_idn a string", changed((a) => Object.assign(sing(a), { ap_idn: "5406" }))],
+    ["pm25Avg24hr a string", changed((a) => Object.assign(sing(a), { pm25Avg24hr: "28.0" }))],
+    ["pm25Avg24hr missing", changed((a) => Reflect.deleteProperty(sing(a), "pm25Avg24hr"))],
+    ["pm25 null", changed((a) => Object.assign(sing(a), { pm25: null }))],
+    ["pm25 below 0", changed((a) => Object.assign(sing(a), { pm25: -1 }))],
+    ["dt without its time", changed((a) => Object.assign(sing(a), { dt: "2026-12-05" }))],
+    ["dt not on the hour", changed((a) => Object.assign(sing(a), { dt: "2026-12-05T14:30:00.000Z" }))],
+    ["dt a day that does not exist", changed((a) => Object.assign(sing(a), { dt: "2026-02-30T14:00:00.000Z" }))],
+    ["graphHistory24hrs missing", changed((a) => Reflect.deleteProperty(a.history, "graphHistory24hrs"))],
+    ["an hour's value a string", changed((a) => (a.history.graphHistory24hrs[3][0] = "17.7"))],
+    ["an hour's time another form", changed((a) => (a.history.graphHistory24hrs[3][1] = "2026-12-04 18:00"))],
+    ["an hour not a pair", changed((a) => (a.history.graphHistory24hrs[3] = [17.7] as unknown as [number, string]))],
+    ["graphPredictByHrs an object", changed((a) => Object.assign(a.forecast, { graphPredictByHrs: {} }))],
+    ["a forecast below 0", changed((a) => (a.forecast.graphPredictByHrs[0][0] = -0.5))],
+  ];
+  for (const [what, answers] of cases) assert.equal(await readPm25Live(stub(answers).fetch), null, what);
+});
