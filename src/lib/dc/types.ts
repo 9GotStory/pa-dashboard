@@ -475,3 +475,13 @@ export interface Pm25Report {
   streak: { days: number; from: string; to: string } | null; // เกินมาตรฐานติดต่อกันนานสุด, the first of a tie · null without a day over
   calendar: Pm25CalendarMonth[]; // the year picked, 12 months · [] when stats is null
 }
+
+/** The values of the home page's trend (SPEC §9.2), computed at build time, the whole อำเภอ always */
+export interface HomePm25 {
+  last: string;
+  days: Pm25Day[]; // the 30 days ending on last, by date
+  recent: { days: number; over: number }; // of those 30 days
+  year: string; // the ปีงบประมาณ of last
+  year_to_date: { days: number; over: number }; // ปีงบประมาณ year from 1 ต.ค. to last
+  previous: Pm25Previous | null; // the same span of the year before (SCHEMA §12.4)
+}

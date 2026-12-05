@@ -3,6 +3,7 @@ import test from "node:test";
 import { PM25_20261203 } from "./fixtures/pm25-20261203";
 import { AREAS } from "./fixtures/population-report-20261113";
 import {
+  homePm25,
   pm25Area,
   pm25Date,
   pm25DayLabel,
@@ -257,4 +258,61 @@ test("a cell of the ปฏิทินฝุ่น as a screen reader and the to
     y2567.map((m) => pm25MonthName(m.month)),
     ["ต.ค.", "พ.ย.", "ธ.ค.", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย."],
   );
+});
+
+/** The highest PM2.5 รายวัน of a run of days and its date, the first of a tie */
+function highest(days: { date: string; value: number | null }[]) {
+  return days.reduce<{ date: string; value: number } | null>(
+    (top, d) => (d.value !== null && (top === null || d.value > top.value) ? { date: d.date, value: d.value } : top),
+    null,
+  );
+}
+
+test("หน้าแรก, last day 2 ธ.ค. 2569 (SCHEMA §12.5): the 30 days 3 พ.ย.–2 ธ.ค. 2569 of the whole อำเภอ, เกินมาตรฐาน 0 จาก 30 วันที่มีข้อมูล, ค่าสูงสุด 31.1", () => {
+  const home = homePm25(PM25_20261203, "5406");
+  assert.equal(home.last, "2026-12-02");
+  assert.equal(home.days.length, 30);
+  assert.deepEqual([home.days[0].date, home.days[29].date], ["2026-11-03", "2026-12-02"]);
+  assert.deepEqual(home.recent, { days: 30, over: 0 });
+  assert.deepEqual(highest(home.days), { date: "2026-12-01", value: 31.1 });
+  assert.deepEqual(home.days[28], { date: "2026-12-01", value: 31.1, level: 3, over: false });
+});
+
+test("หน้าแรก, last day 2 ธ.ค. 2569 (SCHEMA §12.5): ปีงบประมาณ 2570 from 1 ต.ค. เกินมาตรฐาน 0 จาก 63 วันที่มีข้อมูล, the same span of 2569 0 days", () => {
+  const home = homePm25(PM25_20261203, "5406");
+  assert.equal(home.year, "2570");
+  assert.deepEqual(home.year_to_date, { days: 63, over: 0 });
+  assert.deepEqual(home.previous, { year: "2569", days: 63, over: 0, partial: false });
+});
+
+test("หน้าแรก mid dust season, last day 15 มี.ค. 2569 (SCHEMA §12.5): 14 ก.พ.–15 มี.ค. เกินมาตรฐาน 15 จาก 30 วัน ค่าสูงสุด 80.1 (4 มี.ค.); ปีงบประมาณ 2569 19 จาก 166 วัน, the same span of 2568 49 days", () => {
+  const home = homePm25(until("2026-03-15"), "5406");
+  assert.deepEqual([home.days[0].date, home.days[29].date], ["2026-02-14", "2026-03-15"]);
+  assert.deepEqual(home.recent, { days: 30, over: 15 });
+  assert.equal(home.days.filter((d) => d.over).length, 15);
+  assert.deepEqual(highest(home.days), { date: "2026-03-04", value: 80.1 });
+  assert.equal(home.year, "2569");
+  assert.deepEqual(home.year_to_date, { days: 166, over: 19 });
+  assert.deepEqual(home.previous, { year: "2568", days: 166, over: 49, partial: false });
+});
+
+test("หน้าแรก, last day 10 ส.ค. 2567 (SCHEMA §12.5): 12 ก.ค.–10 ส.ค. has 28 วันที่มีข้อมูล, 28–29 ก.ค. a gap in place, ค่าสูงสุด 11.2; ปีงบประมาณ 2566 has no data, so no previous", () => {
+  const home = homePm25(until("2024-08-10"), "5406");
+  assert.equal(home.days.length, 30);
+  assert.deepEqual([home.days[0].date, home.days[29].date], ["2024-07-12", "2024-08-10"]);
+  assert.deepEqual(home.recent, { days: 28, over: 0 });
+  assert.deepEqual(home.days.slice(16, 18), [
+    { date: "2024-07-28", value: null, level: null, over: false },
+    { date: "2024-07-29", value: null, level: null, over: false },
+  ]);
+  assert.equal(highest(home.days)!.value, 11.2);
+  assert.equal(home.year, "2567");
+  assert.equal(home.previous, null);
+});
+
+test("a bar of the home page's trend as a screen reader and the tooltip name it: วันที่, ค่า and ระดับ, or ไม่มีข้อมูล for a day without a value", () => {
+  assert.equal(pm25DayLabel(homePm25(PM25_20261203, "5406").days[28]), "1 ธ.ค. 2569 · 31.1 µg/m³ · ปานกลาง");
+  const gap = homePm25(until("2024-08-10"), "5406").days;
+  assert.equal(pm25DayLabel(gap[16]), "28 ก.ค. 2567 · ไม่มีข้อมูล");
+  assert.equal(pm25DayLabel(gap[0]), "12 ก.ค. 2567 · 9.7 µg/m³ · ดีมาก");
 });

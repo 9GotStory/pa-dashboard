@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import DistrictExplorer from "@/components/dc/DistrictExplorer";
 import Hero from "@/components/dc/Hero";
+import AirQuality from "@/components/dc/pm25/AirQuality";
 import { PressLink } from "@/components/dc/Press";
 import { formatBuildTime, formatCount, formatThaiDate } from "@/lib/dc/format";
+import { homePm25 } from "@/lib/dc/pm25";
 import { homePopulation } from "@/lib/dc/population";
 import { registryAsOf } from "@/lib/dc/population-totals";
 import { readCatalog, readMeta, readPm25, readPopulation } from "@/lib/dc/snapshot";
@@ -41,22 +43,25 @@ const TOPIC_ICONS: Record<string, LucideIcon> = {
 };
 const FALLBACK_TOPIC_ICON = FileText;
 
-// The Data Center home page (SPEC §9.2), built from catalog.json, meta.json
-// and population.json at build time: the Hero, the ประชากรทะเบียนราษฎร of
-// the อำเภอ, the ตำบล on a map with their หน่วยบริการ, population and
-// population pyramid, a row per หัวข้อ into the report library (รายงานประชากร's
-// first), and the sources with the latest data date. The client gets the population as
-// computed (HomePopulation), never the rows; without population data the
-// page is as in phase 1, under the Hero.
+// The Data Center home page (SPEC §9.2), built from catalog.json, meta.json,
+// population.json and pm25.json at build time: the Hero, the
+// ประชากรทะเบียนราษฎร of the อำเภอ, the ตำบล on a map with their หน่วยบริการ,
+// population and population pyramid, the อำเภอ's คุณภาพอากาศ, a row per
+// หัวข้อ into the report library (รายงานประชากร's first), and the sources with
+// the latest data date. The client gets the population and the PM2.5 as
+// computed (HomePopulation, HomePm25), never the rows; without population
+// data the page is as in phase 1, under the Hero, and without pm25.json it
+// has no คุณภาพอากาศ section and no GISTDA among the sources.
 export default function Home() {
-  const { areas, hospitals, mains } = readCatalog();
+  const { areas, hospitals, mains, meta } = readCatalog();
   const { built_at, latest_date_com } = readMeta();
   const population = homePopulation(readPopulation(), areas);
+  const pm25 = readPm25();
   // The label of the ภาพรวมประชากร and of the ตำบล table, one text so the two match
   // (SPEC §9.2). Made here, not in the client: population.ts holds the /sync
   // file reader too.
   const source = population ? `ทะเบียนราษฎร ${registryAsOf(population.yymm)} · กรมการปกครอง` : "";
-  const topics = libraryMains(mains, { population: population !== null, pm25: readPm25() !== null }).flatMap((main) =>
+  const topics = libraryMains(mains, { population: population !== null, pm25: pm25 !== null }).flatMap((main) =>
     main.topics.map((topic) => ({ topic, count: topic.groups.reduce((n, g) => n + g.reports.length, 0) })),
   );
 
@@ -121,6 +126,8 @@ export default function Home() {
       </section>
 
       <DistrictExplorer areas={areas} hospitals={hospitals} population={population} source={source} />
+
+      {pm25 && <AirQuality home={homePm25(pm25, meta.district_code)} />}
 
       {/* One plain link row per หัวข้อ, no numbering and no card per row; the focus ring is inset so the list's rounded clip keeps it */}
       <section aria-labelledby="topics-title" className="mt-8 sm:mt-10">
@@ -201,6 +208,18 @@ export default function Home() {
                 stat.bora
               </a>{" "}
               กรมการปกครอง ·{" "}
+            </>
+          )}
+          {pm25 && (
+            <>
+              คุณภาพอากาศ:{" "}
+              <a
+                href="https://pm25.gistda.or.th/"
+                className="text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep"
+              >
+                GISTDA
+              </a>{" "}
+              ·{" "}
             </>
           )}
           ขอบเขตตำบล:{" "}
