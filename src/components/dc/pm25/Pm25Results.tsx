@@ -154,13 +154,21 @@ function Pm25Filters(props: { report: Pm25Report; areas: Areas; onApply: (q: Pm2
   );
 }
 
-/** One of the ตัวเลขด้านบน: its name, the value in large type with its unit, and the lines under it */
-function Figure(props: { label: string; value: string; unit: string; lead?: boolean; children: ReactNode }) {
-  const { label, value, unit, lead = false, children } = props;
+/**
+ * One of the ตัวเลขด้านบน: its name, the value in large type with its unit,
+ * and the lines under it; span is the columns it takes below lg.
+ */
+function Figure(props: {
+  label: string;
+  value: string;
+  unit: string;
+  lead?: boolean;
+  span?: string;
+  children: ReactNode;
+}) {
+  const { label, value, unit, lead = false, span = "", children } = props;
   return (
-    <div
-      className={`min-w-0 rounded-lg border border-dc-border-subtle bg-dc-canvas/40 px-4 py-3 ${lead ? "col-span-2 lg:col-span-1" : ""}`}
-    >
+    <div className={`min-w-0 rounded-lg border border-dc-border-subtle bg-dc-canvas/40 px-4 py-3 ${span}`}>
       <dt className="text-xs text-dc-text-secondary">{label}</dt>
       <dd
         className={`font-prompt font-semibold text-dc-brand-deep tabular-nums ${lead ? "text-[40px] leading-tight" : "text-[28px] leading-tight"}`}
@@ -186,8 +194,15 @@ function Figures({ report, stats }: { report: Pm25Report; stats: Pm25Stats }) {
       <h2 id="pm25-summary" className="mb-2 font-prompt text-base font-semibold text-dc-brand-deep">
         ตัวเลขสรุป
       </h2>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <Figure label="วันที่เกินมาตรฐาน" value={String(stats.over)} unit={`วัน จาก ${stats.days} วันที่มีข้อมูล`} lead>
+      {/* A phone: the lead, two side by side, the mean; sm: the lead, then three; lg: one row */}
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <Figure
+          label="วันที่เกินมาตรฐาน"
+          value={String(stats.over)}
+          unit={`วัน จาก ${stats.days} วันที่มีข้อมูล`}
+          lead
+          span="col-span-2 sm:col-span-3 lg:col-span-1"
+        >
           <dd className={note}>{pm25PreviousText(report)}</dd>
         </Figure>
         <Figure label="ค่าสูงสุด" value={stats.max!.value.toFixed(1)} unit="µg/m³">
@@ -198,7 +213,7 @@ function Figures({ report, stats }: { report: Pm25Report; stats: Pm25Stats }) {
         <Figure label="เกินมาตรฐานติดต่อกันนานสุด" value={String(streak?.days ?? 0)} unit="วัน">
           <dd className={note}>{streak ? pm25Span(streak.from, streak.to) : "ไม่มีวันที่เกินมาตรฐาน"}</dd>
         </Figure>
-        <Figure label="ค่าเฉลี่ยของปี" value={stats.mean!.toFixed(1)} unit="µg/m³">
+        <Figure label="ค่าเฉลี่ยของปี" value={stats.mean!.toFixed(1)} unit="µg/m³" span="col-span-2 sm:col-span-1">
           <dd className={note}>เฉลี่ยจาก PM2.5 รายวัน {stats.days} วัน</dd>
         </Figure>
       </dl>
