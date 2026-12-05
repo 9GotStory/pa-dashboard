@@ -10,6 +10,7 @@ import {
   Smile,
   Syringe,
   Users,
+  Wind,
   type LucideIcon,
 } from "lucide-react";
 import DistrictExplorer from "@/components/dc/DistrictExplorer";
@@ -18,18 +19,19 @@ import { PressLink } from "@/components/dc/Press";
 import { formatBuildTime, formatCount, formatThaiDate } from "@/lib/dc/format";
 import { homePopulation } from "@/lib/dc/population";
 import { registryAsOf } from "@/lib/dc/population-totals";
-import { readCatalog, readMeta, readPopulation } from "@/lib/dc/snapshot";
+import { readCatalog, readMeta, readPm25, readPopulation } from "@/lib/dc/snapshot";
 import { libraryMains } from "@/lib/dc/values";
 
 // The day public/geo/song-tambon.geojson was downloaded, as public/geo/README.md
 // records it (SCHEMA §8); a new download changes both.
 const BOUNDARY_DOWNLOADED = "4 พฤศจิกายน 2569";
 
-// One icon per หัวข้อ of hdc_topics (SCHEMA §6) and รายงานประชากร's (SPEC
-// §5.6), by cat_id; a หัวข้อ added later gets FALLBACK_TOPIC_ICON until it is
+// One icon per หัวข้อ of hdc_topics (SCHEMA §6), รายงานประชากร's (SPEC §5.6)
+// and รายงาน PM2.5's (SPEC §5.7), by cat_id; a หัวข้อ added later gets FALLBACK_TOPIC_ICON until it is
 // mapped here.
 const TOPIC_ICONS: Record<string, LucideIcon> = {
   population: Users, // ประชากรทะเบียนราษฎร
+  "air-quality": Wind, // คุณภาพอากาศ
   "1ed90bc32310b503b7ca9b32af425ae5": Baby, // อนามัยแม่และเด็ก
   "4df360514655f79f13901ef1181ca1c7": Syringe, // การสร้างเสริมภูมิคุ้มกันโรค
   bebf866fceaef84c4078965eaf619565: Leaf, // การเฝ้าระวังด้านส่งเสริมสุขภาพและอนามัยสิ่งแวดล้อม
@@ -54,7 +56,7 @@ export default function Home() {
   // (SPEC §9.2). Made here, not in the client: population.ts holds the /sync
   // file reader too.
   const source = population ? `ทะเบียนราษฎร ${registryAsOf(population.yymm)} · กรมการปกครอง` : "";
-  const topics = libraryMains(mains, population !== null).flatMap((main) =>
+  const topics = libraryMains(mains, { population: population !== null, pm25: readPm25() !== null }).flatMap((main) =>
     main.topics.map((topic) => ({ topic, count: topic.groups.reduce((n, g) => n + g.reports.length, 0) })),
   );
 

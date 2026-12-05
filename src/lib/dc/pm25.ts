@@ -1,0 +1,254 @@
+import type {
+  DcCatalog,
+  Pm25CalendarMonth,
+  Pm25Level,
+  Pm25Previous,
+  Pm25Query,
+  Pm25Report,
+  Pm25ReportEntry,
+  Pm25Snapshot,
+  Pm25Stats,
+} from "./types";
+
+// PM2.5 from GISTDA (ADR-0020): รายงาน PM2.5's fixed place in the catalog
+// (SPEC §5.7), the ระดับคุณภาพอากาศ (SCHEMA §12.3) and the data layer of the
+// report (SCHEMA §12.4), which the page calls with pm25.json and the URL's
+// query. Pure functions: no React, no DOM, no fetch (CODING_STANDARDS §4).
+// values.ts takes PM25_REPORT alone from here, and the CSV lives in
+// pm25-csv.ts, so other pages carry none of this.
+
+/** รายงาน PM2.5's หมวด, หัวข้อ and report, fixed in code (SPEC §5.7) */
+export const PM25_REPORT: Pm25ReportEntry = {
+  id: "pm25",
+  report_name: "PM2.5 รายวัน",
+  cat_id: "air-quality",
+  category_name: "คุณภาพอากาศ",
+  main_report_id: "environment",
+  main_report_name: "สิ่งแวดล้อม",
+  keywords: ["ฝุ่น"],
+};
+
+/** ค่ามาตรฐานเฉลี่ย 24 ชั่วโมง of กรมควบคุมมลพิษ, µg/m³ (SCHEMA §12.3) */
+const STANDARD = 37.5;
+
+/** The ระดับคุณภาพอากาศ, 1 to 5: name, the range as GLOSSARY writes it, and the largest value of each (SCHEMA §12.3) */
+export const PM25_LEVELS: { level: Pm25Level; name: string; range: string; max: number }[] = [
+  { level: 1, name: "ดีมาก", range: "ไม่เกิน 15", max: 15 },
+  { level: 2, name: "ดี", range: "15.1–25", max: 25 },
+  { level: 3, name: "ปานกลาง", range: "25.1–37.5", max: STANDARD },
+  { level: 4, name: "เริ่มมีผลต่อสุขภาพ", range: "37.6–75", max: 75 },
+  { level: 5, name: "มีผลต่อสุขภาพ", range: "มากกว่า 75", max: Infinity },
+];
+
+/**
+ * A PM2.5 value with 1 decimal as GISTDA's site rounds it, toFixed on the
+ * binary value, so 37.55 (stored 37.5499…) → 37.5 (SCHEMA §12.3); rounding
+ * again changes nothing
+ */
+export function pm25Round(value: number): number {
+  return Number(value.toFixed(1));
+}
+
+/** The ระดับคุณภาพอากาศ of a value, after rounding (SCHEMA §12.3) */
+export function pm25Level(value: number): Pm25Level {
+  const rounded = pm25Round(value);
+  return PM25_LEVELS.find((l) => rounded <= l.max)!.level;
+}
+
+/** The name of the ระดับคุณภาพอากาศ of a value, after rounding (SCHEMA §12.3) */
+export function pm25LevelName(value: number): string {
+  return PM25_LEVELS[pm25Level(value) - 1].name;
+}
+
+/** เกินมาตรฐาน: over 37.5 after rounding (SCHEMA §12.3), so levels 4 and 5 */
+export function pm25Over(value: number): boolean {
+  return pm25Round(value) > STANDARD;
+}
+
+/** A day as days since 1970-01-01 and back, in UTC so no time zone moves a date */
+const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 864e5;
+const dayDate = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
+
+/** The ปีงบประมาณ of a day: + 543 in ม.ค.–ก.ย., + 544 in ต.ค.–ธ.ค. (SCHEMA §12.4) */
+function fiscalYear(date: string): number {
+  return +date.slice(0, 4) + (+date.slice(5, 7) >= 10 ? 544 : 543);
+}
+
+/** 1 ต.ค. and 30 ก.ย. of ปีงบประมาณ year */
+const yearStart = (year: number) => `${year - 544}-10-01`;
+const yearEnd = (year: number) => `${year - 543}-09-30`;
+
+/** An area's value on each day as a function of the day's number, null outside the data */
+function valuesOf(snapshot: Pm25Snapshot, code: string): (day: number) => number | null {
+  const values = snapshot.areas[code] ?? [];
+  const first = dayNumber(snapshot.first);
+  return (day) => values[day - first] ?? null;
+}
+
+/** วันที่มีข้อมูล, วันที่เกินมาตรฐาน, ค่าสูงสุด and ค่าเฉลี่ย of from to to (SCHEMA §12.4) */
+function statsOf(value: (day: number) => number | null, from: string, to: string): Pm25Stats {
+  let days = 0;
+  let over = 0;
+  let sum = 0;
+  let max: Pm25Stats["max"] = null;
+  for (let d = dayNumber(from); d <= dayNumber(to); d++) {
+    const v = value(d);
+    if (v === null) continue;
+    days++;
+    sum += v;
+    if (pm25Over(v)) over++;
+    if (max === null || v > max.value) max = { date: dayDate(d), value: v };
+  }
+  return { days, over, max, mean: days > 0 ? sum / days : null };
+}
+
+/** เกินมาตรฐานติดต่อกันนานสุด in from to to: a day without a value ends a run, the first of a tie (SCHEMA §12.4) */
+function streakOf(value: (day: number) => number | null, from: string, to: string): Pm25Report["streak"] {
+  let best: Pm25Report["streak"] = null;
+  let start = -1;
+  for (let d = dayNumber(from); d <= dayNumber(to) + 1; d++) {
+    const v = d <= dayNumber(to) ? value(d) : null;
+    if (v !== null && pm25Over(v)) {
+      if (start < 0) start = d;
+    } else if (start >= 0) {
+      if (best === null || d - start > best.days) best = { days: d - start, from: dayDate(start), to: dayDate(d - 1) };
+      start = -1;
+    }
+  }
+  return best;
+}
+
+/**
+ * Every value of รายงาน PM2.5 รายวัน for the URL's query (SPEC §9.4.2, SCHEMA
+ * §12.4): the query with what is not accepted replaced, and the figures of
+ * that ปีงบประมาณ and area. areas: catalog.json's ตำบล · districtCode:
+ * catalog.json's district_code, the key of the whole อำเภอ in pm25.json.
+ */
+export function pm25Report(
+  snapshot: Pm25Snapshot,
+  query: Pm25Query,
+  areas: DcCatalog["areas"],
+  districtCode: string,
+): Pm25Report {
+  const latest = fiscalYear(snapshot.last);
+  const years: string[] = [];
+  for (let y = latest; y >= fiscalYear(snapshot.first); y--) years.push(String(y));
+  const year = /^\d{4}$/.test(query.year) ? query.year : String(latest);
+  const tambon = /^\d{6}$/.test(query.area) ? areas.find((a) => a.id === query.area) : undefined;
+  const base = {
+    first: snapshot.first,
+    last: snapshot.last,
+    years,
+    query: { year, area: tambon ? tambon.id : "all" },
+    name: tambon ? tambon.name_th : "อำเภอสอง",
+  };
+  if (!years.includes(year)) return { ...base, stats: null, previous: null, streak: null, calendar: [] };
+  const value = valuesOf(snapshot, tambon ? tambon.id : districtCode);
+  const from = yearStart(+year);
+  const to = yearEnd(+year) < snapshot.last ? yearEnd(+year) : snapshot.last;
+  return {
+    ...base,
+    stats: statsOf(value, from, to),
+    previous: previousOf(snapshot, value, +year, to),
+    streak: streakOf(value, from, to),
+    calendar: calendarOf(snapshot, value, +year),
+  };
+}
+
+/** ปฏิทินฝุ่น: ต.ค.–ก.ย. of ปีงบประมาณ year, a cell per day of each month (SCHEMA §12.4) */
+function calendarOf(snapshot: Pm25Snapshot, value: (day: number) => number | null, year: number): Pm25CalendarMonth[] {
+  const months: Pm25CalendarMonth[] = [];
+  for (let m = 0; m < 12; m++) {
+    const month = dayDate(Date.UTC(year - 544, 9 + m, 1) / 864e5).slice(0, 7);
+    const length = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+    const days = Array.from({ length }, (_, i) => {
+      const date = `${month}-${String(i + 1).padStart(2, "0")}`;
+      const range = date < snapshot.first ? "before" : date > snapshot.last ? "after" : "in";
+      const v = range === "in" ? value(dayNumber(date)) : null;
+      return {
+        date,
+        value: v,
+        level: v === null ? null : pm25Level(v),
+        over: v !== null && pm25Over(v),
+        range,
+      } as const;
+    });
+    months.push({ month, days });
+  }
+  return months;
+}
+
+/**
+ * การเปลี่ยนแปลงจากปีก่อน: 1 ต.ค. of the ปีงบประมาณ before to the day and
+ * month of to a year earlier, 29 Feb → 28 Feb; null without a day with data
+ * (SCHEMA §12.4)
+ */
+function previousOf(
+  snapshot: Pm25Snapshot,
+  value: (day: number) => number | null,
+  year: number,
+  to: string,
+): Pm25Previous | null {
+  const from = yearStart(year - 1);
+  const monthDay = to.slice(5) === "02-29" ? "02-28" : to.slice(5);
+  const { days, over } = statsOf(value, from, `${+to.slice(0, 4) - 1}-${monthDay}`);
+  return days > 0 ? { year: String(year - 1), days, over, partial: from < snapshot.first } : null;
+}
+
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+
+/** A day (YYYY-MM-DD) as a Thai date, "2 เม.ย. 2569" (SPEC §9.4.2) */
+export function pm25Date(date: string): string {
+  return `${+date.slice(8)} ${MONTHS[+date.slice(5, 7) - 1]} ${+date.slice(0, 4) + 543}`;
+}
+
+/** A month (YYYY-MM) as the ปฏิทินฝุ่น names its row, "ต.ค." */
+export function pm25MonthName(month: string): string {
+  return MONTHS[+month.slice(5, 7) - 1];
+}
+
+/**
+ * A cell of the ปฏิทินฝุ่น as its accessible name and tooltip say it (SPEC
+ * §9.4.2): the date, then the value and its level, ไม่มีข้อมูล for a day in
+ * the data without a value, or นอกช่วงข้อมูล before first and after last
+ */
+export function pm25DayLabel(day: Pm25CalendarMonth["days"][number]): string {
+  const what =
+    day.range !== "in"
+      ? "นอกช่วงข้อมูล"
+      : day.value === null || day.level === null
+        ? "ไม่มีข้อมูล"
+        : `${day.value.toFixed(1)} µg/m³ · ${pm25LevelName(day.value)}`;
+  return `${pm25Date(day.date)} · ${what}`;
+}
+
+/** The area of a report as the page and the CSV name it: ทั้งอำเภอสอง or ตำบล{name} */
+export function pm25Area(report: Pm25Report): string {
+  return report.query.area === "all" ? `ทั้ง${report.name}` : `ตำบล${report.name}`;
+}
+
+/** A span of days, "21 มี.ค. – 26 เม.ย. 2569": the year once when both days are in it */
+export function pm25Span(from: string, to: string): string {
+  const start = pm25Date(from);
+  return `${from.slice(0, 4) === to.slice(0, 4) ? start.slice(0, start.lastIndexOf(" ")) : start} – ${pm25Date(to)}`;
+}
+
+/**
+ * การเปลี่ยนแปลงจากปีก่อน as the page writes it under วันที่เกินมาตรฐาน
+ * (SPEC §9.4.2): the days over in the same span of the year before, then
+ * เพิ่มขึ้น/ลดลง k วัน or เท่าเดิม in words, never colour alone, and a note
+ * when that span starts before the data does
+ */
+export function pm25PreviousText(report: Pm25Report): string {
+  const { previous, stats } = report;
+  if (previous === null || stats === null) return "ไม่มีปีก่อนให้เทียบ";
+  const k = stats.over - previous.over;
+  const change = k > 0 ? `เพิ่มขึ้น ${k} วัน` : k < 0 ? `ลดลง ${-k} วัน` : "เท่าเดิม";
+  const note = previous.partial ? ` · ปี ${previous.year} มีข้อมูลตั้งแต่ ${pm25Date(report.first)}` : "";
+  return `ช่วงเดียวกันของปีก่อน ${previous.over} วัน (${change})${note}`;
+}
+
+/** The URL query of a Pm25Query, which pm25Report reads back: ?year=&area= (SPEC §9.4.2) */
+export function pm25Search(query: Pm25Query): string {
+  return `?${new URLSearchParams({ year: query.year, area: query.area })}`;
+}

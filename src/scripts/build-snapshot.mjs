@@ -1,6 +1,7 @@
 // prebuild (SPEC §6.2): the snapshot the Data Center pages and PA read
 // (SCHEMA §7), from GAS ?action=catalog, ?action=report,
-// ?action=registry_population and PA's ?sheet=, one request at a time. When
+// ?action=registry_population, PA's ?sheet= and ?action=pm25, one request at
+// a time. When
 // anything is missing it fails loudly (exit 1) and writes nothing, so the
 // build stops and the site keeps its last deployment (ADR-0006).
 //
@@ -501,6 +502,78 @@ console.log(
     `${tabs.length} registry tabs (${tabs.map((tab) => tab.sheet).join(", ")})`,
 );
 
+// A day as days since 1970-01-01, and back: whole days in UTC, so no time
+// zone or summer time moves a date.
+const dayNumber = (date) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86400000;
+const dayDate = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+
+// Why a row of GAS's ?action=pm25 answer is malformed (SCHEMA §7), or "" when
+// it is right. areaCodes: district_code and the ตำบล of catalog.json's areas.
+function pm25RowProblem(row, i, areaCodes) {
+  const at = `row ${i + 1} (date ${JSON.stringify(row?.date)}, area_code ${JSON.stringify(row?.area_code)})`;
+  const fix = "fix that row of pm25_daily in PA-Data (SCHEMA §2.9)";
+  const { date, area_code, pm25 } = Object(row);
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || dayDate(dayNumber(date)) !== date) {
+    return `${at} with a date that is not a day as YYYY-MM-DD; ${fix}`;
+  }
+  if (!areaCodes.includes(area_code)) {
+    return (
+      `${at} with an area_code that is neither district_code ${areaCodes[0]} nor a ตำบล of catalog.json's areas; ` + fix
+    );
+  }
+  if (typeof pm25 !== "number" || !Number.isFinite(pm25) || pm25 < 0) {
+    return `${at} with pm25 ${pm25 === undefined ? "undefined" : JSON.stringify(pm25)}, not a number of 0 or more; ${fix}`;
+  }
+  return "";
+}
+
+// pm25.json (Pm25Snapshot, SCHEMA §7, ADR-0020) from GAS's ?action=pm25
+// answer: from the first day of its rows to the last, an array a day for
+// district_code and every ตำบล of catalog.json's areas, null for a day
+// without a row. Each value rounded as GISTDA rounds it (SCHEMA §12.3), the
+// rule of src/lib/dc/pm25.ts written again, as this script imports nothing of
+// src/lib. null when the sheet has no row yet: the pages then show no PM2.5.
+function pm25Snapshot(answer) {
+  if (!Array.isArray(answer.rows)) fail(`?action=pm25 answered without a list of rows; ${CHECK_URL}`);
+  const areaCodes = [catalog.meta.district_code, ...catalog.areas.map((a) => a.id)];
+  const seen = new Map();
+  for (const [i, row] of answer.rows.entries()) {
+    const problem = pm25RowProblem(row, i, areaCodes);
+    if (problem) fail(`?action=pm25 answered ${problem}`);
+    const key = `${row.date} ${row.area_code}`;
+    if (seen.has(key)) {
+      fail(
+        `?action=pm25 answered rows ${seen.get(key) + 1} and ${i + 1} for the same date ${JSON.stringify(row.date)} ` +
+          `and area_code ${JSON.stringify(row.area_code)}; delete one of them from pm25_daily in PA-Data (SCHEMA §2.9)`,
+      );
+    }
+    seen.set(key, i);
+  }
+  if (answer.rows.length === 0) return null;
+  const days = answer.rows.map((row) => dayNumber(row.date));
+  // reduce, not Math.min(...days): ~3,300 rows a year would outgrow the arguments a call takes
+  const first = days.reduce((a, b) => Math.min(a, b));
+  const length = days.reduce((a, b) => Math.max(a, b)) - first + 1;
+  const areas = Object.fromEntries(areaCodes.map((code) => [code, Array(length).fill(null)]));
+  for (const [i, row] of answer.rows.entries()) areas[row.area_code][days[i] - first] = Number(row.pm25.toFixed(1));
+  return { first: dayDate(first), last: dayDate(first + length - 1), areas };
+}
+
+let pm25Answer;
+try {
+  pm25Answer = await callGasWithRetry("action=pm25");
+} catch (err) {
+  fail(`cannot get PM2.5 (?action=pm25): ${err.message}`);
+}
+const pm25 = pm25Snapshot(pm25Answer);
+console.log(
+  pm25
+    ? `build-snapshot: ?action=pm25 has ${pm25Answer.rows.length} rows of ${new Set(pm25Answer.rows.map((r) => r.area_code)).size} areas, ` +
+        `${pm25.first} to ${pm25.last}`
+    : "build-snapshot: ?action=pm25 has no rows yet, so no pm25.json: the home page shows no air quality and " +
+        "the PM2.5 report says it has no data (SPEC §9.2, §9.4.2)",
+);
+
 // SnapshotMeta (SCHEMA §9). Every date_com starts YYYYMMDDHHmm, so the
 // largest string is the latest, with or without seconds.
 const meta = {
@@ -527,6 +600,7 @@ const files = [
   ["population.json", population, 100 * KB],
   ["reports/population.json", populationReport, 500 * KB],
   ["pa.json", pa, 500 * KB],
+  ...(pm25 ? [["pm25.json", pm25, 500 * KB]] : []),
 ].map(([file, content, maxBytes]) => {
   const json = JSON.stringify(content);
   return { file, json, bytes: Buffer.byteLength(json), maxBytes };

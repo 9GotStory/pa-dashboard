@@ -401,3 +401,77 @@ export interface PopulationReport {
   partial: boolean; // a unit has no rows in some year (a note under the table)
   age: PopulationAgeReport | null; // null for a หมู่บ้าน
 }
+
+/* ---------- PM2.5 from GISTDA (Track P, ADR-0020, SPEC §5.7, §9.2, §9.4.2, SCHEMA §12) ----------
+   Every date is "YYYY-MM-DD", the Christian year in Thai time · a ปีงบประมาณ is 4 Buddhist-era digits · every PM2.5 value is rounded as SCHEMA §12.3
+   F103 builds the ตัวเลขด้านบน and the ปฏิทินฝุ่น; F104 adds by_year, months and tambons */
+
+/** public/data/pm25.json (SCHEMA §7) · no file when the sheet has no row yet */
+export interface Pm25Snapshot {
+  first: string; // the first day with a row
+  last: string; // the last day with a row (ข้อมูลถึง)
+  areas: Record<string, (number | null)[]>; // key = district_code or a 6-digit ตำบล code · item i = first + i days · rounded · null = no value
+}
+
+/** ระดับคุณภาพอากาศ, 1 ดีมาก to 5 มีผลต่อสุขภาพ (SCHEMA §12.3) */
+export type Pm25Level = 1 | 2 | 3 | 4 | 5;
+
+/** รายงาน PM2.5 in the catalog (SPEC §5.7), fixed in code as PM25_REPORT of pm25.ts, not in catalog.json */
+export interface Pm25ReportEntry {
+  id: "pm25"; // no 32-hex opendata_id, so it never clashes with one
+  report_name: string; // "PM2.5 รายวัน"
+  cat_id: "air-quality";
+  category_name: string; // "คุณภาพอากาศ"
+  main_report_id: "environment";
+  main_report_name: string; // "สิ่งแวดล้อม"
+  keywords: string[]; // searched as the reference data of SPEC §9.3: ["ฝุ่น"]
+}
+
+/** The query of /reports/pm25: accepted values and defaults (SPEC §9.4.2) */
+export interface Pm25Query {
+  year: string; // ปีงบประมาณ, 4 digits, e.g. "2569" · default = the ปีงบประมาณ of last ("" without data) · a 4-digit year without data is kept, so the page says ไม่มีข้อมูลปีงบประมาณ … ในระบบ · anything else gives the default
+  area: "all" | string; // "all" or a 6-digit ตำบล code of areas · anything else gives "all"
+}
+
+/** A day of a chart or the ปฏิทินฝุ่น */
+export interface Pm25Day {
+  date: string;
+  value: number | null; // PM2.5 รายวัน · null = no value (hatched in the ปฏิทินฝุ่น, a gap in a chart)
+  level: Pm25Level | null; // null when value is
+  over: boolean; // value > 37.5 · false when value is null
+}
+
+/** The figures of a span of days (SCHEMA §12.4) */
+export interface Pm25Stats {
+  days: number; // วันที่มีข้อมูล
+  over: number; // วันที่เกินมาตรฐาน
+  max: { date: string; value: number } | null; // ค่าสูงสุด, the first day of a tie · null when days is 0
+  mean: number | null; // the mean of the rounded values, not rounded (the page shows it as SCHEMA §12.3) · null when days is 0
+}
+
+/** การเปลี่ยนแปลงจากปีก่อน: the same span of the ปีงบประมาณ before (SCHEMA §12.4) */
+export interface Pm25Previous {
+  year: string; // the ปีงบประมาณ before
+  days: number;
+  over: number;
+  partial: boolean; // that span starts before first: the page says ปี {year} มีข้อมูลตั้งแต่ {first}
+}
+
+/** A month of the ปฏิทินฝุ่น, ต.ค.–ก.ย. */
+export interface Pm25CalendarMonth {
+  month: string; // "YYYY-MM"
+  days: (Pm25Day & { range: "before" | "in" | "after" })[]; // one per day of the month · before/after = before first or after last (a faint ground)
+}
+
+/** Every value the รายงาน PM2.5 page shows, from the one data-layer function (SPEC §9.5) */
+export interface Pm25Report {
+  first: string;
+  last: string;
+  years: string[]; // ปีงบประมาณ with data, newest first · [] = no data yet
+  query: Pm25Query; // with what is not accepted replaced
+  name: string; // "อำเภอสอง" or the ตำบล's name
+  stats: Pm25Stats | null; // the year and area picked · null = that year is not in the data
+  previous: Pm25Previous | null; // null when the same span of the year before has no day with data (ไม่มีปีก่อนให้เทียบ)
+  streak: { days: number; from: string; to: string } | null; // เกินมาตรฐานติดต่อกันนานสุด, the first of a tie · null without a day over
+  calendar: Pm25CalendarMonth[]; // the year picked, 12 months · [] when stats is null
+}

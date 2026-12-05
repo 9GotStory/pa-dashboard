@@ -8,17 +8,20 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * frame, never the page (SPEC §9.1), and is focusable, so a keyboard scrolls
  * it. While the table is wider than the box, ปัดตารางซ้ายหรือขวา shows under
  * it (F95): measured, not by a breakpoint, as the width a table needs varies
- * with its data and the column it sits in. hintClassName places that line.
+ * with its data and the column it sits in. hintClassName places that line,
+ * and hint words it for what is not a table.
  */
 export default function ScrollBox({
   label,
   className = "",
   hintClassName,
+  hint = "ปัดตารางซ้ายหรือขวาเพื่อดูคอลัมน์อื่น",
   children,
 }: {
   label: string;
   className?: string;
   hintClassName: string;
+  hint?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -45,7 +48,7 @@ export default function ScrollBox({
       {scrolls && (
         <p className={`flex items-center gap-1.5 text-sm text-dc-text-secondary ${hintClassName}`}>
           <MoveHorizontal aria-hidden="true" className="size-3.5 shrink-0" />
-          ปัดตารางซ้ายหรือขวาเพื่อดูคอลัมน์อื่น
+          {hint}
         </p>
       )}
     </>

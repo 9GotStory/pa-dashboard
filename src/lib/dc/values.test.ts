@@ -689,22 +689,24 @@ test("s_kpi_food 2569: Q_A in the header but target1–result4 empty in the whol
   assert.equal(reportQuery(food, new URLSearchParams("period=q1"), NAMES).period, "year");
 });
 
-// FEATURES F19, F40, F67: ?main=&cat=&q= of /reports as a LibraryQuery, and the
-// reports it lists (SPEC §9.3), on the real catalog of 4 Nov 2569 with
-// รายงานประชากร first (SPEC §5.6): 22 reports, รายงานประชากร, 14 in
-// ส่งเสริมป้องกัน and 7 in ข้อมูลตอบสนอง Service Plan.
-const LIBRARY = libraryMains(MAINS, true);
+// FEATURES F19, F40, F67, F103: ?main=&cat=&q= of /reports as a LibraryQuery,
+// and the reports it lists (SPEC §9.3), on the real catalog of 4 Nov 2569 with
+// รายงานประชากร first (SPEC §5.6) and รายงาน PM2.5 second (SPEC §5.7): 23
+// reports, รายงานประชากร, รายงาน PM2.5, 14 in ส่งเสริมป้องกัน and 7 in
+// ข้อมูลตอบสนอง Service Plan.
+const LIBRARY = libraryMains(MAINS, { population: true, pm25: true });
 const library = (search: string) => libraryList(LIBRARY, libraryQuery(LIBRARY, new URLSearchParams(search)));
 /** A report as a test lists it: an HDC report's references start with its source_table */
-const label = (r: LibraryReport) => (r.id === "population" ? "population" : r.references[0]);
-/** Each group of a list as its กลุ่ม followed by its reports' source_table, or population */
+const label = (r: LibraryReport) => (r.id === "population" || r.id === "pm25" ? r.id : r.references[0]);
+/** Each group of a list as its กลุ่ม followed by its reports' source_table, or population or pm25 */
 const listed = (list: LibraryList) => list.groups.map((g) => [g.subgroup, ...g.reports.map(label)]);
 
-test("catalog.json's หมวด with รายงานประชากร first: its own หมวด ข้อมูลประชากร, หัวข้อ ประชากรทะเบียนราษฎร and one report, no กลุ่ม; then the 2 หมวด of HDC as in catalog.json", () => {
+test("catalog.json's หมวด with รายงานประชากร first: its own หมวด ข้อมูลประชากร, หัวข้อ ประชากรทะเบียนราษฎร and one report, no กลุ่ม; รายงาน PM2.5 second; then the 2 หมวด of HDC as in catalog.json", () => {
   assert.deepEqual(
     LIBRARY.map((m) => [m.main_report_id, m.main_report_name, m.topics.length]),
     [
       ["population", "ข้อมูลประชากร", 1],
+      ["environment", "สิ่งแวดล้อม", 1],
       [PROMOTION.main_report_id, "ส่งเสริมป้องกัน", 4],
       [SERVICE_PLAN.main_report_id, "ข้อมูลตอบสนอง Service Plan", 2],
     ],
@@ -739,9 +741,9 @@ test("an HDC report in the library → its opendata_id and name, its source_tabl
           groups: t.groups.map((g) => ({ ...g, reports: g.reports.map(change) })),
         })),
       })),
-      true,
+      { population: true, pm25: true },
     )
-      .slice(1)
+      .slice(2)
       .flatMap((m) => m.topics.flatMap((t) => t.groups.flatMap((g) => g.reports)));
   const year = { b_year: "2569", row_count: 1, max_date_com: "202611120605", synced_at: "" };
 
@@ -759,9 +761,35 @@ test("an HDC report in the library → its opendata_id and name, its source_tabl
 });
 
 test("reports/population.json without a year → รายงานประชากร stays first in the library, empty (ยังไม่มีข้อมูล)", () => {
-  const [main] = libraryMains(MAINS, false);
+  const [main] = libraryMains(MAINS, { population: false, pm25: true });
   assert.equal(main.main_report_id, "population");
   assert.equal(main.topics[0].groups[0].reports[0].empty, true);
+});
+
+test("รายงาน PM2.5 second in the library (SPEC §5.7): its own หมวด สิ่งแวดล้อม, หัวข้อ คุณภาพอากาศ and one report, no กลุ่ม, searched by its keyword ฝุ่น", () => {
+  const [topic] = LIBRARY[1].topics;
+  assert.deepEqual([topic.cat_id, topic.category_name, topic.order], ["air-quality", "คุณภาพอากาศ", null]);
+  assert.deepEqual(topic.groups, [
+    {
+      subgroup: "",
+      reports: [{ id: "pm25", report_name: "PM2.5 รายวัน", references: ["ฝุ่น"], removed: false, empty: false }],
+    },
+  ]);
+});
+
+test("a build without pm25.json → รายงาน PM2.5 stays second in the library, empty (ยังไม่มีข้อมูล)", () => {
+  const [, main] = libraryMains(MAINS, { population: true, pm25: false });
+  assert.equal(main.main_report_id, "environment");
+  assert.equal(main.topics[0].groups[0].reports[0].empty, true);
+});
+
+test("?main=environment and ?cat=air-quality → รายงาน PM2.5 alone; ?q=ฝุ่น → it by its keyword, which counts as reference data; ?q=pm2.5 → it by name; ?q=pm25, its id → none", () => {
+  for (const search of ["main=environment", "cat=air-quality", "q=ฝุ่น", "q=pm2.5"]) {
+    assert.deepEqual(listed(library(search)), [["", "pm25"]], search);
+  }
+  assert.equal(libraryByReference(LIBRARY, libraryQuery(LIBRARY, new URLSearchParams("q=ฝุ่น"))), true);
+  assert.equal(libraryByReference(LIBRARY, libraryQuery(LIBRARY, new URLSearchParams("q=pm2.5"))), false);
+  assert.equal(library("q=pm25").total, 0);
 });
 
 test("?main=population and ?cat=population → รายงานประชากร alone", () => {
@@ -855,11 +883,12 @@ test("?q= searches within the หมวด or หัวข้อ picked: ร้�
   assert.equal(library(`cat=${MCH.cat_id}&q=s_epi_complete`).total, 0);
 });
 
-test("no query → all 22 reports in one list, รายงานประชากร first, then in catalog.json order by หัวข้อ and กลุ่ม", () => {
+test("no query → all 23 reports in one list, รายงานประชากร first, รายงาน PM2.5 second, then in catalog.json order by หัวข้อ and กลุ่ม", () => {
   const list = library("");
-  assert.equal(list.total, 22);
+  assert.equal(list.total, 23);
   assert.deepEqual(listed(list), [
     ["", "population"],
+    ["", "pm25"],
     ["", "s_kpi_anc12", "s_anc5", "s_kpi_childdev4", "s_kpi_childdev2"],
     ["กลุ่มอายุ 1 ปี", "s_epi1", "s_epi_complete"],
     ["กลุ่มอายุ 2 ปี", "s_epi2", "s_epi_complete"],
@@ -872,9 +901,9 @@ test("no query → all 22 reports in one list, รายงานประชา
   ]);
 });
 
-test("?page=3&size=20 of an old link → the LibraryQuery of no query, and all 22 reports", () => {
+test("?page=3&size=20 of an old link → the LibraryQuery of no query, and all 23 reports", () => {
   assert.deepEqual(libraryQuery(LIBRARY, new URLSearchParams("page=3&size=20")), { main: null, cat: null, q: "" });
-  assert.equal(library("page=3&size=20").total, 22);
+  assert.equal(library("page=3&size=20").total, 23);
 });
 
 test("a LibraryQuery → ?main=&cat=&q= without its defaults or page/size, which libraryQuery reads back as the same query; the defaults alone → no query", () => {
@@ -886,13 +915,13 @@ test("a LibraryQuery → ?main=&cat=&q= without its defaults or page/size, which
   assert.equal(librarySearch({ main: null, cat: null, q: "" }), "");
 });
 
-test("?main= or ?cat= that catalog.json lacks, such as a หัวข้อ no longer shown or the id cut short → every หมวด: all 22 reports", () => {
+test("?main= or ?cat= that catalog.json lacks, such as a หัวข้อ no longer shown or the id cut short → every หมวด: all 23 reports", () => {
   assert.deepEqual(libraryQuery(LIBRARY, new URLSearchParams("main=73daf277&cat=4df36051")), {
     main: null,
     cat: null,
     q: "",
   });
-  assert.equal(library("cat=4df36051").total, 22);
+  assert.equal(library("cat=4df36051").total, 23);
 });
 
 // FEATURES F41: the search of /reports (SPEC §9.3) on the same catalog.

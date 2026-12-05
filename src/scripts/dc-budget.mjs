@@ -1,6 +1,6 @@
 // Data Center budget check (SPEC §9.6, CODING_STANDARDS §5). CI runs it after
 // npm run build. It exits 1, naming the page, when the JavaScript that the
-// home page, the report library, รายงานประชากร or a report page loads is over budget,
+// home page, the report library, รายงานประชากร, รายงาน PM2.5 or a report page loads is over budget,
 // or holds Motion's feature set (ADR-0018), or
 // when a Data Center page, /pa or a /pa/{year} preloads font files, which held
 // back each page's LCP (SPEC §4), or when /pa or a /pa/{year} hides its
@@ -20,7 +20,9 @@ const KB = 1024;
 // next/dynamic once its data is in (F70): its HTML neither runs nor preloads
 // their chunks, so every script the HTML loads counts.
 const POPULATION_PAGE = "/reports/population";
-const JS_BUDGET = { "/": 170 * KB, "/reports": 170 * KB, [POPULATION_PAGE]: 170 * KB };
+// /reports/pm25 (Track P, SPEC §5.7) has no next/dynamic chunk: every script its HTML loads counts.
+const PM25_PAGE = "/reports/pm25";
+const JS_BUDGET = { "/": 170 * KB, "/reports": 170 * KB, [POPULATION_PAGE]: 170 * KB, [PM25_PAGE]: 170 * KB };
 // Each /reports/{id} (SPEC §9.6, since F52), without the chunks of the table
 // pages that src/components/dc/tables/TablePicker.tsx loads with next/dynamic.
 const REPORT_BUDGET = 170 * KB;
@@ -44,7 +46,7 @@ const sum = (files) => files.reduce((total, f) => total + f.gzip, 0);
 const htmlOf = (page) => fs.readFileSync(path.join(OUT, page === "/" ? "index.html" : `${page}.html`), "utf8");
 
 // The (dc) pages in out/, as dc-check.mjs lists them: /, /reports and every
-// page under /reports/, /reports/population (SPEC §4) among them.
+// page under /reports/, /reports/population and /reports/pm25 (SPEC §4) among them.
 function dcPages() {
   const reports = path.join(OUT, "reports");
   const ids = fs.existsSync(reports)
@@ -133,7 +135,7 @@ for (const [page, budget] of Object.entries(JS_BUDGET)) {
 
 const chunks = tablePageChunks();
 const reports = pages
-  .filter((page) => page.startsWith("/reports/") && page !== POPULATION_PAGE)
+  .filter((page) => page.startsWith("/reports/") && page !== POPULATION_PAGE && page !== PM25_PAGE)
   .map((page) => ({ page, files: loaded(page, chunks) }));
 const most = reports.reduce((a, b) => (sum(b.files) > sum(a.files) ? b : a));
 console.log(

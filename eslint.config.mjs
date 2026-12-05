@@ -39,6 +39,20 @@ const populationData = {
   message:
     "values.ts takes POPULATION_REPORT alone from population-report.ts, or every page carries รายงานประชากร's data layer (CODING_STANDARDS §4): put what both need in a module of its own, as change.ts.",
 };
+// The same two rules for รายงาน PM2.5 (Track P): values.ts loads pm25.ts on
+// every page for PM25_REPORT, so pm25.ts does not import csv.ts, and
+// values.ts takes PM25_REPORT alone from it.
+const pm25CsvModule = {
+  regex: "^(@/lib/dc|\\.)/csv$",
+  message:
+    "pm25.ts does not import csv.ts: values.ts loads it on every page (CODING_STANDARDS §4). The PM2.5 CSV lives in pm25-csv.ts.",
+};
+const pm25Data = {
+  regex: "^(@/lib/dc|\\.)/pm25$",
+  allowImportNames: ["PM25_REPORT"],
+  message:
+    "values.ts takes PM25_REPORT alone from pm25.ts, or every page carries รายงาน PM2.5's data layer (CODING_STANDARDS §4): put what both need in a module of its own, as change.ts.",
+};
 
 // PA does not use Motion (ADR-0019), nor do the Masthead and Footer that /pa
 // shares (F97).
@@ -93,7 +107,7 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationReader] }] },
   },
   {
-    files: ["src/lib/dc/population-csv.ts", "src/lib/dc/population-totals.ts"],
+    files: ["src/lib/dc/population-csv.ts", "src/lib/dc/population-totals.ts", "src/lib/dc/pm25-csv.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationReader] }] },
   },
   {
@@ -101,8 +115,12 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationReader, csvModule] }] },
   },
   {
+    files: ["src/lib/dc/pm25.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationReader, pm25CsvModule] }] },
+  },
+  {
     files: ["src/lib/dc/values.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationData] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationData, pm25Data] }] },
   },
   // Motion (ADR-0018, CODING_STANDARDS §4): the Data Center renders m under
   // MotionRoot's strict LazyMotion, never the full motion component, which
