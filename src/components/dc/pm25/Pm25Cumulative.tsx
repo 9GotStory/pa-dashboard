@@ -33,42 +33,42 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
     .filter((y) => y.stats.days > 0)
     .map((y) => {
       const end = y.cumulative.findLastIndex((c) => c !== null);
-      return { year: y.year, picked: y.year === query.year, cumulative: y.cumulative, end, total: y.cumulative[end]! };
+      return { year: y.year, picked: y.year === query.year, cumulative: y.cumulative, end, total: y.stats.over };
     });
-  const picked = by_year.find((y) => y.year === query.year)!;
+  const pickedYear = by_year.find((y) => y.year === query.year)!;
   // 366 when a year has 29 ก.พ.: every line on the same slots, 1 ต.ค. at the left
   const slots = Math.max(...by_year.map((y) => y.cumulative.length));
-  const top = Math.max(STEP, Math.ceil(Math.max(...lines.map((l) => l.total)) / STEP) * STEP);
-  const x = (slot: number) => (slot / (slots - 1)) * 100;
-  const y = (count: number) => (1 - count / top) * 100;
-  const ticks = Array.from({ length: top / STEP + 1 }, (_, k) => k * STEP);
+  const axisMax = Math.max(STEP, Math.ceil(Math.max(...lines.map((l) => l.total)) / STEP) * STEP);
+  const xOf = (slot: number) => (slot / (slots - 1)) * 100;
+  const yOf = (count: number) => (1 - count / axisMax) * 100;
+  const ticks = Array.from({ length: axisMax / STEP + 1 }, (_, k) => k * STEP);
   // The first slot of every other month of the year picked, ต.ค. first
-  const months = picked.calendar
-    .map((m, i) => ({ month: m.month, slot: picked.calendar.slice(0, i).reduce((n, p) => n + p.days.length, 0) }))
+  const months = pickedYear.calendar
+    .map((m, i) => ({ month: m.month, slot: pickedYear.calendar.slice(0, i).reduce((n, p) => n + p.days.length, 0) }))
     .filter((_, i) => i % 2 === 0);
 
   // End labels from the top down, each at least LABEL_GAP below one whose line ends near it
   const labels: { year: string; picked: boolean; total: number; left: number; top: number }[] = [];
   for (const l of [...lines].sort((a, b) => b.total - a.total)) {
-    const want = (y(l.total) / 100) * HEIGHT;
-    const near = labels.filter((p) => Math.abs(p.left - x(l.end)) < NEAR).map((p) => p.top + LABEL_GAP);
-    labels.push({ ...l, left: x(l.end), top: Math.max(want, ...near) });
+    const want = (yOf(l.total) / 100) * HEIGHT;
+    const near = labels.filter((p) => Math.abs(p.left - xOf(l.end)) < NEAR).map((p) => p.top + LABEL_GAP);
+    labels.push({ ...l, left: xOf(l.end), top: Math.max(want, ...near) });
   }
 
   // The slot the slider is on: the last day with data of the year picked, until pointing or a key moves it
   const pickedEnd = lines.find((l) => l.picked)?.end ?? 0;
   const [slot, setSlot] = useState(pickedEnd);
   const [tip, setTip] = useTip<{ slot: number; x: number; y: number }>();
-  const last = picked.cumulative.length - 1;
+  const last = pickedYear.cumulative.length - 1;
   const show = (s: number) => {
     const rect = plot.current!.getBoundingClientRect();
-    setTip({ slot: s, x: rect.left + (x(s) / 100) * rect.width, y: rect.top });
+    setTip({ slot: s, x: rect.left + (xOf(s) / 100) * rect.width, y: rect.top });
   };
   // The lines that have slot s: a year of 365 days has no 366th
-  const at = (s: number) => lines.filter((l) => s < l.cumulative.length);
+  const linesAt = (s: number) => lines.filter((l) => s < l.cumulative.length);
   const readout = (s: number) =>
     `${pm25Date(pm25SlotDate(query.year, s))} วันที่ ${s + 1} ของปีงบประมาณ: ` +
-    at(s)
+    linesAt(s)
       .map((l) => `ปี ${l.year} ${countText(l.cumulative[s])}`)
       .join(", ");
 
@@ -110,7 +110,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
           {ticks.map((t) => (
             <span
               key={t}
-              style={{ top: `${y(t)}%` }}
+              style={{ top: `${yOf(t)}%` }}
               className="absolute right-1.5 -translate-y-1/2 text-xs text-dc-text-secondary tabular-nums"
             >
               {t}
@@ -130,8 +130,8 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
                 key={t}
                 x1="0"
                 x2={slots - 1}
-                y1={y(t)}
-                y2={y(t)}
+                y1={yOf(t)}
+                y2={yOf(t)}
                 vectorEffect="non-scaling-stroke"
                 className="stroke-dc-border-subtle"
               />
@@ -142,7 +142,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
               .map((l) => (
                 <polyline
                   key={l.year}
-                  points={l.cumulative.flatMap((c, i) => (c === null ? [] : [`${i},${y(c)}`])).join(" ")}
+                  points={l.cumulative.flatMap((c, i) => (c === null ? [] : [`${i},${yOf(c)}`])).join(" ")}
                   fill="none"
                   strokeWidth={l.picked ? 2.5 : 2}
                   strokeLinejoin="round"
@@ -156,7 +156,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
             <span
               key={l.year}
               aria-hidden="true"
-              style={{ left: `${x(l.end)}%`, top: `${y(l.total)}%` }}
+              style={{ left: `${xOf(l.end)}%`, top: `${yOf(l.total)}%` }}
               className={`absolute size-2 -translate-1/2 rounded-full ring-2 ring-white ${l.picked ? "bg-dc-brand-deep" : "bg-dc-text-secondary"}`}
             />
           ))}
@@ -173,7 +173,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
           {tip && (
             <span
               aria-hidden="true"
-              style={{ left: `${x(tip.slot)}%` }}
+              style={{ left: `${xOf(tip.slot)}%` }}
               className="pointer-events-none absolute inset-y-0 w-px bg-dc-brand-deep"
             />
           )}
@@ -200,7 +200,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
           {months.map((m) => (
             <span
               key={m.month}
-              style={{ left: `${x(m.slot)}%` }}
+              style={{ left: `${xOf(m.slot)}%` }}
               className="absolute text-xs whitespace-nowrap text-dc-text-secondary"
             >
               {pm25MonthName(m.month)}
@@ -213,7 +213,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
           <span className="block font-semibold">
             {pm25Date(pm25SlotDate(query.year, tip.slot))} (วันที่ {tip.slot + 1} ของปีงบประมาณ)
           </span>
-          {at(tip.slot).map((l) => (
+          {linesAt(tip.slot).map((l) => (
             <span key={l.year} className="flex items-center gap-1.5 whitespace-nowrap">
               <span className={`h-0.5 w-3 shrink-0 ${l.picked ? "bg-white" : "bg-white/50"}`} />
               ปี {l.year} · {countText(l.cumulative[tip.slot])}

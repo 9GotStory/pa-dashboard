@@ -497,9 +497,9 @@ export interface Pm25Report {
   previous: Pm25Previous | null; // null when the same span of the year before has no day with data (ไม่มีปีก่อนให้เทียบ)
   streak: { days: number; from: string; to: string } | null; // เกินมาตรฐานติดต่อกันนานสุด, the first of a tie · null without a day over
   calendar: Pm25CalendarMonth[]; // the year picked, 12 months · [] when stats is null
-  by_year: Pm25Year[]; // every ปีงบประมาณ with data, of the area picked, in the order of years (F104) · [] when stats is null
-  months: Pm25Month[]; // the year and area picked (F104) · [] when stats is null
-  tambons: Pm25Tambon[]; // the 8 ตำบล in the year picked, by over, most first, a tie by code · days = 0 last (F104) · [] when stats is null
+  by_year: Pm25Year[]; // every ปีงบประมาณ with data, of the area picked, in the order of years (F104)
+  months: Pm25Month[]; // the year and area picked (F104)
+  tambons: Pm25Tambon[]; // the 8 ตำบล in the year picked, by over, most first, a tie by code · days = 0 last (F104)
 }
 
 /** The values of the home page's trend (SPEC §9.2), computed at build time, the whole อำเภอ always */

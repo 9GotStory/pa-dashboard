@@ -1,5 +1,3 @@
-"use client";
-
 import type { Pm25Report } from "@/lib/dc/types";
 import Pm25Cumulative from "./Pm25Cumulative";
 import { Pm25Months, Pm25Tambons } from "./Pm25Tables";

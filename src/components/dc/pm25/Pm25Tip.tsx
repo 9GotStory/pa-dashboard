@@ -7,13 +7,13 @@ import { useEffect, useState, type ReactNode } from "react";
 // pointing and on focus, over the middle of the top of what it names.
 
 /** Where a tooltip points, on the screen: the middle of the top of what it names */
-export type TipAt = { x: number; y: number };
+type TipAt = { x: number; y: number };
 
 /**
  * A tooltip's state: set it to show the tooltip, null to hide it. A scroll
  * hides it, as it is fixed to the screen; from the next frame, as the scroll
- * of a Tab that brought the element into view comes then, after the
- * tooltip was placed.
+ * of a Tab that brought the element into view at once comes then, after the
+ * tooltip was placed. A smooth scroll, as the home page's, still hides it.
  */
 export function useTip<T extends TipAt>() {
   const [tip, setTip] = useState<T | null>(null);
