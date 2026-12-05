@@ -6,11 +6,11 @@ import Pm25Tip, { useTip } from "./Pm25Tip";
 
 /**
  * A column of Pm25Bars: what a screen reader and the tooltip say, the bar's
- * height in % of the column (null = no value, no bar), its classes (a fill
- * for a bar, a border colour for a dashed one) and whether it is dashed, as
- * a forecast is
+ * height in % of the column (null = no value, no bar), the classes that
+ * paint it (a fill for a bar, a stroke for a dashed one) and whether it is
+ * dashed, as a forecast is
  */
-type Column = { label: string; height: number | null; fill: string; dashed?: boolean };
+type Column = { label: string; height: number | null; paint: string; dashed?: boolean };
 
 /**
  * The bars of the home page's charts (SPEC §9.2): a column a day of the
@@ -78,16 +78,22 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
             >
               {bar.height !== null &&
                 (bar.dashed ? (
-                  <span aria-hidden="true" className="flex h-full flex-col justify-end">
-                    <span
-                      style={{ height: `${bar.height}%` }}
-                      className={`rounded-t-[3px] border-[1.5px] border-b-0 border-dashed ${bar.fill}`}
-                    />
+                  // A dashed rect is whole; the padding keeps its stroke, half outside its edges, inside the column
+                  <span aria-hidden="true" className="block h-full p-[0.75px]">
+                    <svg className="block h-full w-full overflow-visible">
+                      <BarRect
+                        y={`${100 - bar.height}%`}
+                        width="100%"
+                        height={`${bar.height}%`}
+                        rx="3"
+                        className={bar.paint}
+                      />
+                    </svg>
                   </span>
                 ) : (
                   // The rect runs on past the column's foot, where the svg cuts it off: only its top corners are round
                   <svg aria-hidden="true" className="block h-full w-full">
-                    <BarRect y={`${100 - bar.height}%`} width="100%" height="100%" rx="3" className={bar.fill} />
+                    <BarRect y={`${100 - bar.height}%`} width="100%" height="100%" rx="3" className={bar.paint} />
                   </svg>
                 ))}
             </span>

@@ -274,7 +274,7 @@ let gistdaAnswered = 0;
 // A new page whose requests to GISTDA get GISTDA_ANSWERS, so no check depends
 // on GISTDA (CODING_STANDARDS §5); a path GISTDA_ANSWERS lacks is aborted,
 // which the page shows as a console error.
-async function newPage(browser, options) {
+async function newStubbedPage(browser, options) {
   const page = await browser.newPage(options);
   await page.route(
     (u) => u.hostname === GISTDA_HOST,
@@ -291,7 +291,7 @@ async function newPage(browser, options) {
 // The URL paths of the scripts a page requests are added to scripts.
 async function checkPage(browser, url, scripts) {
   const problems = [];
-  const page = await newPage(browser, { viewport: { width: WIDTH, height: 800 } });
+  const page = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } });
   try {
     page.on("request", (req) => {
       const { pathname } = new URL(req.url());
@@ -348,7 +348,7 @@ async function smallTextProblems(page, width) {
 // the same at WIDTH. At CONTRAST_WIDE it measures the colour pairs as well.
 async function overflowProblems(browser, url) {
   const problems = [];
-  const page = await newPage(browser);
+  const page = await newStubbedPage(browser);
   try {
     await blockTiles(page);
     for (const width of REVIEW_WIDTHS) {
@@ -407,7 +407,7 @@ async function measureContrast(page, where) {
 // checkPage's page: it loads the tiles, as a blocked tile is a console error
 // there.
 async function contrastPage(browser, url, width) {
-  const page = await newPage(browser, { viewport: { width, height: 800 } });
+  const page = await newStubbedPage(browser, { viewport: { width, height: 800 } });
   try {
     await blockTiles(page);
     await page.route(
@@ -605,7 +605,10 @@ async function checkPopulation(browser, url, hasAge) {
   const problems = [];
   let area = DISTRICT;
   // Reduced motion, so the map's move does not hold up the next pick.
-  const page = await newPage(browser, { viewport: { width: POPULATION_WIDTH, height: 800 }, reducedMotion: "reduce" });
+  const page = await newStubbedPage(browser, {
+    viewport: { width: POPULATION_WIDTH, height: 800 },
+    reducedMotion: "reduce",
+  });
   try {
     // pageerror but not console: picking a ตำบล loads new map tiles, and each
     // tile that fails is a console error.
@@ -638,7 +641,7 @@ async function checkPopulation(browser, url, hasAge) {
 // GISTDA, which no page can keep from the console.
 async function latestProblems(browser, url) {
   const problems = [];
-  const answered = await newPage(browser, { viewport: { width: WIDTH, height: 800 } });
+  const answered = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } });
   try {
     await blockTiles(answered);
     await answered.goto(url, { waitUntil: "networkidle" });

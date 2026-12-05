@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PM25_LIVE_20261203, PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
+import { PM25_LIVE_20261203 } from "./fixtures/pm25-live-20261203";
+import { PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
 import { pm25Hour, pm25HourLabel, readPm25Live } from "./pm25-live";
 
 // FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
 // §12.1), with a fetch stub that answers GISTDA's three endpoints from the
-// answers GISTDA sent (fixtures/pm25-live-20261205.ts). Expected values are
+// answers GISTDA sent (fixtures/pm25-live-*.ts). Expected values are
 // read off those answers by hand and rounded as SCHEMA §12.3 says.
 
 // The browser of a viewer in Thailand, where new Date("2026-12-03T13:00:00.000Z") reads 20:00
@@ -170,7 +171,8 @@ function changed(change: (answers: typeof PM25_LIVE_20261205) => void) {
   return answers;
 }
 
-const sing = (a: typeof PM25_LIVE_20261205) => a.amphoe.data.find((r) => r.ap_idn === 5406)!;
+/** The row of อำเภอสอง (ap_idn 5406) in an answer of getPm25byAmphoe */
+const songRow = (a: typeof PM25_LIVE_20261205) => a.amphoe.data.find((r) => r.ap_idn === 5406)!;
 
 test("without the row of 5406 in getPm25byAmphoe, the ค่าล่าสุด is hidden", async () => {
   const answers = changed((a) => {
@@ -190,14 +192,14 @@ test("an answer not as SCHEMA §12.1 says hides the ค่าล่าสุด"
     ["forecast status 500", changed((a) => (a.forecast.status = 500))],
     ["amphoe a JSON string", { ...PM25_LIVE_20261205, amphoe: "<html>" }],
     ["amphoe without data", changed((a) => Reflect.deleteProperty(a.amphoe, "data"))],
-    ["ap_idn a string", changed((a) => Object.assign(sing(a), { ap_idn: "5406" }))],
-    ["pm25Avg24hr a string", changed((a) => Object.assign(sing(a), { pm25Avg24hr: "28.0" }))],
-    ["pm25Avg24hr missing", changed((a) => Reflect.deleteProperty(sing(a), "pm25Avg24hr"))],
-    ["pm25 null", changed((a) => Object.assign(sing(a), { pm25: null }))],
-    ["pm25 below 0", changed((a) => Object.assign(sing(a), { pm25: -1 }))],
-    ["dt without its time", changed((a) => Object.assign(sing(a), { dt: "2026-12-05" }))],
-    ["dt not on the hour", changed((a) => Object.assign(sing(a), { dt: "2026-12-05T14:30:00.000Z" }))],
-    ["dt a day that does not exist", changed((a) => Object.assign(sing(a), { dt: "2026-02-30T14:00:00.000Z" }))],
+    ["ap_idn a string", changed((a) => Object.assign(songRow(a), { ap_idn: "5406" }))],
+    ["pm25Avg24hr a string", changed((a) => Object.assign(songRow(a), { pm25Avg24hr: "28.0" }))],
+    ["pm25Avg24hr missing", changed((a) => Reflect.deleteProperty(songRow(a), "pm25Avg24hr"))],
+    ["pm25 null", changed((a) => Object.assign(songRow(a), { pm25: null }))],
+    ["pm25 below 0", changed((a) => Object.assign(songRow(a), { pm25: -1 }))],
+    ["dt without its time", changed((a) => Object.assign(songRow(a), { dt: "2026-12-05" }))],
+    ["dt not on the hour", changed((a) => Object.assign(songRow(a), { dt: "2026-12-05T14:30:00.000Z" }))],
+    ["dt a day that does not exist", changed((a) => Object.assign(songRow(a), { dt: "2026-02-30T14:00:00.000Z" }))],
     ["graphHistory24hrs missing", changed((a) => Reflect.deleteProperty(a.history, "graphHistory24hrs"))],
     ["an hour's value a string", changed((a) => (a.history.graphHistory24hrs[3][0] = "17.7"))],
     ["an hour's time another form", changed((a) => (a.history.graphHistory24hrs[3][1] = "2026-12-04 18:00"))],

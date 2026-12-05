@@ -10,6 +10,7 @@ import type { Pm25Live } from "./types";
 const REST = "https://pm25.gistda.or.th/rest/";
 // อำเภอสอง as GISTDA numbers it (ap_idn), and its จังหวัด แพร่ (pv_idn)
 const DISTRICT = 5406;
+const PROVINCE = 54;
 // How long a request may take, answer included, before the reader gives up
 const TIMEOUT_MS = 10_000;
 
@@ -29,6 +30,7 @@ function malformed(what: string): never {
  */
 function thaiTime(dt: unknown): string {
   const at = typeof dt === "string" ? /^(\d{4}-\d{2}-\d{2}T\d{2}:00):00\.000Z$/.exec(dt)?.[1] : undefined;
+  // A day that does not exist, such as 30 Feb, parses as a later one, so it does not come back as itself
   if (at === undefined || !(Date.parse(`${at}:00Z`) >= 0) || hourBefore(at, 0) !== at) malformed(`time ${dt}`);
   return at;
 }
@@ -79,7 +81,7 @@ async function read(fetch: typeof globalThis.fetch): Promise<Pm25Live> {
   try {
     [amphoe, history, forecast] = await Promise.all(
       [
-        `getPm25byAmphoe?pv_idn=${String(DISTRICT).slice(0, 2)}`,
+        `getPm25byAmphoe?pv_idn=${PROVINCE}`,
         `getPM25byAmphoe24hrs?ap_idn=${DISTRICT}`,
         `pred/getPM25byAmphoe?ap_idn=${DISTRICT}`,
       ].map((path) => answer(fetch, path, deadline.signal)),

@@ -61,7 +61,7 @@ export default function Pm25Latest() {
   return (
     <div
       aria-hidden={live ? undefined : true}
-      className={`border-b border-dc-border-subtle px-4 py-4 sm:px-5 lg:w-2/5 lg:shrink-0 lg:border-r lg:border-b-0 ${live ? "" : "invisible"}`}
+      className={`border-b border-dc-border-subtle px-4 py-4 sm:px-5 lg:w-2/5 lg:shrink-0 lg:border-r lg:border-b-0${live ? "" : " invisible"}`}
     >
       {/* Each line keeps to one line, so the blank lines before the first read are as tall as the lines after it */}
       <h3 className="flex flex-col font-prompt text-base font-semibold text-dc-brand-deep sm:flex-row sm:items-baseline sm:gap-2">

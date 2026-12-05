@@ -1,5 +1,3 @@
-"use client";
-
 import { pm25HourLabel } from "@/lib/dc/pm25-live";
 import type { Pm25Live } from "@/lib/dc/types";
 import Pm25Bars from "./Pm25Bars";
@@ -29,12 +27,12 @@ export default function Pm25HourChart({ live, plotHeight }: { live: Pm25Live; pl
     ...hours.map((h) => ({
       label: pm25HourLabel(h),
       height: h.value === null ? null : percentOf(h.value),
-      fill: "fill-dc-brand-accent",
+      paint: "fill-dc-brand-accent",
     })),
     ...forecast.map((f) => ({
       label: `คาดการณ์ ${pm25HourLabel(f)}`,
       height: percentOf(f.value),
-      fill: "border-dc-brand-accent",
+      paint: "fill-none stroke-dc-brand-accent stroke-[1.5] [stroke-dasharray:3_2]",
       dashed: true,
     })),
   ];

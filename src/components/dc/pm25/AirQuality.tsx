@@ -112,7 +112,7 @@ function DayChart({ home, span }: { home: HomePm25; span: string }) {
           bars={home.days.map((day) => ({
             label: pm25DayLabel(day),
             height: day.value === null ? null : percentOf(day.value),
-            fill: day.level === null ? "" : LEVEL_FILL[day.level - 1],
+            paint: day.level === null ? "" : LEVEL_FILL[day.level - 1],
           }))}
         />
         <span
