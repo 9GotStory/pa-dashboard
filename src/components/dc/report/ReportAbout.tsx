@@ -19,19 +19,20 @@ function TermRows({ rows }: { rows: Row[] }) {
 }
 
 /**
- * เกี่ยวกับรายงานนี้ (SPEC §9.4, §9.4.1): แหล่งข้อมูล always shown, then
- * วิธีคำนวณ, ข้อจำกัด (the report's <li> items) and รหัสอ้างอิง, if any, folded
- * in a Fold (F88, F92).
+ * เกี่ยวกับรายงานนี้ (SPEC §9.4, §9.4.1, §9.4.2): แหล่งข้อมูล always shown,
+ * then วิธีคำนวณ (or the report's methodTitle, such as นิยาม), ข้อจำกัด (the
+ * report's <li> items) and รหัสอ้างอิง, if any, folded in a Fold (F88, F92).
  * What each holds is the report's: an HDC report links HDC and names its
  * source table among refRows.
  */
 export default function ReportAbout(props: {
   sourceRows: Row[];
+  methodTitle?: string;
   method: ReactNode;
   limits: ReactNode;
   refRows?: Row[];
 }) {
-  const { sourceRows, method, limits, refRows } = props;
+  const { sourceRows, methodTitle = "วิธีคำนวณ", method, limits, refRows } = props;
   return (
     <section
       aria-labelledby="about-title"
@@ -47,9 +48,9 @@ export default function ReportAbout(props: {
         </div>
         <Fold
           chevron={<ChevronRight className="size-4" />}
-          summary={refRows ? "วิธีคำนวณ ข้อจำกัด และรหัสอ้างอิง" : "วิธีคำนวณและข้อจำกัด"}
+          summary={refRows ? `${methodTitle} ข้อจำกัด และรหัสอ้างอิง` : `${methodTitle}และข้อจำกัด`}
         >
-          <h3 className="mb-1 font-prompt text-[13px] font-semibold text-dc-brand-deep">วิธีคำนวณ</h3>
+          <h3 className="mb-1 font-prompt text-[13px] font-semibold text-dc-brand-deep">{methodTitle}</h3>
           <div className="mb-3">{method}</div>
           <h3 className="font-prompt text-[13px] font-semibold text-dc-brand-deep">ข้อจำกัด</h3>
           <ul className="mt-1 list-disc pl-4">{limits}</ul>

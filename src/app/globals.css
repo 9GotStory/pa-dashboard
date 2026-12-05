@@ -136,6 +136,14 @@
   /* R6's gold: the goal line and ไม่ผ่าน of the report pages, a meaning no
      V7.6 token has, so it keeps R6's value. */
   --color-dc-gold: #c89240;
+  /* The ระดับคุณภาพอากาศ, ดีมาก to มีผลต่อสุขภาพ: GISTDA's colours with the
+     alpha 0x96 its site draws them with (SCHEMA §12.3, SPEC §9.1). Grounds of
+     cells, bars and swatches only, never text. */
+  --color-dc-air-1: #4ac3ff96;
+  --color-dc-air-2: #90db4196;
+  --color-dc-air-3: #ffd34796;
+  --color-dc-air-4: #ff984a96;
+  --color-dc-air-5: #c03a3096;
 }
 
 /* Data Center text in Sarabun. inline puts var(--font-sarabun) in the font-dc

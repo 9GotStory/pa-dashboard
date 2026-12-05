@@ -1,14 +1,14 @@
 // Data Center page check (CODING_STANDARDS §4–5, FEATURES F16). After
-// npm run build, opens every built page of /, /reports, /reports/population
-// and /reports/[id] in out/, and /reports/population at a ตำบล and at a
-// หมู่บ้าน, at 360 px wide and exits 1, naming the page, when
+// npm run build, opens every built page of /, /reports, /reports/population,
+// /reports/pm25 and /reports/[id] in out/, and /reports/population at a ตำบล
+// and at a หมู่บ้าน, at 360 px wide and exits 1, naming the page, when
 // a page breaks a rule that shows on the rendered page. The home page,
-// /reports, /reports/population (and at a ตำบล and a หมู่บ้าน) and a report of each source table with a page
+// /reports, /reports/population (and at a ตำบล and a หมู่บ้าน), /reports/pm25 and a report of each source table with a page
 // of its own (src/lib/dc/tables/index.ts) are opened at V7.6's review widths
 // as well, and the check exits 1, naming the width, when one scrolls sideways
 // at one (SPEC §9.1). A report that loads the chunk of another table's page
 // exits 1, naming the report and the page (SPEC §9.4, §9.6); รายงานประชากร
-// has no table page, so it has no such check. On every page at 360 px, and
+// and รายงาน PM2.5 have no table page, so they have no such check. On every page at 360 px, and
 // on those reports, the same compared by ตำบล and AGED9's ด้าน 1 at the
 // review widths, the check exits 1, naming the width, when a name of a unit
 // bar chart is cut off or runs into its bar (SPEC §9.4). On every page at
@@ -598,8 +598,8 @@ const catalog = readBuiltCatalog();
 for (const warning of awaitingWarnings(catalog)) console.warn(`dc-check: warning: ${warning}`);
 // The reports on the site: those of a source table with a page
 const reports = catalogReports(shownCatalog(catalog));
-// รายงานประชากร's id (SPEC §5.6), which is not in catalog.json
-const unlinked = missingReportLinks(["population", ...reports.map((r) => r.opendata_id)]);
+// รายงานประชากร's and รายงาน PM2.5's ids (SPEC §5.6, §5.7), which are not in catalog.json
+const unlinked = missingReportLinks(["population", "pm25", ...reports.map((r) => r.opendata_id)]);
 // The page of each report's source table, by its URL path
 const reportPages = new Map(reports.map((r) => [`/reports/${r.opendata_id}`, tablePage(r.source_table)]));
 // The first report of each source table with a page, opened at every review width
@@ -644,6 +644,7 @@ try {
     "/reports/population",
     POPULATION_TAMBON,
     POPULATION_VILLAGE,
+    "/reports/pm25",
     ...wideReports,
     ...unitReports,
   ]) {
@@ -676,11 +677,11 @@ const populationResult = !shownYear
     ? "population totals, the ตำบล chart and pyramids agree"
     : "population totals and the ตำบล chart agree";
 console.log(
-  `dc-check: ${checkedPaths.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE} and a report of each of ${wideReports.length} table(s) ` +
+  `dc-check: ${checkedPaths.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
     `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
     `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked; ` +
     `no text shows under ${MIN_TEXT} px at any width checked; ` +
-    `/reports links every report, รายงานประชากร among them, before JavaScript runs; ${populationResult}; ` +
+    `/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs; ${populationResult}; ` +
     `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
     `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
     `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted)`,

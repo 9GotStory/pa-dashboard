@@ -4,7 +4,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { awaitingWarnings, shownCatalog } from "./tables";
-import type { DcCatalog, PopulationReportData, PopulationSnapshot, SnapshotMeta } from "./types";
+import type { DcCatalog, Pm25Snapshot, PopulationReportData, PopulationSnapshot, SnapshotMeta } from "./types";
 
 // The snapshot that build-snapshot.mjs writes before next build (SCHEMA §7),
 // for server components to read at build time.
@@ -37,4 +37,9 @@ export function readPopulation(): PopulationSnapshot {
 /** reports/population.json, the data of รายงานประชากร (SCHEMA §7) */
 export function readPopulationReport(): PopulationReportData {
   return read<PopulationReportData>("reports/population.json");
+}
+
+/** pm25.json, the PM2.5 รายวัน of every area (SCHEMA §7) · null when the build has none: pm25_daily had no row yet */
+export function readPm25(): Pm25Snapshot | null {
+  return fs.existsSync(path.join(DIR, "pm25.json")) ? read<Pm25Snapshot>("pm25.json") : null;
 }

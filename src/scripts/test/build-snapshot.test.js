@@ -10,10 +10,10 @@ import { HOSPITALS, TAMBON_MASTER } from "./fixtures/master-sheets-20261030.js";
 import { AGE_ROWS_6812, ROWS_6712, ROWS_6812 } from "./fixtures/registry-population-20261106.js";
 import { VILLAGE_ROWS_6712, VILLAGE_ROWS_6812 } from "./fixtures/registry-population-village-20261111.js";
 
-// FEATURES F14, F26, F46 and F82: build-snapshot.mjs run as a child process,
-// the way npm runs prebuild, against a local stub of the GAS web app that
-// answers ?action=catalog, ?action=report, ?action=registry_population and
-// PA's ?sheet= (CODING_STANDARDS §5).
+// FEATURES F14, F26, F46, F82 and F103: build-snapshot.mjs run as a child
+// process, the way npm runs prebuild, against a local stub of the GAS web app
+// that answers ?action=catalog, ?action=report, ?action=registry_population,
+// PA's ?sheet= and ?action=pm25 (CODING_STANDARDS §5).
 
 const SCRIPT = path.resolve(import.meta.dirname, "../build-snapshot.mjs");
 
@@ -180,18 +180,21 @@ function paSheetAnswer(name, pa = PA_20261116) {
 
 // GAS answering ?action=catalog with catalog, ?action=report with
 // answer(report) for each report of it, each ?action=registry_population
-// with registry(), by default the answer before any upload (SCHEMA §3.9), and
-// each ?sheet= of PA with sheet(name).
+// with registry(), by default the answer before any upload (SCHEMA §3.9),
+// each ?sheet= of PA with sheet(name), and each ?action=pm25 with pm25(), by
+// default the answer before pm25_daily has a row (SCHEMA §3.11).
 function gasOf(
   catalog,
   answer = (r) => ({ body: reportAnswer(r) }),
   registry = () => ({ body: { years: [] } }),
   sheet = paSheetAnswer,
+  pm25 = () => ({ body: { rows: [], fetched_at: null } }),
 ) {
   return (params) => {
     if (params.sheet !== undefined) return sheet(params.sheet);
     if (params.action === "catalog") return { body: catalog };
     if (params.action === "registry_population") return registry();
+    if (params.action === "pm25") return pm25();
     const r = catalog.reports.find((x) => x.opendata_id === params.id);
     return r ? answer(r) : { body: { status: "error", message: "Unknown report" } };
   };
@@ -1498,4 +1501,227 @@ test("a pa.json over its 500 KB limit (SPEC §6.1) → exit 1 naming it and its 
   assert.equal(res.code, 1);
   assert.match(res.stderr, /\n {2}pa\.json is 56\d\.\d KB, over its 500 KB limit/);
   assertOldSnapshot(res.cwd);
+});
+
+// pm25_daily's rows of 27 and 30 Jul 2567 as ?action=pm25 answers them
+// (SCHEMA §3.11): sorted by date then area, each value as GISTDA's CSV of
+// July 2567 has it, not rounded. 28–29 Jul 2567 have no row (SCHEMA §12.1).
+const PM25_ROWS = [
+  ["2024-07-27", "5406", 8.265233442421035],
+  ["2024-07-27", "540601", 8.019384615384615],
+  ["2024-07-27", "540602", 8.137230769230769],
+  ["2024-07-27", "540603", 7.984846153846155],
+  ["2024-07-27", "540604", 8.172769230769232],
+  ["2024-07-27", "540605", 7.674769230769231],
+  ["2024-07-27", "540606", 8.488384615384614],
+  ["2024-07-27", "540607", 8.078692307692307],
+  ["2024-07-27", "540608", 8.357307692307693],
+  ["2024-07-30", "5406", 9.560582705068938],
+  ["2024-07-30", "540601", 8.747105172500309],
+  ["2024-07-30", "540602", 8.8405968933842],
+  ["2024-07-30", "540603", 8.631328394855077],
+  ["2024-07-30", "540604", 9.42320845399856],
+  ["2024-07-30", "540605", 8.729591399784617],
+  ["2024-07-30", "540606", 10.245608515746879],
+  ["2024-07-30", "540607", 8.54881687356968],
+  ["2024-07-30", "540608", 8.684551549300052],
+].map(([date, area_code, pm25]) => ({ date, area_code, pm25 }));
+const PM25_ANSWER = { rows: PM25_ROWS, fetched_at: "2026-12-04T07:59:12.000Z" };
+
+// GAS answering the seed, and each ?action=pm25 with pm25().
+const seedGasWithPm25 = (pm25) => gasOf(seedCatalog(), undefined, undefined, undefined, pm25);
+
+test("pm25_daily's rows of 27 and 30 Jul 2567 → pm25.json from the first day to the last, one array per area rounded with toFixed(1), null for 28–29 Jul (SCHEMA §7)", async (t) => {
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => ({ body: PM25_ANSWER })),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url });
+
+  assert.equal(res.code, 0, res.stderr);
+  // Each value rounded by hand from the CSV's
+  assert.deepEqual(snapshot(res.cwd).read("pm25.json"), {
+    first: "2024-07-27",
+    last: "2024-07-30",
+    areas: {
+      5406: [8.3, null, null, 9.6],
+      540601: [8.0, null, null, 8.7],
+      540602: [8.1, null, null, 8.8],
+      540603: [8.0, null, null, 8.6],
+      540604: [8.2, null, null, 9.4],
+      540605: [7.7, null, null, 8.7],
+      540606: [8.5, null, null, 10.2],
+      540607: [8.1, null, null, 8.5],
+      540608: [8.4, null, null, 8.7],
+    },
+  });
+  assert.match(res.stdout, /build-snapshot: \?action=pm25 has 18 rows of 9 areas, 2024-07-27 to 2024-07-30\n/);
+});
+
+test("pm25_daily with rows of the อำเภอ only → pm25.json has a key of nulls for every ตำบล of catalog.json.areas (SCHEMA §7)", async (t) => {
+  const district = PM25_ROWS.filter((row) => row.area_code === "5406");
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => ({ body: { ...PM25_ANSWER, rows: district } })),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url });
+
+  assert.equal(res.code, 0, res.stderr);
+  const { areas } = snapshot(res.cwd).read("pm25.json");
+  assert.deepEqual(Object.keys(areas), [
+    "5406",
+    "540601",
+    "540602",
+    "540603",
+    "540604",
+    "540605",
+    "540606",
+    "540607",
+    "540608",
+  ]);
+  assert.deepEqual(areas["540603"], [null, null, null, null]);
+});
+
+test("PM2.5 rounded as GISTDA rounds it, toFixed(1) on the binary value (SCHEMA §12.3): 37.55 → 37.5 and 75.05 → 75, not 37.6 and 75.1", async (t) => {
+  const rows = [
+    { date: "2026-03-01", area_code: "5406", pm25: 37.55 },
+    { date: "2026-03-02", area_code: "5406", pm25: 75.05 },
+    { date: "2026-03-03", area_code: "5406", pm25: 37.56 },
+  ];
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => ({ body: { ...PM25_ANSWER, rows } })),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url });
+
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(snapshot(res.cwd).read("pm25.json").areas["5406"], [37.5, 75, 37.6]);
+});
+
+test("pm25_daily without a row yet (rows: []) → no pm25.json, the build goes on, exit 0, saying the pages show no PM2.5", async (t) => {
+  const gas = await startStub(t, gasOf(seedCatalog()));
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url });
+
+  assert.equal(res.code, 0, res.stderr);
+  assert.ok(!snapshot(res.cwd).files.includes("pm25.json"));
+  assert.match(res.stdout, /build-snapshot: \?action=pm25 has no rows yet, so no pm25.json/);
+  assert.deepEqual(gas.requests.filter((q) => q.action === "pm25").length, 1);
+});
+
+test("GAS answers Busy twice to ?action=pm25, then its rows → asked again after each Busy and pm25.json written, exit 0", async (t) => {
+  let busyLeft = 2;
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => (busyLeft-- > 0 ? BUSY : { body: PM25_ANSWER })),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url, ...SCALED });
+
+  assert.equal(res.code, 0, res.stderr);
+  assert.equal(gas.requests.filter((q) => q.action === "pm25").length, 3);
+  assert.equal(snapshot(res.cwd).read("pm25.json").last, "2024-07-30");
+});
+
+test("GAS answers Busy to every ?action=pm25 → asked again for 1.5 s (5 min scaled), then exit 1 naming it; an earlier snapshot is left as it was, no pm25.json", async (t) => {
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => BUSY),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url, ...SCALED }, withOldSnapshot());
+
+  assert.equal(res.code, 1);
+  assert.match(
+    res.stderr,
+    /^build-snapshot: cannot get PM2\.5 \(\?action=pm25\): GAS still answers Busy after 1\.5 s: another run holds the script lock/,
+  );
+  assertOldSnapshot(res.cwd);
+});
+
+test("a GAS without ?action=pm25 (before F102's deploy) answers an error every time → asked 4 times (3 retries), then exit 1 naming it; an earlier snapshot is left as it was, no pm25.json", async (t) => {
+  // SCHEMA §3.11: GAS before the action falls through to its ?sheet= branch
+  const gas = await startStub(
+    t,
+    seedGasWithPm25(() => ({ body: { status: "error", message: 'Missing "sheet" parameter' } })),
+  );
+
+  const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url }, withOldSnapshot());
+
+  assert.equal(res.code, 1);
+  assert.match(
+    res.stderr,
+    /^build-snapshot: cannot get PM2\.5 \(\?action=pm25\): GAS answered: Missing "sheet" parameter \(after 3 retries\)/,
+  );
+  assert.equal(gas.requests.filter((q) => q.action === "pm25").length, 4);
+  assertOldSnapshot(res.cwd);
+});
+
+test("a ?action=pm25 answer of the wrong shape, a malformed row, a (date, area) twice or an area code of neither the อำเภอ nor its ตำบล (SCHEMA §7) → exit 1 naming the row to fix; an earlier snapshot is left as it was, no pm25.json", async (t) => {
+  const withRow = (i, row) => PM25_ROWS.map((r, j) => (j === i ? row : r));
+  const cases = [
+    [
+      "rows not a list",
+      { fetched_at: null },
+      /^build-snapshot: \?action=pm25 answered without a list of rows; check that NEXT_PUBLIC_GAS_SCRIPT_URL/,
+    ],
+    [
+      "a date not YYYY-MM-DD, as the sheet's date format writes it",
+      withRow(2, { ...PM25_ROWS[2], date: "27/7/2024" }),
+      /^build-snapshot: \?action=pm25 answered row 3 \(date "27\/7\/2024", area_code "540602"\) with a date that is not a day as YYYY-MM-DD; fix that row of pm25_daily in PA-Data \(SCHEMA §2\.9\)/,
+    ],
+    [
+      "a date that is no day, 30 Feb",
+      withRow(0, { ...PM25_ROWS[0], date: "2024-02-30" }),
+      /^build-snapshot: \?action=pm25 answered row 1 \(date "2024-02-30", area_code "5406"\) with a date that is not a day as YYYY-MM-DD/,
+    ],
+    [
+      "no pm25, which GAS leaves out of a blank or non-number cell",
+      withRow(9, { date: "2024-07-30", area_code: "5406" }),
+      /^build-snapshot: \?action=pm25 answered row 10 \(date "2024-07-30", area_code "5406"\) with pm25 undefined, not a number of 0 or more; fix that row of pm25_daily in PA-Data \(SCHEMA §2\.9\)/,
+    ],
+    [
+      "a negative pm25",
+      withRow(9, { ...PM25_ROWS[9], pm25: -1 }),
+      /^build-snapshot: \?action=pm25 answered row 10 \(date "2024-07-30", area_code "5406"\) with pm25 -1, not a number of 0 or more/,
+    ],
+    [
+      "pm25 as text",
+      withRow(9, { ...PM25_ROWS[9], pm25: "9.56" }),
+      /^build-snapshot: \?action=pm25 answered row 10 \(date "2024-07-30", area_code "5406"\) with pm25 "9\.56", not a number of 0 or more/,
+    ],
+    [
+      "a (date, area) twice",
+      [...PM25_ROWS, { ...PM25_ROWS[10], pm25: 8.8 }],
+      /^build-snapshot: \?action=pm25 answered rows 11 and 19 for the same date "2024-07-30" and area_code "540601"; delete one of them from pm25_daily in PA-Data \(SCHEMA §2\.9\)/,
+    ],
+    [
+      "an area code of another อำเภอ",
+      withRow(4, { ...PM25_ROWS[4], area_code: "540701" }),
+      /^build-snapshot: \?action=pm25 answered row 5 \(date "2024-07-27", area_code "540701"\) with an area_code that is neither district_code 5406 nor a ตำบล of catalog\.json's areas; fix that row of pm25_daily in PA-Data \(SCHEMA §2\.9\)/,
+    ],
+    [
+      "an area code the sheet made a number",
+      withRow(0, { ...PM25_ROWS[0], area_code: 5406 }),
+      /^build-snapshot: \?action=pm25 answered row 1 \(date "2024-07-27", area_code 5406\) with an area_code that is neither district_code 5406 nor a ตำบล/,
+    ],
+  ];
+  for (const [name, answer, message] of cases) {
+    await t.test(name, async (t) => {
+      const body = Array.isArray(answer) ? { ...PM25_ANSWER, rows: answer } : answer;
+      const gas = await startStub(
+        t,
+        seedGasWithPm25(() => ({ body })),
+      );
+
+      const res = await run({ NEXT_PUBLIC_GAS_SCRIPT_URL: gas.url }, withOldSnapshot());
+
+      assert.equal(res.code, 1);
+      assert.match(res.stderr, message);
+      assertOldSnapshot(res.cwd);
+    });
+  }
 });
