@@ -1,6 +1,8 @@
 import type {
   DcCatalog,
+  HomePm25,
   Pm25CalendarMonth,
+  Pm25Day,
   Pm25Level,
   Pm25Previous,
   Pm25Query,
@@ -29,13 +31,13 @@ export const PM25_REPORT: Pm25ReportEntry = {
 };
 
 /** ค่ามาตรฐานเฉลี่ย 24 ชั่วโมง of กรมควบคุมมลพิษ, µg/m³ (SCHEMA §12.3) */
-const STANDARD = 37.5;
+export const PM25_STANDARD = 37.5;
 
 /** The ระดับคุณภาพอากาศ, 1 to 5: name, the range as GLOSSARY writes it, and the largest value of each (SCHEMA §12.3) */
 export const PM25_LEVELS: { level: Pm25Level; name: string; range: string; max: number }[] = [
   { level: 1, name: "ดีมาก", range: "ไม่เกิน 15", max: 15 },
   { level: 2, name: "ดี", range: "15.1–25", max: 25 },
-  { level: 3, name: "ปานกลาง", range: "25.1–37.5", max: STANDARD },
+  { level: 3, name: "ปานกลาง", range: "25.1–37.5", max: PM25_STANDARD },
   { level: 4, name: "เริ่มมีผลต่อสุขภาพ", range: "37.6–75", max: 75 },
   { level: 5, name: "มีผลต่อสุขภาพ", range: "มากกว่า 75", max: Infinity },
 ];
@@ -62,7 +64,7 @@ export function pm25LevelName(value: number): string {
 
 /** เกินมาตรฐาน: over 37.5 after rounding (SCHEMA §12.3), so levels 4 and 5 */
 export function pm25Over(value: number): boolean {
-  return pm25Round(value) > STANDARD;
+  return pm25Round(value) > PM25_STANDARD;
 }
 
 /** A day as days since 1970-01-01 and back, in UTC so no time zone moves a date */
@@ -161,17 +163,10 @@ function calendarOf(snapshot: Pm25Snapshot, value: (day: number) => number | nul
   for (let m = 0; m < 12; m++) {
     const month = dayDate(Date.UTC(year - 544, 9 + m, 1) / 864e5).slice(0, 7);
     const length = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
-    const days = Array.from({ length }, (_, i) => {
+    const days = Array.from({ length }, (_, i): Pm25CalendarMonth["days"][number] => {
       const date = `${month}-${String(i + 1).padStart(2, "0")}`;
       const range = date < snapshot.first ? "before" : date > snapshot.last ? "after" : "in";
-      const v = range === "in" ? value(dayNumber(date)) : null;
-      return {
-        date,
-        value: v,
-        level: v === null ? null : pm25Level(v),
-        over: v !== null && pm25Over(v),
-        range,
-      } as const;
+      return { ...dayOf(value, date), range };
     });
     months.push({ month, days });
   }
@@ -195,6 +190,35 @@ function previousOf(
   return days > 0 ? { year: String(year - 1), days, over, partial: from < snapshot.first } : null;
 }
 
+/** A day of a chart or the ปฏิทินฝุ่น: its value (null outside the data), ระดับคุณภาพอากาศ and whether it is over (SCHEMA §12.3) */
+function dayOf(value: (day: number) => number | null, date: string): Pm25Day {
+  const v = value(dayNumber(date));
+  return { date, value: v, level: v === null ? null : pm25Level(v), over: v !== null && pm25Over(v) };
+}
+
+/**
+ * The values of the home page's trend (SPEC §9.2, SCHEMA §12.4), the whole
+ * อำเภอ always: the 30 days ending on last, with their วันที่มีข้อมูล and
+ * วันที่เกินมาตรฐาน, and those of the ปีงบประมาณ of last from 1 ต.ค. with
+ * the same span of the year before. districtCode: catalog.json's
+ * district_code, the key of the whole อำเภอ in pm25.json.
+ */
+export function homePm25(snapshot: Pm25Snapshot, districtCode: string): HomePm25 {
+  const value = valuesOf(snapshot, districtCode);
+  const from = dayNumber(snapshot.last) - 29;
+  const recent = statsOf(value, dayDate(from), snapshot.last);
+  const year = fiscalYear(snapshot.last);
+  const toDate = statsOf(value, yearStart(year), snapshot.last);
+  return {
+    last: snapshot.last,
+    days: Array.from({ length: 30 }, (_, i) => dayOf(value, dayDate(from + i))),
+    recent: { days: recent.days, over: recent.over },
+    year: String(year),
+    year_to_date: { days: toDate.days, over: toDate.over },
+    previous: previousOf(snapshot, value, year, snapshot.last),
+  };
+}
+
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
 /** A day (YYYY-MM-DD) as a Thai date, "2 เม.ย. 2569" (SPEC §9.4.2) */
@@ -208,13 +232,15 @@ export function pm25MonthName(month: string): string {
 }
 
 /**
- * A cell of the ปฏิทินฝุ่น as its accessible name and tooltip say it (SPEC
- * §9.4.2): the date, then the value and its level, ไม่มีข้อมูล for a day in
- * the data without a value, or นอกช่วงข้อมูล before first and after last
+ * A cell of the ปฏิทินฝุ่น or a bar of the home page's trend as its
+ * accessible name and tooltip say it (SPEC §9.2, §9.4.2): the date, then the
+ * value and its level, ไม่มีข้อมูล for a day in the data without a value, or
+ * นอกช่วงข้อมูล before first and after last; a bar's day has no range, as
+ * the trend has only days of the data
  */
-export function pm25DayLabel(day: Pm25CalendarMonth["days"][number]): string {
+export function pm25DayLabel(day: Pm25Day & { range?: Pm25CalendarMonth["days"][number]["range"] }): string {
   const what =
-    day.range !== "in"
+    (day.range ?? "in") !== "in"
       ? "นอกช่วงข้อมูล"
       : day.value === null || day.level === null
         ? "ไม่มีข้อมูล"

@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
-import { PM25_LEVELS, pm25Area, pm25Date, pm25DayLabel, pm25LevelName, pm25MonthName } from "@/lib/dc/pm25";
+import { pm25Area, pm25Date, pm25DayLabel, pm25LevelName, pm25MonthName } from "@/lib/dc/pm25";
 import type { Pm25CalendarMonth, Pm25Report } from "@/lib/dc/types";
 import ScrollBox from "../ScrollBox";
+import Pm25LevelKey, { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
 
 type Day = Pm25CalendarMonth["days"][number];
 
-// The ground of a cell by its level, as whole class names so Tailwind finds them (SPEC §9.1)
-const LEVEL_GROUND = ["bg-dc-air-1", "bg-dc-air-2", "bg-dc-air-3", "bg-dc-air-4", "bg-dc-air-5"];
 // A day in the data without a value: thin stripes on white, as V0.2's hatch. Tailwind has no utility of a
 // repeating gradient, so an arbitrary value; its colour is dc-text-secondary at 35%, as /35 writes it, no new colour
 const HATCH =
@@ -185,23 +184,16 @@ function TipText({ day }: { day: Day }) {
 
 /** คำอธิบายสี: each level's colour with its name and range, the hatch and the faint ground */
 function Legend() {
-  const swatch = "size-3 shrink-0 rounded-[3px]";
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-dc-text-secondary">
-      {PM25_LEVELS.map((l, i) => (
-        <li key={l.level} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`${swatch} ${LEVEL_GROUND[i]}`} />
-          {l.name} ({l.range})
-        </li>
-      ))}
+    <Pm25LevelKey>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className={`${swatch} ${HATCH}`} />
+        <span aria-hidden="true" className={`${SWATCH} ${HATCH}`} />
         ไม่มีข้อมูล
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className={`${swatch} ${OUTSIDE}`} />
+        <span aria-hidden="true" className={`${SWATCH} ${OUTSIDE}`} />
         นอกช่วงข้อมูล
       </li>
-    </ul>
+    </Pm25LevelKey>
   );
 }
