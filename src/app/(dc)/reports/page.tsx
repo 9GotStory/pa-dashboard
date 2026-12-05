@@ -11,7 +11,10 @@ export const metadata: Metadata = { title: "รายงานสุขภาพ
 // HTML lists every report; in the browser it picks and searches them by the
 // URL's query.
 export default function ReportsPage() {
-  const mains = libraryMains(readCatalog().mains, readPopulationReport().years.length > 0, readPm25() !== null);
+  const mains = libraryMains(readCatalog().mains, {
+    population: readPopulationReport().years.length > 0,
+    pm25: readPm25() !== null,
+  });
   return (
     <>
       <ReportsHero />

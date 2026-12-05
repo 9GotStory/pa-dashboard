@@ -1,16 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import {
-  PM25_LEVELS,
-  pm25Area,
-  pm25Date,
-  pm25Level,
-  pm25PreviousText,
-  pm25Report,
-  pm25Search,
-  pm25Span,
-} from "@/lib/dc/pm25";
+import { pm25Area, pm25Date, pm25LevelName, pm25PreviousText, pm25Report, pm25Search, pm25Span } from "@/lib/dc/pm25";
 import { pm25Csv } from "@/lib/dc/pm25-csv";
 import type { DcCatalog, Pm25Query, Pm25Report, Pm25Snapshot, Pm25Stats } from "@/lib/dc/types";
 import { PressButton } from "../Press";
@@ -32,7 +23,7 @@ type Areas = DcCatalog["areas"];
  */
 export default function Pm25Results({ areas, districtCode }: { areas: Areas; districtCode: string }) {
   return (
-    <ReportLoader<Pm25Snapshot> id="pm25" file="pm25.json">
+    <ReportLoader<Pm25Snapshot> file="pm25.json">
       {(data) => <Results data={data} areas={areas} districtCode={districtCode} />}
     </ReportLoader>
   );
@@ -207,7 +198,7 @@ function Figures({ report, stats }: { report: Pm25Report; stats: Pm25Stats }) {
         </Figure>
         <Figure label="ค่าสูงสุด" value={stats.max!.value.toFixed(1)} unit="µg/m³">
           <dd className={note}>
-            {pm25Date(stats.max!.date)} · {PM25_LEVELS[pm25Level(stats.max!.value) - 1].name}
+            {pm25Date(stats.max!.date)} · {pm25LevelName(stats.max!.value)}
           </dd>
         </Figure>
         <Figure label="เกินมาตรฐานติดต่อกันนานสุด" value={String(streak?.days ?? 0)} unit="วัน">

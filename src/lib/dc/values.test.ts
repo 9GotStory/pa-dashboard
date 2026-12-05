@@ -694,7 +694,7 @@ test("s_kpi_food 2569: Q_A in the header but target1–result4 empty in the whol
 // รายงานประชากร first (SPEC §5.6) and รายงาน PM2.5 second (SPEC §5.7): 23
 // reports, รายงานประชากร, รายงาน PM2.5, 14 in ส่งเสริมป้องกัน and 7 in
 // ข้อมูลตอบสนอง Service Plan.
-const LIBRARY = libraryMains(MAINS, true, true);
+const LIBRARY = libraryMains(MAINS, { population: true, pm25: true });
 const library = (search: string) => libraryList(LIBRARY, libraryQuery(LIBRARY, new URLSearchParams(search)));
 /** A report as a test lists it: an HDC report's references start with its source_table */
 const label = (r: LibraryReport) => (r.id === "population" || r.id === "pm25" ? r.id : r.references[0]);
@@ -741,8 +741,7 @@ test("an HDC report in the library → its opendata_id and name, its source_tabl
           groups: t.groups.map((g) => ({ ...g, reports: g.reports.map(change) })),
         })),
       })),
-      true,
-      true,
+      { population: true, pm25: true },
     )
       .slice(2)
       .flatMap((m) => m.topics.flatMap((t) => t.groups.flatMap((g) => g.reports)));
@@ -762,7 +761,7 @@ test("an HDC report in the library → its opendata_id and name, its source_tabl
 });
 
 test("reports/population.json without a year → รายงานประชากร stays first in the library, empty (ยังไม่มีข้อมูล)", () => {
-  const [main] = libraryMains(MAINS, false, true);
+  const [main] = libraryMains(MAINS, { population: false, pm25: true });
   assert.equal(main.main_report_id, "population");
   assert.equal(main.topics[0].groups[0].reports[0].empty, true);
 });
@@ -779,7 +778,7 @@ test("รายงาน PM2.5 second in the library (SPEC §5.7): its own ห�
 });
 
 test("a build without pm25.json → รายงาน PM2.5 stays second in the library, empty (ยังไม่มีข้อมูล)", () => {
-  const [, main] = libraryMains(MAINS, true, false);
+  const [, main] = libraryMains(MAINS, { population: true, pm25: false });
   assert.equal(main.main_report_id, "environment");
   assert.equal(main.topics[0].groups[0].reports[0].empty, true);
 });

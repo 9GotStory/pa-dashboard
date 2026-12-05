@@ -7,6 +7,7 @@ import {
   pm25Date,
   pm25DayLabel,
   pm25Level,
+  pm25LevelName,
   pm25MonthName,
   pm25Over,
   pm25PreviousText,
@@ -24,21 +25,22 @@ import type { Pm25Query, Pm25Snapshot } from "./types";
 // records; none is computed here the way the code computes it.
 
 test("ระดับคุณภาพอากาศ after rounding as GISTDA does (toFixed(1)): the edges of SCHEMA §12.5, 37.55 → 37.5 not over, 75.05 → 75 level 4", () => {
-  const edges: [number, number, number, boolean][] = [
-    // value → rounded → level → เกินมาตรฐาน
-    [15.0, 15, 1, false],
-    [15.1, 15.1, 2, false],
-    [37.5, 37.5, 3, false],
-    [37.54, 37.5, 3, false],
-    [37.55, 37.5, 3, false],
-    [37.56, 37.6, 4, true],
-    [75.0, 75, 4, true],
-    [75.05, 75, 4, true],
-    [75.1, 75.1, 5, true],
+  const edges: [number, number, number, string, boolean][] = [
+    // value → rounded → level → its name (SCHEMA §12.3) → เกินมาตรฐาน
+    [15.0, 15, 1, "ดีมาก", false],
+    [15.1, 15.1, 2, "ดี", false],
+    [37.5, 37.5, 3, "ปานกลาง", false],
+    [37.54, 37.5, 3, "ปานกลาง", false],
+    [37.55, 37.5, 3, "ปานกลาง", false],
+    [37.56, 37.6, 4, "เริ่มมีผลต่อสุขภาพ", true],
+    [75.0, 75, 4, "เริ่มมีผลต่อสุขภาพ", true],
+    [75.05, 75, 4, "เริ่มมีผลต่อสุขภาพ", true],
+    [75.1, 75.1, 5, "มีผลต่อสุขภาพ", true],
   ];
-  for (const [value, rounded, level, over] of edges) {
+  for (const [value, rounded, level, name, over] of edges) {
     assert.equal(pm25Round(value), rounded, `${value} rounded`);
     assert.equal(pm25Level(value), level, `${value} level`);
+    assert.equal(pm25LevelName(value), name, `${value} level name`);
     assert.equal(pm25Over(value), over, `${value} over`);
   }
 });

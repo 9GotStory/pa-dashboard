@@ -1,5 +1,5 @@
 import { csvText } from "./csv";
-import { PM25_LEVELS, PM25_REPORT, pm25Area, pm25Date } from "./pm25";
+import { PM25_REPORT, pm25Area, pm25Date, pm25LevelName } from "./pm25";
 import type { Pm25Report } from "./types";
 
 // รายงาน PM2.5's CSV download, apart from pm25.ts, which values.ts loads on
@@ -32,7 +32,7 @@ export function pm25Csv(report: Pm25Report, districtCode: string): { name: strin
           month.days.flatMap((d) =>
             d.value === null || d.level === null
               ? []
-              : [[d.date, area, d.value.toFixed(1), PM25_LEVELS[d.level - 1].name, d.over ? "ใช่" : "ไม่"]],
+              : [[d.date, area, d.value.toFixed(1), pm25LevelName(d.value), d.over ? "ใช่" : "ไม่"]],
           ),
         ),
       ],

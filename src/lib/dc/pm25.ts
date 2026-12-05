@@ -55,6 +55,11 @@ export function pm25Level(value: number): Pm25Level {
   return PM25_LEVELS.find((l) => rounded <= l.max)!.level;
 }
 
+/** The name of the ระดับคุณภาพอากาศ of a value, after rounding (SCHEMA §12.3) */
+export function pm25LevelName(value: number): string {
+  return PM25_LEVELS[pm25Level(value) - 1].name;
+}
+
 /** เกินมาตรฐาน: over 37.5 after rounding (SCHEMA §12.3), so levels 4 and 5 */
 export function pm25Over(value: number): boolean {
   return pm25Round(value) > STANDARD;
@@ -213,7 +218,7 @@ export function pm25DayLabel(day: Pm25CalendarMonth["days"][number]): string {
       ? "นอกช่วงข้อมูล"
       : day.value === null || day.level === null
         ? "ไม่มีข้อมูล"
-        : `${day.value.toFixed(1)} µg/m³ · ${PM25_LEVELS[day.level - 1].name}`;
+        : `${day.value.toFixed(1)} µg/m³ · ${pm25LevelName(day.value)}`;
   return `${pm25Date(day.date)} · ${what}`;
 }
 

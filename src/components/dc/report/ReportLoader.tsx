@@ -7,36 +7,34 @@ import ReportLoading from "./ReportLoading";
 import ReportStatus from "./ReportStatus";
 
 /**
- * Loads the report's /data/reports/{id}.json once, or /data/{file} for a
- * report whose data is elsewhere (pm25.json), and renders children with it;
- * until then กำลังโหลด, or ลองอีกครั้ง after a failed load. The Suspense
- * boundary is for the useSearchParams of the page inside (useReportQuery).
- * T is the file's shape, DcReportData unless the page says otherwise.
+ * Where a report's data is: its id, for /data/reports/{id}.json, or a file
+ * under /data/ for a report whose data is elsewhere (pm25.json)
+ */
+type Source = { id: string; file?: never } | { file: string; id?: never };
+
+/**
+ * Loads the report's data once and renders children with it; until then
+ * กำลังโหลด, or ลองอีกครั้ง after a failed load. The Suspense boundary is for
+ * the useSearchParams of the page inside (useReportQuery). T is the file's
+ * shape, DcReportData unless the page says otherwise.
  */
 export default function ReportLoader<T = DcReportData>({
-  id,
-  file,
   children,
-}: {
-  id: string;
-  file?: string;
-  children: (data: T) => ReactNode;
-}) {
+  ...source
+}: Source & { children: (data: T) => ReactNode }) {
   return (
     <Suspense fallback={<ReportLoading>กำลังโหลดข้อมูลรายงาน…</ReportLoading>}>
-      <Load<T> id={id} file={file}>
-        {children}
-      </Load>
+      <Load<T> source={source}>{children}</Load>
     </Suspense>
   );
 }
 
-function Load<T>({ id, file, children }: { id: string; file?: string; children: (data: T) => ReactNode }) {
+function Load<T>({ source, children }: { source: Source; children: (data: T) => ReactNode }) {
   const [load, setLoad] = useState<{ data: T } | "loading" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let ignore = false;
-    (file === undefined ? loadReport<T>(id) : loadData<T>(file)).then(
+    (source.file === undefined ? loadReport<T>(source.id) : loadData<T>(source.file)).then(
       (data) => {
         if (!ignore) setLoad({ data });
       },
@@ -47,7 +45,7 @@ function Load<T>({ id, file, children }: { id: string; file?: string; children: 
     return () => {
       ignore = true;
     };
-  }, [id, file, attempt]);
+  }, [source.id, source.file, attempt]);
 
   if (load === "loading") return <ReportLoading>กำลังโหลดข้อมูลรายงาน…</ReportLoading>;
   if (load === "failed") {

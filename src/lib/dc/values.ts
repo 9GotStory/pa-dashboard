@@ -484,15 +484,16 @@ export function reportSearch(query: ReportQuery): string {
 /**
  * The หมวด, หัวข้อ, กลุ่ม and reports that /reports and the home page list
  * (SPEC §9.2–9.3): รายงานประชากร first and รายงาน PM2.5 second, each in its
- * own หมวด and หัวข้อ (SPEC §5.6, §5.7), empty when reports/population.json
- * has no year or the build has no pm25.json, then catalog.json's in its
- * order. An HDC report is searched by its source_table and opendata_id too;
+ * own หมวด and หัวข้อ (SPEC §5.6, §5.7), empty unless has says the build has
+ * its data (a year in reports/population.json, a pm25.json), then
+ * catalog.json's in its order. An HDC report is searched by its source_table and opendata_id too;
  * the two fixed reports, which have neither, by their keywords.
  */
-export function libraryMains(mains: DcCatalog["mains"], hasPopulation: boolean, hasPm25: boolean): LibraryMain[] {
-  const fixed = (
+export function libraryMains(mains: DcCatalog["mains"], has: { population: boolean; pm25: boolean }): LibraryMain[] {
+  // A report fixed in code, alone in its หมวด and หัวข้อ
+  const fixedMain = (
     { id, report_name, keywords, ...topic }: typeof POPULATION_REPORT | typeof PM25_REPORT,
-    has: boolean,
+    hasData: boolean,
   ): LibraryMain => ({
     main_report_id: topic.main_report_id,
     main_report_name: topic.main_report_name,
@@ -500,7 +501,9 @@ export function libraryMains(mains: DcCatalog["mains"], hasPopulation: boolean, 
       {
         ...topic,
         order: null,
-        groups: [{ subgroup: "", reports: [{ id, report_name, references: keywords, removed: false, empty: !has }] }],
+        groups: [
+          { subgroup: "", reports: [{ id, report_name, references: keywords, removed: false, empty: !hasData }] },
+        ],
       },
     ],
   });
@@ -512,8 +515,8 @@ export function libraryMains(mains: DcCatalog["mains"], hasPopulation: boolean, 
     empty: r.years.length === 0,
   });
   return [
-    fixed(POPULATION_REPORT, hasPopulation),
-    fixed(PM25_REPORT, hasPm25),
+    fixedMain(POPULATION_REPORT, has.population),
+    fixedMain(PM25_REPORT, has.pm25),
     ...mains.map((m) => ({
       ...m,
       topics: m.topics.map((t) => ({ ...t, groups: t.groups.map((g) => ({ ...g, reports: g.reports.map(hdc) })) })),

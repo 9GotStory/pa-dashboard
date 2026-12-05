@@ -56,7 +56,7 @@ export default function Home() {
   // (SPEC §9.2). Made here, not in the client: population.ts holds the /sync
   // file reader too.
   const source = population ? `ทะเบียนราษฎร ${registryAsOf(population.yymm)} · กรมการปกครอง` : "";
-  const topics = libraryMains(mains, population !== null, readPm25() !== null).flatMap((main) =>
+  const topics = libraryMains(mains, { population: population !== null, pm25: readPm25() !== null }).flatMap((main) =>
     main.topics.map((topic) => ({ topic, count: topic.groups.reduce((n, g) => n + g.reports.length, 0) })),
   );
 
