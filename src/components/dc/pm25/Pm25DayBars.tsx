@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { BarRect } from "../charts/Bar";
 
-/** A day of Pm25DayBars: what a screen reader and the tooltip say, the bar's height as a CSS length (null = no value, no bar) and its ground's class */
-type DayBar = { label: string; height: string | null; ground: string };
+/** A day of Pm25DayBars: what a screen reader and the tooltip say, the bar's height in % of the column (null = no value, no bar) and its fill's class */
+type DayBar = { label: string; height: number | null; fill: string };
 
 /**
  * The bars of the home page's trend (SPEC §9.2): a column a day, its bar
@@ -29,11 +30,11 @@ export default function Pm25DayBars({ label, days, gap }: { label: string; days:
     return () => window.removeEventListener("scroll", hide, { capture: true });
   }, [tip]);
 
-  const dayOf = (target: EventTarget) => (target as Element).closest<HTMLElement>("[data-day]");
-  const show = (column: HTMLElement | null) => {
-    if (column === null) return setTip(null);
-    const rect = column.getBoundingClientRect();
-    setTip({ text: days[Number(column.dataset.day)].label, x: rect.left + rect.width / 2, y: rect.top });
+  const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>("[data-day]");
+  const show = (cell: HTMLElement | null) => {
+    if (cell === null) return setTip(null);
+    const rect = cell.getBoundingClientRect();
+    setTip({ text: days[Number(cell.dataset.day)].label, x: rect.left + rect.width / 2, y: rect.top });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, number> = { ArrowLeft: stop - 1, ArrowRight: stop + 1, Home: 0, End: days.length - 1 };
@@ -54,13 +55,13 @@ export default function Pm25DayBars({ label, days, gap }: { label: string; days:
         aria-label={label}
         aria-readonly="true"
         onKeyDown={onKeyDown}
-        onPointerOver={(e) => show(dayOf(e.target))}
+        onPointerOver={(e) => show(cellOf(e.target))}
         onPointerLeave={() => setTip(null)}
         onFocus={(e) => {
           // A column focused by a click or tap becomes the Tab stop too
-          const column = dayOf(e.target);
-          if (column) setStop(Number(column.dataset.day));
-          show(column);
+          const cell = cellOf(e.target);
+          if (cell) setStop(Number(cell.dataset.day));
+          show(cell);
         }}
         onBlur={() => setTip(null)}
         className="absolute inset-0"
@@ -73,13 +74,13 @@ export default function Pm25DayBars({ label, days, gap }: { label: string; days:
               data-day={i}
               tabIndex={i === stop ? 0 : -1}
               aria-label={day.label}
-              className="flex h-full min-w-0 flex-1 items-end rounded-t-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep"
+              className="h-full min-w-0 flex-1 rounded-t-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep"
             >
               {day.height !== null && (
-                <span
-                  className={`block min-h-px w-full rounded-t-[3px] ${day.ground}`}
-                  style={{ height: day.height }}
-                />
+                // The rect runs on past the column's foot, where the svg cuts it off: only its top corners are round
+                <svg aria-hidden="true" className="block h-full w-full">
+                  <BarRect y={`${100 - day.height}%`} width="100%" height="100%" rx="3" className={day.fill} />
+                </svg>
               )}
             </span>
           ))}
