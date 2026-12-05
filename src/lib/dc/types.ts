@@ -511,3 +511,14 @@ export interface HomePm25 {
   year_to_date: { days: number; over: number }; // ปีงบประมาณ year from 1 ต.ค. to last
   previous: Pm25Previous | null; // the same span of the year before (SCHEMA §12.4)
 }
+
+/** The ค่าล่าสุด from GISTDA that pm25-live.ts returns (SPEC §9.2, SCHEMA §12.1) · the reader returns null = hide */
+export interface Pm25Live {
+  at: string; // "YYYY-MM-DDTHH:MM", the Thai time of dt (its "Z" and milliseconds cut off, no time zone applied)
+  avg24: number; // pm25Avg24hr, rounded
+  level: Pm25Level; // of avg24
+  over: boolean; // avg24 > 37.5
+  last_hour: number; // pm25 of the latest hour (the hour of at), rounded
+  hours: { at: string; value: number | null }[]; // 24 slots, the last the hour of at, back an hour each · null = GISTDA has no value
+  forecast: { at: string; value: number }[]; // 3 slots in time order
+}

@@ -29,12 +29,19 @@
 // check warns, naming the report and the table, and goes on (SPEC §5.2). The
 // home page is opened wide once more, and the check exits 1, naming the area,
 // when its population figures disagree, the figures by the bars of the ตำบล
-// chart among them (SPEC §9.2). The pages are opened with playwright-core in
-// the installed Google Chrome, the one dependency CODING_STANDARDS §3 allows a
-// node script.
+// chart among them (SPEC §9.2). No page depends on GISTDA (F106): every page
+// opened gets GISTDA's answers from fixtures/pm25-live-20261205.ts instead,
+// so the home page's ค่าล่าสุด shows in every check above, and the home page
+// is opened twice more at 360 px: answered, the check exits 1 when the
+// ค่าล่าสุด does not show; with GISTDA's requests aborted, when it is still
+// on the page, a page error comes up or the console shows an error other
+// than the browser's own line for an aborted request to GISTDA (SPEC §9.2).
+// The pages are opened with playwright-core in the installed Google Chrome,
+// the one dependency CODING_STANDARDS §3 allows a node script.
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { PM25_LIVE_20261205 } from "../lib/dc/fixtures/pm25-live-20261205.ts";
 import { TABLE_PAGES, awaitingWarnings, catalogReports, shownCatalog, tablePage } from "../lib/dc/tables/index.ts";
 import { failingPairs, formatPairs, groupPairs, measureLoaded } from "./dc-contrast.mjs";
 import { serve } from "./dc-serve.mjs";
@@ -63,6 +70,18 @@ const PICK_TIMEOUT = 15_000;
 // The name each table page's view gives itself in its chunk, as its root's
 // data-table-page attribute (src/components/dc/tables/*Page.tsx).
 const PAGE_MARK = /"data-table-page":"([^"]+)"/g;
+// GISTDA's site, which the home page's ค่าล่าสุด reads from (SCHEMA §12.1).
+const GISTDA_HOST = "pm25.gistda.or.th";
+// The answers of GISTDA's three endpoints, by path, as GISTDA sent them on
+// 5 Dec 2569 at 14:00 (the fixture of pm25-live.test.ts).
+const GISTDA_ANSWERS = {
+  "/rest/getPm25byAmphoe": PM25_LIVE_20261205.amphoe,
+  "/rest/getPM25byAmphoe24hrs": PM25_LIVE_20261205.history,
+  "/rest/pred/getPM25byAmphoe": PM25_LIVE_20261205.forecast,
+};
+// The name of the ค่าล่าสุด's hourly chart (Pm25HourChart.tsx), which shows
+// once GISTDA has answered.
+const HOUR_CHART = "PM2.5 รายชั่วโมง";
 // Roles a person operates; each needs a label (CODING_STANDARDS §4). The
 // CamelCase ones are Chrome's own roles for native date, time and colour
 // inputs and <summary>.
@@ -249,10 +268,30 @@ async function unlabelledControls(page) {
   return found;
 }
 
+// How many requests to GISTDA answerGistda has answered
+let gistdaAnswered = 0;
+
+// A new page whose requests to GISTDA get GISTDA_ANSWERS, so no check depends
+// on GISTDA (CODING_STANDARDS §5); a path GISTDA_ANSWERS lacks is aborted,
+// which the page shows as a console error.
+async function newStubbedPage(browser, options) {
+  const page = await browser.newPage(options);
+  await page.route(
+    (u) => u.hostname === GISTDA_HOST,
+    (route) => {
+      const json = GISTDA_ANSWERS[new URL(route.request().url()).pathname];
+      if (!json) return route.abort();
+      gistdaAnswered++;
+      return route.fulfill({ json, headers: { "access-control-allow-origin": "*" } });
+    },
+  );
+  return page;
+}
+
 // The URL paths of the scripts a page requests are added to scripts.
 async function checkPage(browser, url, scripts) {
   const problems = [];
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: 800 } });
+  const page = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } });
   try {
     page.on("request", (req) => {
       const { pathname } = new URL(req.url());
@@ -309,7 +348,7 @@ async function smallTextProblems(page, width) {
 // the same at WIDTH. At CONTRAST_WIDE it measures the colour pairs as well.
 async function overflowProblems(browser, url) {
   const problems = [];
-  const page = await browser.newPage();
+  const page = await newStubbedPage(browser);
   try {
     await blockTiles(page);
     for (const width of REVIEW_WIDTHS) {
@@ -368,7 +407,7 @@ async function measureContrast(page, where) {
 // checkPage's page: it loads the tiles, as a blocked tile is a console error
 // there.
 async function contrastPage(browser, url, width) {
-  const page = await browser.newPage({ viewport: { width, height: 800 } });
+  const page = await newStubbedPage(browser, { viewport: { width, height: 800 } });
   try {
     await blockTiles(page);
     await page.route(
@@ -566,7 +605,10 @@ async function checkPopulation(browser, url, hasAge) {
   const problems = [];
   let area = DISTRICT;
   // Reduced motion, so the map's move does not hold up the next pick.
-  const page = await browser.newPage({ viewport: { width: POPULATION_WIDTH, height: 800 }, reducedMotion: "reduce" });
+  const page = await newStubbedPage(browser, {
+    viewport: { width: POPULATION_WIDTH, height: 800 },
+    reducedMotion: "reduce",
+  });
   try {
     // pageerror but not console: picking a ตำบล loads new map tiles, and each
     // tile that fails is a console error.
@@ -591,9 +633,53 @@ async function checkPopulation(browser, url, hasAge) {
   return problems;
 }
 
+// The ค่าล่าสุด rule of the home page (SPEC §9.2, F106), at WIDTH: with
+// GISTDA answered by GISTDA_ANSWERS, the ค่าล่าสุด shows, its hourly chart
+// once loaded; with GISTDA's requests aborted, as when GISTDA is down, it is
+// not on the page, no page error comes up, and the console shows no error
+// but the browser's own "Failed to load resource" for each aborted request to
+// GISTDA, which no page can keep from the console.
+async function latestProblems(browser, url) {
+  const problems = [];
+  const answered = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } });
+  try {
+    await blockTiles(answered);
+    await answered.goto(url, { waitUntil: "networkidle" });
+    if (!(await answered.locator(`[role="grid"][aria-label^="${HOUR_CHART}"]`).isVisible()))
+      problems.push("the ค่าล่าสุด does not show when GISTDA answers");
+  } finally {
+    await answered.close();
+  }
+  const blocked = await browser.newPage({ viewport: { width: WIDTH, height: 800 } });
+  try {
+    blocked.on("pageerror", (err) => problems.push(`with GISTDA blocked: error: ${err.message}`));
+    blocked.on("console", (msg) => {
+      const fromGistda = new URL(msg.location().url || "about:blank").hostname === GISTDA_HOST;
+      const aborted = fromGistda && msg.text().startsWith("Failed to load resource");
+      if (msg.type() === "error" && !aborted && !msg.location().url.includes("tile.openstreetmap.org"))
+        problems.push(`with GISTDA blocked: error: ${msg.text()}`);
+    });
+    await blockTiles(blocked);
+    await blocked.route(
+      (u) => u.hostname === GISTDA_HOST,
+      (route) => route.abort(),
+    );
+    await blocked.goto(url, { waitUntil: "networkidle" });
+    const left = await blocked.evaluate(
+      () => [...document.querySelectorAll("h3")].filter((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")).length,
+    );
+    if (left > 0) problems.push("with GISTDA blocked, the ค่าล่าสุด is still on the page");
+  } finally {
+    await blocked.close();
+  }
+  return problems;
+}
+
 const urlPaths = dcPages();
 const shownYear = populationYearShown();
 const hasAge = shownYear?.age.length > 0;
+// The home page has a คุณภาพอากาศ section, and so the ค่าล่าสุด, only when the build has pm25.json (SPEC §9.2)
+const hasPm25 = fs.existsSync(path.join(OUT, "data", "pm25.json"));
 const catalog = readBuiltCatalog();
 for (const warning of awaitingWarnings(catalog)) console.warn(`dc-check: warning: ${warning}`);
 // The reports on the site: those of a source table with a page
@@ -658,6 +744,7 @@ try {
   if (shownYear) {
     for (const problem of await checkPopulation(browser, origin + "/", hasAge)) problems.push(`/: ${problem}`);
   }
+  if (hasPm25) for (const problem of await latestProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
 } catch (err) {
   // Playwright messages end in a multi-line call log; the first line names the failure.
   fail(err.message.split("\n")[0]);
@@ -676,12 +763,15 @@ const populationResult = !shownYear
   : hasAge
     ? "population totals, the ตำบล chart and pyramids agree"
     : "population totals and the ตำบล chart agree";
+const latestResult = hasPm25
+  ? `the home page's ค่าล่าสุด shows with GISTDA answered and is gone, with no error, with GISTDA blocked (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
+  : "no pm25.json, so no ค่าล่าสุด rule";
 console.log(
   `dc-check: ${checkedPaths.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
     `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
     `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked; ` +
     `no text shows under ${MIN_TEXT} px at any width checked; ` +
-    `/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs; ${populationResult}; ` +
+    `/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs; ${populationResult}; ${latestResult}; ` +
     `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
     `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
     `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted)`,
