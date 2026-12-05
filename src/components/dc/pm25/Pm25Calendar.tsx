@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { pm25Area, pm25Date, pm25DayLabel, pm25LevelName, pm25MonthName } from "@/lib/dc/pm25";
 import type { Pm25CalendarMonth, Pm25Report } from "@/lib/dc/types";
 import ScrollBox from "../ScrollBox";
 import Pm25LevelKey, { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
+import Pm25Tip, { useTip } from "./Pm25Tip";
 
 type Day = Pm25CalendarMonth["days"][number];
 
-// A day in the data without a value: thin stripes on white, as V0.2's hatch. Tailwind has no utility of a
-// repeating gradient, so an arbitrary value; its colour is dc-text-secondary at 35%, as /35 writes it, no new colour
+// A day in the data without a value: thin stripes on white, as V0.2's hatch. The one arbitrary value of
+// the hatch (CODING_STANDARDS §4); its colour is dc-text-secondary at 35%, as /35 writes it, no new colour
 const HATCH =
   "bg-white bg-[image:repeating-linear-gradient(45deg,transparent_0_2px,color-mix(in_oklab,var(--color-dc-text-secondary)_35%,transparent)_2px_3px)] ring-1 ring-inset ring-dc-border-subtle";
 // Before the first day of the data or after the last: a faint ground
 const OUTSIDE = "bg-dc-surface-muted";
 
-function ground(day: Day): string {
+/** The ground of a day of a calendar, this one or เทียบทุกปี's: its level's colour, the hatch, or the faint ground */
+export function dayGround(day: Day): string {
   if (day.range !== "in") return OUTSIDE;
   return day.level === null ? HATCH : LEVEL_GROUND[day.level - 1];
 }
@@ -36,15 +38,7 @@ export default function Pm25Calendar({ report }: { report: Pm25Report }) {
   const grid = useRef<HTMLDivElement>(null);
   // The one cell Tab reaches: the first day in the data, until a key moves it
   const [stop, setStop] = useState(() => calendar.flatMap((m) => m.days).find((d) => d.range === "in")!.date);
-  const [tip, setTip] = useState<{ day: Day; x: number; y: number } | null>(null);
-
-  // The tooltip is fixed to the screen: a scroll would leave it behind
-  useEffect(() => {
-    if (tip === null) return;
-    const hide = () => setTip(null);
-    window.addEventListener("scroll", hide, { capture: true, passive: true });
-    return () => window.removeEventListener("scroll", hide, { capture: true });
-  }, [tip]);
+  const [tip, setTip] = useTip<{ day: Day; x: number; y: number }>();
 
   const days = new Map(calendar.flatMap((m) => m.days.map((d) => [d.date, d] as const)));
   const show = (el: HTMLElement | null) => {
@@ -142,7 +136,7 @@ export default function Pm25Calendar({ report }: { report: Pm25Report }) {
                   data-date={day.date}
                   tabIndex={day.date === stop ? 0 : -1}
                   aria-label={pm25DayLabel(day)}
-                  className={`aspect-square rounded-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep ${ground(day)}`}
+                  className={`aspect-square rounded-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep ${dayGround(day)}`}
                 />
               ))}
             </div>
@@ -150,14 +144,9 @@ export default function Pm25Calendar({ report }: { report: Pm25Report }) {
         </div>
       </ScrollBox>
       {tip && (
-        // Shows what the cell's name says, so screen readers skip it
-        <div
-          aria-hidden="true"
-          style={{ left: Math.min(Math.max(tip.x, 120), window.innerWidth - 120), top: tip.y - 6 }}
-          className="pointer-events-none fixed z-20 max-w-[240px] -translate-x-1/2 -translate-y-full rounded-lg bg-dc-brand-deep px-2.5 py-2 text-xs leading-snug text-white shadow-lg"
-        >
+        <Pm25Tip at={tip}>
           <TipText day={tip.day} />
-        </div>
+        </Pm25Tip>
       )}
     </section>
   );

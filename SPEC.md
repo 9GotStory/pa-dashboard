@@ -817,7 +817,7 @@ GitHub Pages (https://9gotstory.github.io/pa-dashboard/) → หน้า stub �
 | `/reports/{id}` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track J) |
 | JavaScript ของ `/reports/population` (gzip, Track K) | < 150 KB ที่ HTML โหลด ไม่รวม chunk ของส่วนเปรียบเทียบหน่วยย่อยและส่วนโครงสร้างอายุที่ `next/dynamic` โหลดหลังได้ข้อมูล (ตั้งแต่ F70) · `npm run dc:budget` ตรวจ · ตั้งแต่ F90 < 170 KB |
 | `/reports/population` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track K) |
-| JavaScript ของ `/reports/pm25` (gzip, Track P) | < 170 KB ที่ HTML โหลด (งบของ Track O) · `npm run dc:budget` ตรวจ |
+| JavaScript ของ `/reports/pm25` (gzip, Track P) | < 170 KB ที่ HTML โหลด (งบของ Track O) ไม่รวม chunk ของส่วนเทียบทุกปี วันที่เกินมาตรฐานสะสม รายเดือน และรายตำบลที่ `next/dynamic` โหลดหลังได้ข้อมูล (ตั้งแต่ F104) · `npm run dc:budget` ตรวจ |
 | `/reports/pm25` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track P) |
 | `/pa` LCP บนมือถือ 4G (Lighthouse mobile) | < 2.5 วินาที (Track N) วัด 16 พ.ย. 2569 ก่อน Track N ได้ 24.0 วินาที (§2.11) · หลัง Track N (F86, 17 พ.ย. 2569) ได้ค่ากลาง 3.7–3.9 วินาทีใน 3 ครั้ง ยังไม่ผ่าน · #332 เลิก preload ฟอนต์บน `/pa` ได้ค่ากลาง 2.77 วินาที (17 พ.ย. 2569) ยังไม่ผ่าน · #338 ลบ `loading.tsx` |
 | `catalog.json` | < 100 KB |

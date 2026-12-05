@@ -9,13 +9,17 @@ import {
   pm25DayLabel,
   pm25Level,
   pm25LevelName,
+  pm25LevelsText,
   pm25MonthName,
+  pm25MonthYear,
   pm25Over,
   pm25PreviousText,
   pm25Report,
   pm25Round,
   pm25Search,
+  pm25SlotDate,
   pm25Span,
+  pm25YearText,
 } from "./pm25";
 import type { Pm25Query, Pm25Snapshot } from "./types";
 
@@ -213,6 +217,173 @@ test("ปฏิทินฝุ่น: 12 months ต.ค.–ก.ย., one cell pe
     range: "after",
   });
   assert.deepEqual(y2570.at(-1)!.month, "2027-09");
+});
+
+test("ตารางรายเดือน ปีงบประมาณ 2569 ทั้งอำเภอ (SCHEMA §12.5): วันที่มีข้อมูล, ค่าเฉลี่ย, ค่าสูงสุด, วันที่เกินมาตรฐาน and the days of each level, ต.ค. 2568 to ก.ย. 2569; เม.ย. 75.1, 114.0, 27 วัน", () => {
+  const expected: [string, number, number, number, number, number[]][] = [
+    // month, days, mean (1 decimal), max, over, levels 1–5
+    ["2025-10", 31, 12.4, 18.5, 0, [24, 7, 0, 0, 0]],
+    ["2025-11", 30, 14.7, 28.3, 0, [18, 8, 4, 0, 0]],
+    ["2025-12", 31, 23.6, 30.4, 0, [0, 17, 14, 0, 0]],
+    ["2026-01", 31, 29.4, 40.7, 3, [0, 7, 21, 3, 0]],
+    ["2026-02", 28, 32.2, 45.7, 6, [1, 3, 18, 6, 0]],
+    ["2026-03", 31, 50.2, 93.5, 21, [0, 2, 8, 16, 5]],
+    ["2026-04", 30, 75.1, 114, 27, [0, 0, 3, 11, 16]],
+    ["2026-05", 31, 19.1, 43.6, 2, [12, 13, 4, 2, 0]],
+    ["2026-06", 30, 13.6, 22.4, 0, [24, 6, 0, 0, 0]],
+    ["2026-07", 31, 14.4, 24.4, 0, [22, 9, 0, 0, 0]],
+    ["2026-08", 31, 11.4, 16.7, 0, [29, 2, 0, 0, 0]],
+    ["2026-09", 30, 11.7, 21.1, 0, [25, 5, 0, 0, 0]],
+  ];
+  assert.deepEqual(
+    report({ year: "2569" }).months.map((m) => [
+      m.month,
+      m.stats.days,
+      pm25Round(m.stats.mean!),
+      m.stats.max!.value,
+      m.stats.over,
+      m.levels,
+    ]),
+    expected,
+  );
+  const april = report({ year: "2569" }).months[6];
+  assert.equal(april.stats.mean!.toFixed(4), "75.1233");
+  assert.deepEqual(april.stats.max, { date: "2026-04-02", value: 114 });
+});
+
+test("ตารางรายเดือน has only the months begun by the last day: ปีงบประมาณ 2570 up to 2 ธ.ค. 2569 is ต.ค., พ.ย. and ธ.ค. (63 days, SCHEMA §12.5)", () => {
+  const months = report({ year: "2570" }).months;
+  assert.deepEqual(
+    months.map((m) => [m.month, m.stats.days, m.stats.over]),
+    [
+      ["2026-10", 31, 0],
+      ["2026-11", 30, 0],
+      ["2026-12", 2, 0],
+    ],
+  );
+});
+
+test("ตารางรายเดือน of ปีงบประมาณ 2567: ต.ค.–ธ.ค. 2566 have begun but have no day with data (no mean, no max, no level), ก.ค. 2567 has 29 days (28–29 ก.ค. missing)", () => {
+  const months = report({ year: "2567" }).months;
+  assert.equal(months.length, 12);
+  for (const m of months.slice(0, 3)) {
+    assert.deepEqual([m.stats, m.levels], [{ days: 0, over: 0, max: null, mean: null }, [0, 0, 0, 0, 0]], m.month);
+  }
+  assert.deepEqual([months[3].month, months[3].stats.days], ["2024-01", 31]);
+  assert.deepEqual([months[9].month, months[9].stats.days], ["2024-07", 29]);
+});
+
+test("ตารางรายตำบล ปีงบประมาณ 2569 (SCHEMA §12.5): by วันที่เกินมาตรฐาน, most first, a tie by code (60, 59 and 57 วัน); ค่าสูงสุด and ค่าเฉลี่ย; the ตำบล picked is selected, with the whole อำเภอ none is", () => {
+  const expected = [
+    // code, name, over, max, mean (1 decimal)
+    ["540605", "หัวเมือง", 60, 108.9, 25.1],
+    ["540607", "แดนชุมพล", 60, 108.9, 25.1],
+    ["540604", "เตาปูน", 59, 112, 25.6],
+    ["540608", "ทุ่งน้าว", 59, 109, 25.2],
+    ["540606", "สะเอียบ", 58, 116.9, 25.9],
+    ["540601", "บ้านหนุน", 57, 111.7, 25.1],
+    ["540602", "บ้านกลาง", 57, 111.8, 25.2],
+    ["540603", "ห้วยหม้าย", 57, 112.1, 25.0],
+  ];
+  const rows = (r: ReturnType<typeof report>) =>
+    r.tambons.map((t) => [t.code, t.name, t.stats.over, t.stats.max!.value, pm25Round(t.stats.mean!)]);
+  const all = report({ year: "2569" });
+  assert.deepEqual(rows(all), expected);
+  assert.ok(all.tambons.every((t) => t.stats.days === 365 && !t.selected));
+  const one = report({ year: "2569", area: "540604" });
+  assert.deepEqual(rows(one), expected);
+  assert.deepEqual(
+    one.tambons.filter((t) => t.selected).map((t) => t.code),
+    ["540604"],
+  );
+});
+
+test("ตารางรายตำบล: a ตำบล with no day with data in the year picked is last, with no figures; several are in code order", () => {
+  // a copy of the fixture where GISTDA gave บ้านกลาง and บ้านหนุน no value in ปีงบประมาณ 2569
+  const days = (date: string) => (Date.parse(date) - Date.parse(PM25_20261203.first)) / 864e5;
+  const empty = (v: (number | null)[]) =>
+    v.map((x, i) => (i >= days("2025-10-01") && i <= days("2026-09-30") ? null : x));
+  const areas = {
+    ...PM25_20261203.areas,
+    540602: empty(PM25_20261203.areas["540602"]),
+    540601: empty(PM25_20261203.areas["540601"]),
+  };
+  const r = report({ year: "2569" }, { ...PM25_20261203, areas });
+  assert.deepEqual(
+    r.tambons.map((t) => t.code),
+    ["540605", "540607", "540604", "540608", "540606", "540603", "540601", "540602"],
+  );
+  assert.deepEqual(r.tambons.at(-1)!.stats, { days: 0, over: 0, max: null, mean: null });
+});
+
+test("เทียบทุกปี: every ปีงบประมาณ with data, newest first, each with its 12 months and เกินมาตรฐาน X วัน จาก N วัน of the area picked (SCHEMA §12.5)", () => {
+  const r = report({ year: "2569" });
+  assert.deepEqual(
+    r.by_year.map((y) => [y.year, y.stats.over, y.stats.days, y.calendar.length]),
+    [
+      ["2570", 0, 63, 12],
+      ["2569", 59, 365, 12],
+      ["2568", 76, 365, 12],
+      ["2567", 100, 272, 12],
+    ],
+  );
+  assert.deepEqual(r.by_year[1].calendar, r.calendar);
+  const tambon = report({ year: "2569", area: "540601" }).by_year.find((y) => y.year === "2569")!;
+  assert.deepEqual([tambon.stats.over, tambon.stats.days], [57, 365]);
+});
+
+test("วันที่เกินมาตรฐานสะสม of ปีงบประมาณ 2567, whose data starts on 1 ม.ค. 2567: no slot before it, 0 on its first day, 1 on 10 ม.ค. (the first day over), 100 by 31 พ.ค.; 28–29 ก.ค. keep the count; 366 slots", () => {
+  const y2567 = report().by_year.find((y) => y.year === "2567")!.cumulative;
+  assert.equal(y2567.length, 366);
+  assert.ok(y2567.slice(0, 92).every((c) => c === null));
+  // slot → count, recounted in the spreadsheet: slot i is 1 ต.ค. 2566 + i days
+  const expected: [number, number][] = [
+    [92, 0], // 1 ม.ค. 2567
+    [100, 0],
+    [101, 1], // 10 ม.ค. 2567
+    [122, 8], // 31 ม.ค.
+    [151, 34], // 29 ก.พ.
+    [182, 62], // 31 มี.ค.
+    [212, 92], // 30 เม.ย.
+    [243, 100], // 31 พ.ค.
+    [300, 100], // 27 ก.ค.
+    [301, 100], // 28 ก.ค., no value
+    [302, 100], // 29 ก.ค., no value
+    [365, 100], // 30 ก.ย. 2567
+  ];
+  assert.deepEqual(
+    expected.map(([i]) => [i, y2567[i]]),
+    expected,
+  );
+});
+
+test("วันที่เกินมาตรฐานสะสม of ปีงบประมาณ 2570, not over yet: 0 from 1 ต.ค. to 2 ธ.ค. 2569, none after; of 2569, 3 by 31 ม.ค., 30 by 31 มี.ค., 57 by 30 เม.ย., 59 on 30 ก.ย.", () => {
+  const { by_year } = report();
+  const y2570 = by_year.find((y) => y.year === "2570")!.cumulative;
+  assert.equal(y2570.length, 365);
+  assert.ok(y2570.slice(0, 63).every((c) => c === 0));
+  assert.ok(y2570.slice(63).every((c) => c === null));
+  const y2569 = by_year.find((y) => y.year === "2569")!.cumulative;
+  assert.equal(y2569.length, 365);
+  assert.deepEqual(
+    [0, 122, 181, 211, 364].map((i) => y2569[i]),
+    [0, 3, 30, 57, 59],
+  );
+});
+
+test("the texts of เทียบทุกปี, รายเดือน and วันที่เกินมาตรฐานสะสม: a year's line or ไม่มีข้อมูล, a month with its year, the levels of a month by name, the day of a slot", () => {
+  const r = report({ year: "2569" });
+  assert.equal(pm25YearText(r.by_year[1].stats), "เกินมาตรฐาน 59 วัน จาก 365 วัน");
+  assert.equal(pm25YearText({ days: 0, over: 0, max: null, mean: null }), "ไม่มีข้อมูล");
+  assert.deepEqual([r.months[0].month, r.months[6].month].map(pm25MonthYear), ["ต.ค. 2568", "เม.ย. 2569"]);
+  // the days of each level with none left out: ต.ค. 2568 24 · 7 · 0 · 0 · 0, เม.ย. 2569 0 · 0 · 3 · 11 · 16 (SCHEMA §12.5)
+  assert.equal(pm25LevelsText(r.months[0].levels), "ดีมาก 24 วัน, ดี 7 วัน");
+  assert.equal(pm25LevelsText(r.months[6].levels), "ปานกลาง 3 วัน, เริ่มมีผลต่อสุขภาพ 11 วัน, มีผลต่อสุขภาพ 16 วัน");
+  // slot i of a ปีงบประมาณ is 1 ต.ค. + i days: 2567 has 29 ก.พ. at 151
+  assert.equal(pm25SlotDate("2569", 0), "2025-10-01");
+  assert.equal(pm25SlotDate("2569", 181), "2026-03-31");
+  assert.equal(pm25SlotDate("2567", 151), "2024-02-29");
+  assert.equal(pm25SlotDate("2567", 365), "2024-09-30");
 });
 
 test("วันที่ไทย of a day as the page writes it: 2 เม.ย. 2569, 1 ม.ค. 2567, 30 ก.ย. 2568", () => {

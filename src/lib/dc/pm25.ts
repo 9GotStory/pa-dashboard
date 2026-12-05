@@ -4,12 +4,15 @@ import type {
   Pm25CalendarMonth,
   Pm25Day,
   Pm25Level,
+  Pm25Month,
   Pm25Previous,
   Pm25Query,
   Pm25Report,
   Pm25ReportEntry,
   Pm25Snapshot,
   Pm25Stats,
+  Pm25Tambon,
+  Pm25Year,
 } from "./types";
 
 // PM2.5 from GISTDA (ADR-0020): รายงาน PM2.5's fixed place in the catalog
@@ -144,17 +147,90 @@ export function pm25Report(
     query: { year, area: tambon ? tambon.id : "all" },
     name: tambon ? tambon.name_th : "อำเภอสอง",
   };
-  if (!years.includes(year)) return { ...base, stats: null, previous: null, streak: null, calendar: [] };
+  if (!years.includes(year))
+    return { ...base, stats: null, previous: null, streak: null, calendar: [], by_year: [], months: [], tambons: [] };
   const value = valuesOf(snapshot, tambon ? tambon.id : districtCode);
   const from = yearStart(+year);
-  const to = yearEnd(+year) < snapshot.last ? yearEnd(+year) : snapshot.last;
+  const to = spanEnd(snapshot, +year);
+  const by_year = years.map((y) => yearOf(snapshot, value, +y));
+  const { stats, calendar } = by_year.find((y) => y.year === year)!;
   return {
     ...base,
-    stats: statsOf(value, from, to),
+    stats,
     previous: previousOf(snapshot, value, +year, to),
     streak: streakOf(value, from, to),
-    calendar: calendarOf(snapshot, value, +year),
+    calendar,
+    by_year,
+    months: monthsOf(calendar, value, to),
+    tambons: tambonsOf(snapshot, areas, from, to, base.query.area),
   };
+}
+
+/**
+ * ตารางรายตำบล: each ตำบล's figures from from to to, by วันที่เกินมาตรฐาน,
+ * most first, a tie by code; a ตำบล without a day with data last, several by
+ * code (SCHEMA §12.4); picked is the area of the query
+ */
+function tambonsOf(
+  snapshot: Pm25Snapshot,
+  areas: DcCatalog["areas"],
+  from: string,
+  to: string,
+  picked: string,
+): Pm25Tambon[] {
+  return areas
+    .map((a) => ({
+      code: a.id,
+      name: a.name_th,
+      stats: statsOf(valuesOf(snapshot, a.id), from, to),
+      selected: a.id === picked,
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.stats.days === 0) - Number(b.stats.days === 0) ||
+        b.stats.over - a.stats.over ||
+        (a.code < b.code ? -1 : 1),
+    );
+}
+
+/** The last day of ปีงบประมาณ year's span: 30 ก.ย., or last when that comes first (SCHEMA §12.4) */
+function spanEnd(snapshot: Pm25Snapshot, year: number): string {
+  return yearEnd(year) < snapshot.last ? yearEnd(year) : snapshot.last;
+}
+
+/**
+ * A ปีงบประมาณ of เทียบทุกปี and วันที่เกินมาตรฐานสะสม: its figures up to
+ * last, its ปฏิทินฝุ่น, and its days over counted from 1 ต.ค., a slot a day
+ * of the year, null before first and after last (SCHEMA §12.4)
+ */
+function yearOf(snapshot: Pm25Snapshot, value: (day: number) => number | null, year: number): Pm25Year {
+  const first = dayNumber(snapshot.first);
+  const last = dayNumber(snapshot.last);
+  const cumulative: (number | null)[] = [];
+  let over = 0;
+  for (let d = dayNumber(yearStart(year)); d <= dayNumber(yearEnd(year)); d++) {
+    const v = value(d);
+    if (v !== null && pm25Over(v)) over++;
+    cumulative.push(d < first || d > last ? null : over);
+  }
+  return {
+    year: String(year),
+    stats: statsOf(value, yearStart(year), spanEnd(snapshot, year)),
+    calendar: calendarOf(snapshot, value, year),
+    cumulative,
+  };
+}
+
+/** ตารางรายเดือน: the months of the calendar begun by to, the last day of the year's span, each with its figures and the days of each level (SCHEMA §12.4) */
+function monthsOf(calendar: Pm25CalendarMonth[], value: (day: number) => number | null, to: string): Pm25Month[] {
+  return calendar
+    .filter((m) => m.days[0].date <= to)
+    .map((m) => {
+      const levels: Pm25Month["levels"] = [0, 0, 0, 0, 0];
+      for (const day of m.days) if (day.level !== null) levels[day.level - 1]++;
+      const end = m.days.at(-1)!.date;
+      return { month: m.month, stats: statsOf(value, m.days[0].date, end < to ? end : to), levels };
+    });
 }
 
 /** ปฏิทินฝุ่น: ต.ค.–ก.ย. of ปีงบประมาณ year, a cell per day of each month (SCHEMA §12.4) */
@@ -229,6 +305,28 @@ export function pm25Date(date: string): string {
 /** A month (YYYY-MM) as the ปฏิทินฝุ่น names its row, "ต.ค." */
 export function pm25MonthName(month: string): string {
   return MONTHS[+month.slice(5, 7) - 1];
+}
+
+/** A month (YYYY-MM) as the รายเดือน table names its row, "ต.ค. 2568" */
+export function pm25MonthYear(month: string): string {
+  return `${pm25MonthName(month)} ${+month.slice(0, 4) + 543}`;
+}
+
+/** The days of each level of a month as the bar of the รายเดือน table names them, levels without a day left out: "ดีมาก 24 วัน, ดี 7 วัน" */
+export function pm25LevelsText(levels: Pm25Month["levels"]): string {
+  return PM25_LEVELS.filter((_, i) => levels[i] > 0)
+    .map((l) => `${l.name} ${levels[l.level - 1]} วัน`)
+    .join(", ");
+}
+
+/** The line of a year of เทียบทุกปี (SPEC §9.4.2): เกินมาตรฐาน X วัน จาก N วัน, or ไม่มีข้อมูล for a year without a day with data */
+export function pm25YearText(stats: Pm25Stats): string {
+  return stats.days > 0 ? `เกินมาตรฐาน ${stats.over} วัน จาก ${stats.days} วัน` : "ไม่มีข้อมูล";
+}
+
+/** The day of slot i of ปีงบประมาณ year in Pm25Year's cumulative: 1 ต.ค. + i days */
+export function pm25SlotDate(year: string, slot: number): string {
+  return dayDate(dayNumber(yearStart(+year)) + slot);
 }
 
 /**

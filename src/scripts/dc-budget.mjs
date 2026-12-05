@@ -20,7 +20,9 @@ const KB = 1024;
 // next/dynamic once its data is in (F70): its HTML neither runs nor preloads
 // their chunks, so every script the HTML loads counts.
 const POPULATION_PAGE = "/reports/population";
-// /reports/pm25 (Track P, SPEC §5.7) has no next/dynamic chunk: every script its HTML loads counts.
+// /reports/pm25 (Track P, SPEC §5.7) loads the sections under its ปฏิทินฝุ่น
+// with next/dynamic once its data is in (F104), as /reports/population does:
+// every script its HTML loads counts.
 const PM25_PAGE = "/reports/pm25";
 const JS_BUDGET = { "/": 170 * KB, "/reports": 170 * KB, [POPULATION_PAGE]: 170 * KB, [PM25_PAGE]: 170 * KB };
 // Each /reports/{id} (SPEC §9.6, since F52), without the chunks of the table
