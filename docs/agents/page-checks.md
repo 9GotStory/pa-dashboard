@@ -1,6 +1,6 @@
 # Page checks by hand
 
-Use this for a FEATURES acceptance check that `dc:check` does not cover: a Playwright script of your own against `out/` or the live site, the report pages against `main` (`dc:compare`), or the LCP checks of SPEC §9.6: the local comparison with `main` that a ticket changing a page's top or JavaScript runs, and < 2.5 s on the live site. A Playwright script of your own is not committed; its output, like `dc:lcp`'s, goes in the PR's Evidence or the issue's record.
+Use this for a FEATURES acceptance check that `dc:check` does not cover: a Playwright script of your own against `out/` or the live site, the report pages against `main` (`dc:compare`), a recount of a test's expected values in a spreadsheet, or the LCP checks of SPEC §9.6: the local comparison with `main` that a ticket changing a page's top or JavaScript runs, and < 2.5 s on the live site. A Playwright script of your own is not committed; its output, like `dc:lcp`'s, goes in the PR's Evidence or the issue's record.
 
 ## A Playwright script in the scratchpad
 
@@ -85,6 +85,7 @@ A ticket that changes how a page looks: screenshot the reference HTML in `docs/r
 - It ends on the branch it started from, with `out/` and `.next/` from the branch's build: `dc:check` and `dc:budget` can run next.
 - One line per Lighthouse run comes first. The block after the blank line goes in the PR's Evidence: both SHAs, the load average before and after (this machine is shared: under a high or changing load, run again), and per page both medians, the difference, pass or FAIL by SPEC §9.6's 10%, and the LCP element of each side's median run. Then two `dc:budget` blocks, `main <sha>` and `<branch> <sha>`: the branch's `dc-budget.mjs` run on `main`'s build and on the branch's, so both are counted the same way. A side that fails, such as a page `main` does not have yet, shows its error; neither changes the exit code.
 - It exits 1 when a page fails. The last line names `.dc-lcp/local/`, which keeps every Lighthouse JSON of the last run.
+- A page `main` does not have yet, where SPEC §9.6 says to record the branch's median against another page of `main` (F67, F103): `dc:lcp` measures one path on both sides, so `main`'s side gets a Lighthouse 404. Run `dc:lcp` with that page anyway for its build of both sides and its `dc:budget` blocks, then a script of the ticket's own in the scratchpad: it serves `out/` and `.dc-lcp/main/out`, runs `dc:lcp`'s Lighthouse command with the same flags on the branch's page and on `main`'s other page, 3 rounds with the order swapped each round, and takes the medians and the verdict from `medianRun`, `readLcp` and `tooSlow`, which `src/scripts/dc-lcp.mjs` exports. Start from F103's, `.wizard/394/lcp-pm25.mjs`. `dc:lcp` gets no flag for this.
 - For < 2.5 s on the live site, add `--live`: below.
 
 ## On the live site
@@ -96,11 +97,21 @@ A ticket that changes how a page looks: screenshot the reference HTML in `docs/r
 
 `dc:budget` reads `./out` and, since F52, the build's `.next/server/app/(dc)/reports/[id]/page/react-loadable-manifest.json`. When no merge since the last PR changed client JavaScript, that PR's After figure is `main`'s: `gh pr view <n> --json body --jq .body | grep -F dc:budget` (`-F`: a Thai pattern with `.{0,n}` exceeds ugrep's limits). Otherwise run `npm run dc:lcp`, whose summary has `main`'s figure, or, after one, run it on the build it kept: `cd .dc-lcp/main && node ../../src/scripts/dc-budget.mjs`.
 
+## Recounting expected values in a spreadsheet
+
+A ticket whose acceptance recounts its tests' expected values with spreadsheet formulas, not the code's own (SCHEMA §12.5: F103 acceptance 2, F104 acceptance 1), does it in a Google Sheet through the Sheets connector:
+
+- Cut GISTDA's raw values at 5 decimals before they go in. At 4, 23.15002 becomes 23.15, a tie: `toFixed(1)` gives 23.1 where the raw value gives 23.2.
+- SCHEMA §12.3 rounds with `toFixed`, which gives 37.5 for 37.55, while F103's notes record Sheets' `ROUND` giving 37.6. Check that no value sits on a .x5 tie after the cut, with both roundings, before trusting a count.
+- Quote a column header that has a comma, or leave the comma out: F103's script wrote one unquoted, and it split into two cells on import.
+- Set the number format of each column (date, 1 decimal, whole number), so a value does not show as a date or rounded.
+- Put each formula and its result in the PR (PR #401 has examples), then move the file to the trash.
+
 ## Screenshots on GitHub
 
 Save screenshots in `.wizard/<ticket>/shots/` (gitignored, kept across reboots), not the scratchpad, which `/tmp` loses on reboot, and write a placeholder per image in the issue record or the PR body (`[ภาพ <name>.png]`). `gh` cannot upload images. With the user's go-ahead and Chrome open, upload them through Claude in Chrome on the issue's or the PR's page (F71, F99); otherwise the user drags them into the comment by hand:
 
 1. GitHub's file input is hidden from `file_upload`. Inject one with `javascript_tool` (`<input type="file" multiple id="claude-upload">`, `position:fixed;top:0;left:0;z-index:99999`), `find` it, and `file_upload` every path into it in one call (under 10 MB a call: 17 files, 8.3 MB in F71).
-2. Paste them into the new-comment textarea: `const dt = new DataTransfer(); for (const f of input.files) dt.items.add(f); textarea.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }))`. Poll the textarea until it holds one `user-attachments/assets/<id>` per file and no `Uploading`.
+2. Paste them into the new-comment textarea one file a paste. For each file: put the caret at the end (`textarea.setSelectionRange(textarea.value.length, textarea.value.length)`), then `const dt = new DataTransfer(); dt.items.add(file); textarea.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }))`, and poll every 500 ms, up to 12 s, until the count of `user-attachments/assets/` in the textarea has grown by one. Paste 3 files per `javascript_tool` call: in F103 a call stopped at 45 s. At the end the textarea holds one `user-attachments/assets/<id>` per file and no `Uploading`. Seen on 5 Dec 2569 (F103, PR #401): one paste of all 11 files uploaded only the first, and a 60 s poll in the same call hit the timeout; F71 had pasted 17 files in one paste. Paste one file at a time from the start, without trying all at once first.
 3. Return the images as a compact list, one `<alt> <asset id>` a line, and check it has one line per file: `javascript_tool` cuts a long result, and F99 lost two ids that way, returned as whole `<img>` tags in the call that also cleared the textarea. Then, in a call of its own, clear the textarea without posting (the `HTMLTextAreaElement.prototype` `value` setter, then an `input` event) and remove the injected input.
 4. Replace the placeholders with `![<alt>](https://github.com/user-attachments/assets/<id>)` and post the record or the body, or PATCH it: `gh api -X PATCH repos/9GotStory/pa-dashboard/issues/comments/<id> -F body=@<file>`, `gh pr edit <n> --body-file <file>`. Every image answers 404 until a saved comment or body holds it, and for a few seconds after; then check each with `curl -s -o /dev/null -w '%{http_code}' -L <url>` until all answer 200.
