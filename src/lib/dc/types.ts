@@ -463,6 +463,29 @@ export interface Pm25CalendarMonth {
   days: (Pm25Day & { range: "before" | "in" | "after" })[]; // one per day of the month · before/after = before first or after last (a faint ground)
 }
 
+/** A ปีงบประมาณ of the เทียบทุกปี section and the วันที่เกินมาตรฐานสะสม chart (F104) */
+export interface Pm25Year {
+  year: string;
+  stats: Pm25Stats; // the whole ปีงบประมาณ up to last
+  calendar: Pm25CalendarMonth[]; // 12 months
+  cumulative: (number | null)[]; // slot i = 1 ต.ค. + i days, as long as the ปีงบประมาณ · วันที่เกินมาตรฐาน from 1 ต.ค. · null before first and after last
+}
+
+/** A month of the รายเดือน table (F104) */
+export interface Pm25Month {
+  month: string; // "YYYY-MM", a month begun only
+  stats: Pm25Stats; // days = 0 → "—"
+  levels: [number, number, number, number, number]; // the days of each level, 1 to 5
+}
+
+/** A ตำบล of the รายตำบล table (F104) */
+export interface Pm25Tambon {
+  code: string; // the ตำบล's 6-digit code
+  name: string;
+  stats: Pm25Stats; // the year's span · days = 0 → "—", last in the table
+  selected: boolean; // the ตำบล picked in the filters (bold)
+}
+
 /** Every value the รายงาน PM2.5 page shows, from the one data-layer function (SPEC §9.5) */
 export interface Pm25Report {
   first: string;
@@ -474,6 +497,9 @@ export interface Pm25Report {
   previous: Pm25Previous | null; // null when the same span of the year before has no day with data (ไม่มีปีก่อนให้เทียบ)
   streak: { days: number; from: string; to: string } | null; // เกินมาตรฐานติดต่อกันนานสุด, the first of a tie · null without a day over
   calendar: Pm25CalendarMonth[]; // the year picked, 12 months · [] when stats is null
+  by_year: Pm25Year[]; // every ปีงบประมาณ with data, of the area picked, in the order of years (F104)
+  months: Pm25Month[]; // the year and area picked (F104)
+  tambons: Pm25Tambon[]; // the 8 ตำบล in the year picked, by over, most first, a tie by code · days = 0 last (F104)
 }
 
 /** The values of the home page's trend (SPEC §9.2), computed at build time, the whole อำเภอ always */

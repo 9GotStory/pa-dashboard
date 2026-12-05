@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import { pm25Area, pm25Date, pm25LevelName, pm25PreviousText, pm25Report, pm25Search, pm25Span } from "@/lib/dc/pm25";
 import { pm25Csv } from "@/lib/dc/pm25-csv";
@@ -7,6 +8,7 @@ import type { DcCatalog, Pm25Query, Pm25Report, Pm25Snapshot, Pm25Stats } from "
 import { PressButton } from "../Press";
 import ReportActions from "../report/ReportActions";
 import ReportLoader from "../report/ReportLoader";
+import ReportLoading from "../report/ReportLoading";
 import ReportStatus from "../report/ReportStatus";
 import ResultsFade from "../report/ResultsFade";
 import ResultsHeader from "../report/ResultsHeader";
@@ -15,11 +17,21 @@ import Pm25Calendar from "./Pm25Calendar";
 
 type Areas = DcCatalog["areas"];
 
+// The sections under the ปฏิทินฝุ่น, below the fold, in a chunk of their own
+// loaded once the data is in, so the JavaScript the page's HTML loads keeps
+// within SPEC §9.6, as รายงานประชากร's (F70). Here in a Client Component,
+// since a Server Component's dynamic import of a Client Component is not code
+// split (ADR-0015).
+const Pm25Breakdown = dynamic(() => import("./Pm25Breakdown"), {
+  loading: () => <ReportLoading frame={false}>กำลังโหลดส่วนเทียบทุกปีและตาราง…</ReportLoading>,
+});
+
 /**
  * ผลรายงาน of รายงาน PM2.5 รายวัน (SPEC §9.4.2): pm25.json loaded in the
- * browser, the ปีงบประมาณ and พื้นที่ form, then the four ตัวเลขด้านบน and
- * the ปฏิทินฝุ่น of the year and area picked, all from pm25Report (SCHEMA
- * §12.4), with the CSV of its days.
+ * browser, the ปีงบประมาณ and พื้นที่ form, then the four ตัวเลขด้านบน, the
+ * ปฏิทินฝุ่น, เทียบทุกปี, วันที่เกินมาตรฐานสะสม and the รายเดือน and รายตำบล
+ * tables of the year and area picked, all from pm25Report (SCHEMA §12.4),
+ * with the CSV of its days.
  */
 export default function Pm25Results({ areas, districtCode }: { areas: Areas; districtCode: string }) {
   return (
@@ -64,6 +76,7 @@ function Results({ data, areas, districtCode }: { data: Pm25Snapshot; areas: Are
             <Figures report={report} stats={stats} />
             {/* Keyed on the year, so its Tab stop is a day of the year shown */}
             <Pm25Calendar key={query.year} report={report} />
+            <Pm25Breakdown report={report} onOpen={(year) => apply({ year, area: query.area })} />
           </div>
         )}
       </ResultsFade>

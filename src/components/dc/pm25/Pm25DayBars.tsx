@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { BarRect } from "../charts/Bar";
+import Pm25Tip, { useTip } from "./Pm25Tip";
 
 /** A day of Pm25DayBars: what a screen reader and the tooltip say, the bar's height in % of the column (null = no value, no bar) and its fill's class */
 type DayBar = { label: string; height: number | null; fill: string };
@@ -20,15 +21,7 @@ export default function Pm25DayBars({ label, days, gap }: { label: string; days:
   const grid = useRef<HTMLDivElement>(null);
   // The one column Tab reaches: the first day, until a key or a click moves it
   const [stop, setStop] = useState(0);
-  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
-
-  // The tooltip is fixed to the screen: a scroll would leave it behind
-  useEffect(() => {
-    if (tip === null) return;
-    const hide = () => setTip(null);
-    window.addEventListener("scroll", hide, { capture: true, passive: true });
-    return () => window.removeEventListener("scroll", hide, { capture: true });
-  }, [tip]);
+  const [tip, setTip] = useTip<{ text: string; x: number; y: number }>();
 
   const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>("[data-day]");
   const show = (cell: HTMLElement | null) => {
@@ -87,15 +80,10 @@ export default function Pm25DayBars({ label, days, gap }: { label: string; days:
         </div>
       </div>
       {tip && (
-        // Shows what the column's name says, so screen readers skip it
-        <div
-          aria-hidden="true"
-          style={{ left: Math.min(Math.max(tip.x, 120), window.innerWidth - 120), top: tip.y - 6 }}
-          className="pointer-events-none fixed z-20 max-w-[240px] -translate-x-1/2 -translate-y-full rounded-lg bg-dc-brand-deep px-2.5 py-2 text-xs leading-snug text-white shadow-lg"
-        >
+        <Pm25Tip at={tip}>
           <span className="block font-semibold">{date}</span>
           {what.join(" · ")}
-        </div>
+        </Pm25Tip>
       )}
     </>
   );
