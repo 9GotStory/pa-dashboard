@@ -70,6 +70,47 @@ const noMotion = {
   ],
 };
 
+// The home page's ค่าล่าสุด and 30-day trend load with its HTML, 0.3 KB under
+// SPEC §9.6's budget since F106, which split pm25-level.ts out of pm25.ts for
+// them: an import of pm25.ts brings รายงาน PM2.5's data layer back.
+const pm25Report = {
+  regex: "^(@/lib/dc|\\.)/pm25$",
+  message:
+    "What the home page loads of PM2.5 does not import pm25.ts, รายงาน PM2.5's data layer (SPEC §9.6, F106): take it from pm25-level.ts, or put what both need there.",
+};
+
+// no-restricted-syntax of Data Center code (CODING_STANDARDS §4). A later
+// object replaces the rule's options, so each object below lists every
+// selector its files take. ownColours, plainBar and exportedType outside
+// src/lib/dc/ are what Track P's reviewers found by eye, after the slow checks
+// had run (retro).
+const inStrings = (pattern, message) =>
+  ["Literal[value", "TemplateElement[value.raw"].map((node) => ({ selector: `${node}=${pattern}]`, message }));
+// The old R6 colour names were removed from globals.css in F63, the contract
+// step of SPEC §9.1; a class on one of them would have no colour.
+// dc-canvas is a name of both, and dc-border-subtle a new one. dc-gold has
+// its own value, no V7.6 name for the เกณฑ์ line, and stays (FEATURES F63).
+const r6Colours = inStrings(
+  "/\\bdc-(blue|ink|muted|navy|teal)\\b|\\bdc-border(?!-)/",
+  "Use the V7.6 colour names; the R6 names were removed in F63 (SPEC §9.1).",
+);
+// A colour is a dc-* token or white: no colour function, arbitrary colour or
+// image, hex value or Tailwind palette name (F103's hatch mixed its own).
+const ownColours = inStrings(
+  "/color-mix\\(|-\\[(#|rgb|hsl|oklch|oklab|image:)|#[0-9a-fA-F]{6}\\b|\\b(bg|text|border|ring|outline|fill|stroke|from|via|to|divide|decoration|accent|caret|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}\\b/",
+  "Colours are the dc-* tokens of globals.css and white (CODING_STANDARDS §4); the one arbitrary value is HATCH of pm25/Pm25Calendar.tsx.",
+);
+const exportedType = {
+  selector: "ExportNamedDeclaration > :matches(TSTypeAliasDeclaration, TSInterfaceDeclaration)",
+  message: "Data Center types live in src/lib/dc/types.ts, which mirrors SCHEMA §9 (CODING_STANDARDS §4).",
+};
+// F105's trend and F106's forecast were first written as spans with a height.
+const plainBar = {
+  selector: "JSXOpeningElement[name.name='span'] JSXAttribute[name.name='style'] Property[key.name=/^(width|height)$/]",
+  message:
+    'A bar is Bar or BarRect of src/components/dc/charts/Bar.tsx, one fixed at build too (CODING_STANDARDS §4 "motion").',
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -81,21 +122,23 @@ const eslintConfig = defineConfig([
       "no-irregular-whitespace": ["error", { skipStrings: false }],
     },
   },
-  // The old R6 colour names were removed from globals.css in F63, the contract
-  // step of SPEC §9.1; a class on one of them would have no colour.
-  // dc-canvas is a name of both, and dc-border-subtle a new one. dc-gold has
-  // its own value, no V7.6 name for the เกณฑ์ line, and stays (FEATURES F63).
   {
     files: ["src/app/(dc)/**", "src/components/dc/**"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        ...["Literal[value", "TemplateElement[value.raw"].map((node) => ({
-          selector: `${node}=/\\bdc-(blue|ink|muted|navy|teal)\\b|\\bdc-border(?!-)/]`,
-          message: "Use the V7.6 colour names; the R6 names were removed in F63 (SPEC §9.1).",
-        })),
-      ],
-    },
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar] },
+  },
+  {
+    files: ["src/components/dc/charts/Bar.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType] },
+  },
+  {
+    files: ["src/components/dc/pm25/Pm25Calendar.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, exportedType, plainBar] },
+  },
+  // UnitCount is a type of countsBy's own result, exported here since F57,
+  // before the rule reached components: the one file left to move.
+  {
+    files: ["src/components/dc/report/resultsText.ts"],
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, plainBar] },
   },
   {
     files: ["src/lib/dc/snapshot.ts"],
@@ -121,6 +164,14 @@ const eslintConfig = defineConfig([
   {
     files: ["src/lib/dc/values.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationData, pm25Data] }] },
+  },
+  {
+    files: ["src/components/dc/pm25/{Pm25Latest,Pm25HourChart,Pm25Bars,Pm25LevelKey,Pm25Tip}.tsx"],
+    rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, populationReader, pm25Report] }] },
+  },
+  {
+    files: ["src/lib/dc/pm25-live.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [paFiles, fileReads, pm25Report] }] },
   },
   // Motion (ADR-0018, CODING_STANDARDS §4): the Data Center renders m under
   // MotionRoot's strict LazyMotion, never the full motion component, which
@@ -161,13 +212,7 @@ const eslintConfig = defineConfig([
     files: ["src/lib/dc/**"],
     ignores: ["src/lib/dc/types.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "ExportNamedDeclaration > :matches(TSTypeAliasDeclaration, TSInterfaceDeclaration)",
-          message: "Data Center types live in src/lib/dc/types.ts, which mirrors SCHEMA §9 (CODING_STANDARDS §4).",
-        },
-      ],
+      "no-restricted-syntax": ["error", exportedType],
     },
   },
   // Apps Script runs src/scripts/dc-*.js as scripts in one global scope and

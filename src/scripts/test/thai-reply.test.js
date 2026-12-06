@@ -11,6 +11,7 @@ import test from "node:test";
 // "human"; a skill's text loaded mid-turn (isMeta), a subagent's report
 // (origin "peer") and a task notification are user entries the user never
 // typed, and so is the hook's own feedback (isMeta, "Stop hook feedback: …").
+// The summary a compaction leaves is copied from a transcript of 3 Dec 2569.
 
 const HOOK = path.resolve(import.meta.dirname, "../../../.claude/hooks/thai-reply.mjs");
 const ENGLISH = "The build is running in the background while I commit the change and write the notes.";
@@ -32,6 +33,15 @@ const notification = {
   type: "user",
   origin: { kind: "task-notification" },
   message: { role: "user", content: "<task-notification>…" },
+};
+const compactSummary = {
+  type: "user",
+  isCompactSummary: true,
+  isVisibleInTranscriptOnly: true,
+  message: {
+    role: "user",
+    content: "This session is being continued from a previous conversation that ran out of context. …",
+  },
 };
 const note = (text) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text }] } });
 const feedback = {
@@ -81,5 +91,25 @@ test("an English note the hook already quoted is not quoted again when a subagen
 
 test("an English note after the hook's feedback is still caught", () => {
   const result = run([typed("/implement #233"), note(ENGLISH), feedback, note(THAI), peer, note(ENGLISH), note(THAI)]);
+  assert.match(result?.reason ?? "", /1 note\(s\)/);
+});
+
+test("an English note before a compaction mid-turn is still in the turn", () => {
+  const result = run([typed("/implement #391"), note(ENGLISH), toolResult, compactSummary, note(THAI)]);
+  assert.equal(result?.decision, "block");
+  assert.match(result.reason, /1 note\(s\)/);
+});
+
+// Notes of Track P's sessions (3 Dec 2569) the 40-letter, names-counted measure got wrong.
+test("a Thai note that names code and tickets in English is let through", () => {
+  const notes = [
+    "Squash merge PR #400 แล้วลบ branch ตาม CODING_STANDARDS §6",
+    "อ่าน helper ที่มีอยู่ (dcReadTable, dcWriteTable, dcSetupDatacenter) ก่อนเขียน syncPm25",
+  ];
+  assert.equal(run([typed("merge #400"), ...notes.map(note), note(THAI)]), null);
+});
+
+test("a one-line English note is caught", () => {
+  const result = run([typed("wizard"), note("Now applying the fixes to the wizard:"), note(THAI)]);
   assert.match(result?.reason ?? "", /1 note\(s\)/);
 });

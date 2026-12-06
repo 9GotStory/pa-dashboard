@@ -66,12 +66,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Project
 
-Song Health Data Center (สสอ.สอง) and PA Dashboard (คปสอ.สอง): a Next.js 16 static export on top of a Google Apps Script (GAS) web app and Google Sheets, fed by HDC Open Data. Production is Cloudflare Pages at `https://songhealth-dc.pages.dev`: the Data Center at `/`, PA at `/pa`. GitHub Pages serves only the stub in `legacy-redirect/`, which forwards old PA links. Phases 1 and 2 were built as tickets F01–F29 in FEATURES.md; Track G (F30–F37) redesigned the home page per V7.6. Read README.md for the overview.
+Song Health Data Center (สสอ.สอง) and PA Dashboard (คปสอ.สอง): a Next.js 16 static export on top of a Google Apps Script (GAS) web app and Google Sheets, fed by HDC Open Data and, since Track P, GISTDA's PM2.5: the GAS collects the daily values every hour, and the home page reads the latest hour from GISTDA in the browser. Production is Cloudflare Pages at `https://songhealth-dc.pages.dev`: the Data Center at `/`, PA at `/pa`. GitHub Pages serves only the stub in `legacy-redirect/`, which forwards old PA links. Phases 1 and 2 were built as tickets F01–F29 in FEATURES.md; Track G (F30–F37) redesigned the home page per V7.6. Read README.md for the overview.
 
 ## Commands
 
-- `npm ci` · `npm run dev` (http://localhost:3000) · `npm run lint`, which also fails on a test file under `src/` that CODING_STANDARDS §5's table does not name
-- `npm run build` writes the static site to `out/`. Its prebuild reads the live GAS (GET, about 2.5 minutes); `npx next build` rebuilds from the snapshot already in `public/data/`. After a build, `npm run dc:check` and `npm run dc:budget` check the Data Center pages, and a ticket touching `src/components/dc/` or `src/lib/dc/` runs `npm run dc:compare` before `code-review`: every report page against `main`'s build. Preview with `npx serve@latest out`; `next start` does not work with `output: 'export'`. An acceptance check by hand (a Playwright script of your own, reading `dc:compare`'s output, a look against the reference design, the LCP comparison with `main`, a check on the live site): docs/agents/page-checks.md.
+- `npm ci` · `npm run dev` (http://localhost:3000) · `npm run lint`, which also fails on a test file under `src/` that CODING_STANDARDS §5's table does not name. It chains ESLint, Prettier and three check scripts, and a shortened output shows ESLint's line alone: its evidence is the exit code
+- `npm run build` writes the static site to `out/`. Its prebuild reads the live GAS (GET, about 2.5 minutes); `npx next build` rebuilds from the snapshot already in `public/data/`. After a build, `npm run dc:budget` (seconds) and then `npm run dc:check` (about 5 minutes, every page; run it once, on the commit the PR will carry) check the Data Center pages, and a ticket touching `src/components/dc/` or `src/lib/dc/` runs `npm run dc:compare` before `code-review`: every report page against `main`'s build. Preview with `npx serve@latest out`; `next start` does not work with `output: 'export'`. An acceptance check by hand (a Playwright script of your own, reading `dc:compare`'s output, a look against the reference design, the LCP comparison with `main`, a check on the live site): docs/agents/page-checks.md.
 - `npm test` runs the GAS tests in `src/scripts/test/` and the Data Center tests in `src/lib/dc/`: two runners, each printing its own count, and Evidence quotes both. It opens Google Chrome: `dc-contrast.test.js` measures an HTML fixture in it.
 - `npm run dc:contrast -- [--base <url>] [--width <px> ...] <path> ...` measures the colour pairs of a page's text against WCAG AA; a Playwright script of a ticket imports its `measurePage` for a state after a click (docs/agents/page-checks.md).
 - To try `/sync` in a browser, run `npm run dc:sync-local [-- <port>]`: `next dev` on port 3217 against the GAS of the test harness, in memory, and it prints the URL and PIN. `npm run dev` reads the production GAS URL from `.env.local`, so a save there is a POST to production.
@@ -88,13 +88,14 @@ Song Health Data Center (สสอ.สอง) and PA Dashboard (คปสอ.ส
 
 ## Docs map
 
-Read these on demand. Don't `@`-import them: imports load into every session at start, and SPEC and SCHEMA are long.
+Read these on demand. Don't `@`-import them: imports load into every session at start. SPEC, SCHEMA and FEATURES are 280–380 KB each, so read a section, never a line range: `npm run doc -- SPEC 9.4.2 SCHEMA 12.3 FEATURES "intro:Track P" F103` prints each from its heading to the next (`intro:` stops at the first sub-heading), and `npm run doc -- SPEC` lists a doc's headings.
 
-- SPEC.md: design of phases 1–2 · SCHEMA.md: sheets, GAS contracts, calculation rules, TS types · FEATURES.md: tickets F01–F37, acceptance checks, workflow rules
+- SPEC.md: design of phases 1–2 · SCHEMA.md: sheets, GAS contracts, calculation rules, TS types · FEATURES.md: every ticket by Track, acceptance checks, workflow rules
 - GLOSSARY.md: domain terms · docs/adr/: decisions and why · CODING_STANDARDS.md: what code review checks
 - docs/reference/song-health-data-center-review-03-epi-real-response-r6.html: R6 UI mockup (its numbers are fake)
 - docs/reference/v7-6/: V7.6 visual and UX baseline for redesigning Data Center pages. SPEC §9.1–9.2 is the contract; design.md and the HTML are the look reference (mock data), not production source
 - docs/reference/reports-v1-4/: V1.4 visual and UX baseline for `/reports` (ADR-0013). SPEC §9.3 is the contract; the handoff and the HTML are the look reference (fixture data), not production source
+- docs/reference/pm25-v0-2/: PM2.5 V0.2 visual baseline for the home page's air-quality section and `/reports/pm25` (ADR-0020). SPEC §9.2 and §9.4.2 are the contract; the notes, HTML and screenshots are the look reference (GISTDA's values as fetched on 3 Dec 2569), not production source
 - docs/reference/report-detail-v0-4-2/: V0.4.2 visual and UX baseline for `/reports/{id}` (ADR-0015): ANC V0.2, EPI1, AGED9. SPEC §9.4 is the contract; the notes, HTML and screenshots are the look reference (numbers read from PA-Data while drafting), not production source
 
 ## Agent skills

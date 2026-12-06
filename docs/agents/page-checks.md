@@ -61,6 +61,7 @@ Before measuring, go through the states the change can show; each of these was m
 
 - every level of a colour that depends on the data, with the page's clock (`page.clock.setFixedTime`) or a fixture set so each level shows (F98 saw one of the data date's three)
 - hover and focus of each control the ticket touched (`locator.hover()`, `locator.focus()`)
+- focus that Tab brings from above the fold, so the page scrolls to the control: `scrollIntoViewIfNeeded()` before the Tab hides the case. The home page scrolls smoothly (`Hero` sets `scroll-smooth` on `html`), and a tooltip that hides on scroll does not show there after such a Tab: F105's check scrolled first and passed, and F104 found it by accident (PR #405)
 - a control that cannot be used
 - loading (hold the data back with `page.route`, as above), error (abort it), and while working (#377's log lines during a sync)
 - an empty state, such as a console with no line yet
@@ -108,6 +109,8 @@ A ticket whose acceptance recounts its tests' expected values with spreadsheet f
 - Quote a column header that has a comma, or leave the comma out: F103's script wrote one unquoted, and it split into two cells on import.
 - Set the number format of each column (date, 1 decimal, whole number), so a value does not show as a date or rounded.
 - Put each formula and its result in the PR (PR #401 has examples), then move the file to the trash.
+- Do the recount in a sub-agent, given the CSV folder, the rows to recount and this section; it answers with each formula and its result as a table. Done in the main context, the connector's answers filled it: F105 and F104 each compacted in the middle of the implementation.
+- One sheet a Track, a tab a ticket, trashed with the Track's last PR, and the script that builds its CSV kept in `.wizard/<ticket>/` and named in the PR notes: F103, F104 and F105 each built a sheet and its script again from the same GISTDA CSVs (`.wizard/394/sheet-csv.mjs` is F103's).
 
 ## Screenshots on GitHub
 

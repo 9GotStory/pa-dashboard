@@ -48,3 +48,13 @@ Once `/pa/{year}` is live, `npm run pa:snapshot -- closed-{year}` with `PA_URL` 
 ```
 
 It prints every result, a caught `"error: …"` included, and exits 1 when anything failed. Without `setup=` or `run=` it only reads (triggers, the MOPH probe, `recentLogs`; `logs=N` for more rows), so the agent runs that itself. Check what a write did read-only, through the Google Sheets MCP on PA-Data.
+
+## A wizard for a deploy or an acceptance ticket
+
+A `ready-for-human` ticket (F102 #393 deploy and setup, F107 #398 acceptance on the live site) runs through `/wizard`. `.wizard/` is gitignored and stays on this machine, so start from the last one there: `.wizard/393/` for a deploy, `.wizard/398/` for checks of the live site.
+
+- **Shape.** The wizard keeps its state in `.wizard/<n>/<n>-logs/<n>.env` and marks each stage `DONE_<stage>`, so a rerun resumes; a stage that is too early prints when to come back and exits 0. The checks are one read-only script, `<n>-check.mjs` (GET and Playwright; never `setup=`, `run=` or a POST): the first line it prints is the summary the wizard stores, and it exits 0 pass, 2 not yet, 3 wrong, 1 error. Screenshots go to `.wizard/<n>/shots/`, the record to `.wizard/<n>/<n>-record.md`.
+- **Dates.** This machine sets `LC_TIME=th_TH.UTF-8`: `date +%F` prints the Buddhist year (`2569-12-06`). Put `export LC_TIME=C` right under the STAGES marker, and write no `date` call above it. In F102 a stage stored `2569-…` and failed in the user's hands after a 3-hour wait; in the grill the same year went into a GISTDA query and came back as an empty file.
+- **Before handing it over.** Run every mode of the check script that does not wait, against production, and look at one of its screenshots (F107 found nothing left to fix in the user's run). Trace each stage that computes or stores a date with that date printed. F102 tried stage 1 alone, and stages 6 and 8 broke.
+- **The Executions page.** A wizard stage only pauses for it: with the user's go-ahead the agent reads `https://script.google.com/home/projects/<scriptId of .clasp.json>/executions` through Claude in Chrome. Typed by hand, the figures were wrong both times (F102: a start time for a Duration; F107: 6.091 s for a `syncAllData` run whose `system_logs` rows span 14:55–14:57). How long `syncAllData` ran is also the span of its rows in `system_logs` (`npm run gas:diag -- logs=200`).
+- **An answer the record will quote** is checked in the stage (a number, a time) and asked again when it does not fit.

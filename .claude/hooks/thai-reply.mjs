@@ -3,8 +3,9 @@
 // reply. When the last reply of a turn is mostly English, send Claude back to
 // resend it in Thai. When only notes earlier in the turn were, send Claude
 // back once to say so, quoting them, so the rest of the session writes them
-// in Thai. Code, URLs and paths are left out of the count; short texts are
-// let through.
+// in Thai. Code, URLs, paths and the names a Thai sentence keeps in English
+// (CODING_STANDARDS, dcReadTable, #400) are left out of the count; short
+// texts are let through.
 // The last reply comes from last_assistant_message, since the transcript may
 // not have it yet; the earlier notes come from the transcript, whose format
 // is Claude Code's own and undocumented, so a transcript that cannot be read
@@ -14,22 +15,26 @@ import { readFileSync } from "node:fs";
 const input = JSON.parse(readFileSync(0, "utf8"));
 if (input.stop_hook_active) process.exit(0);
 
-// True when text is long enough to judge and under 30% Thai.
+// True when text is long enough to judge and under 30% Thai. Measured on the
+// 423 notes of Track P's sessions (retro, 6 Dec 2569): 25 letters catch a
+// one-line English note, and no note with Thai in it is caught for it.
 function mostlyEnglish(text) {
   const prose = text
     .replace(/```[\s\S]*?```/g, "")
     .replace(/`[^`\n]*`/g, "")
     .replace(/https?:\/\/\S+/g, "")
-    .replace(/\S*\/\S*/g, "");
+    .replace(/\S*\/\S*/g, "")
+    .replace(/\b[A-Z][A-Z0-9_]+\b|\b[a-z]+[A-Z]\w*\b|#\d+/g, "");
   const letters = prose.match(/[A-Za-z฀-๿]/g) ?? [];
   const thai = letters.filter((c) => c >= "฀").length;
-  return letters.length >= 40 && thai / letters.length < 0.3;
+  return letters.length >= 25 && thai / letters.length < 0.3;
 }
 
 // The texts Claude wrote in this turn, the last reply aside: those after the
 // last message the user typed. A tool result is not one, nor is a user entry
 // Claude Code writes itself: a skill's text loaded mid-turn (isMeta), a
-// subagent's report or a task notification (origin other than "human").
+// subagent's report or a task notification (origin other than "human"), the
+// summary a compaction leaves mid-turn (isCompactSummary).
 // Notes before this hook's own last feedback were quoted already: a subagent's
 // report that wakes Claude later in the turn must not quote them again.
 function turnNotes(transcriptPath, last) {
@@ -45,7 +50,7 @@ function turnNotes(transcriptPath, last) {
   }
   const typed = (e) => {
     const content = e.message?.content;
-    if (e.isMeta || (e.origin?.kind ?? "human") !== "human") return false;
+    if (e.isMeta || e.isCompactSummary || (e.origin?.kind ?? "human") !== "human") return false;
     return typeof content === "string" || (Array.isArray(content) && !content.some((c) => c.type === "tool_result"));
   };
   const feedback = (e) =>
