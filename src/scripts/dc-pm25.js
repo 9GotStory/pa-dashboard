@@ -124,7 +124,6 @@ function dcPm25Round(settings) {
   const written = dcPm25Write(values, today, districtCode);
   // Only after the write: a month whose rows were not written is filled again.
   if (filledThrough !== filledBefore) props.setProperty(DC_PM25_FILLED_THROUGH, filledThrough);
-  if (written === null) return;
   if (written.latestAfter > written.latestBefore) {
     logToSheet("SUCCESS", "PM2.5 synced up to " + written.latestAfter, written.rowsWritten + " rows written");
   }
@@ -259,15 +258,15 @@ function dcPm25Fields(line) {
  * The caller must hold the script lock (syncPm25): this function never
  * calls LockService (SCHEMA §3).
  *
- * Returns null when there is nothing to write, else { rowsWritten,
- * latestBefore and latestAfter (the district's latest date, "" if none),
- * hasYesterday (the district has a row for yesterday) }.
+ * Returns { rowsWritten, latestBefore and latestAfter (the district's latest
+ * date, "" if none), hasYesterday (the district has a row for yesterday) },
+ * also when there is nothing to write: the rebuild reads the sheet, not the
+ * round's answer (SCHEMA §12.2 step 8).
  */
 function dcPm25Write(values, today, districtCode) {
   const keys = Object.keys(values).filter(function (key) {
     return key.slice(0, 10) < today;
   });
-  if (keys.length === 0) return null;
 
   const table = dcReadTable(DC_PM25_SHEET, DC_PM25_HEADERS);
   const col = table.col;
@@ -321,14 +320,16 @@ function dcPm25Write(values, today, districtCode) {
   const span = entries.slice(first).map(function (entry) {
     return entry.row;
   });
-  const sheet = table.sheet;
-  const missingRows = entries.length + 1 - sheet.getMaxRows();
-  if (missingRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missingRows);
-  sheet.getRange(1, 1, 1, table.header.length).setValues([table.header]);
-  DC_PM25_TEXT_COLUMNS.forEach(function (name) {
-    sheet.getRange(first + 2, col[name] + 1, span.length, 1).setNumberFormat("@");
-  });
-  sheet.getRange(first + 2, 1, span.length, table.header.length).setValues(span);
+  if (span.length > 0) {
+    const sheet = table.sheet;
+    const missingRows = entries.length + 1 - sheet.getMaxRows();
+    if (missingRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missingRows);
+    sheet.getRange(1, 1, 1, table.header.length).setValues([table.header]);
+    DC_PM25_TEXT_COLUMNS.forEach(function (name) {
+      sheet.getRange(first + 2, col[name] + 1, span.length, 1).setNumberFormat("@");
+    });
+    sheet.getRange(first + 2, 1, span.length, table.header.length).setValues(span);
+  }
 
   return {
     rowsWritten: keys.length,
