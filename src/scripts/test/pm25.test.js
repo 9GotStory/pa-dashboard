@@ -446,35 +446,103 @@ test("November is filled whole although the refresh already wrote its tail: 1 No
 
 const hookCalls = (h) => h.fetches.filter((f) => f.url === HOOK).length;
 
-test("yesterday's district value arriving asks for one rebuild that day; later rounds that day and a round with only older dates do not", () => {
-  // From 3 Dec the refresh answers the files of 2 Dec, first without 2 Dec.
+// GISTDA from 3 Dec: the refresh answers the files of 2 Dec, with 2 Dec, or
+// (when answersYesterday() is false) without it, as before GISTDA has it.
+function gistdaFromDec3(answersYesterday) {
+  return gistda((kind, dt1) => {
+    if (dt1 !== "2026-12-03") return realCsv(kind, dt1);
+    const res = realCsv(kind, "2026-12-02");
+    return answersYesterday() ? res : { ...res, body: withoutDate(res.body, "2026-12-02") };
+  });
+}
+
+// GISTDA's first value of a day that has just ended is not yet its stable one
+// (SCHEMA §12.1): the rebuild waits for the first round from 04:30.
+test("yesterday's district value in the sheet asks for no rebuild at 00:59 or 01:59, though those rounds write it and log SUCCESS; 04:59 asks for one, later rounds that day none", () => {
+  const h = load({ fetch: gistdaFromDec3(() => true), sheets: { pm25_daily: [HEADER] } });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-03T00:59:00");
+  runAt(h, "2026-12-03T01:59:00");
+  const beforeHalfPastFour = hookCalls(h);
+  const yesterdayRow = valueOf(pm25Rows(h), "2026-12-02", "5406");
+  runAt(h, "2026-12-03T04:59:00");
+  runAt(h, "2026-12-03T05:59:00");
+  runAt(h, "2026-12-03T23:59:00");
+
+  assert.equal(beforeHalfPastFour, 0);
+  assert.notEqual(yesterdayRow, undefined);
+  assert.equal(hookCalls(h), 1);
+  assert.deepEqual(logged(h), [
+    ["SUCCESS", "PM2.5 synced up to 2026-12-02"],
+    ["INFO", "Rebuild requested (PM2.5)"],
+  ]);
+});
+
+test("yesterday's district value first written after 04:30 asks for one rebuild in that round; rounds with only older dates do not", () => {
   let withYesterday = false;
+  const h = load({ fetch: gistdaFromDec3(() => withYesterday), sheets: { pm25_daily: [HEADER] } });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-03T04:59:00");
+  const olderDatesOnly = hookCalls(h);
+  withYesterday = true;
+  runAt(h, "2026-12-03T05:59:00");
+  const firstArrival = hookCalls(h);
+  runAt(h, "2026-12-03T06:59:00");
+
+  assert.equal(olderDatesOnly, 0);
+  assert.equal(firstArrival, 1);
+  assert.equal(hookCalls(h), 1);
+});
+
+test("the rebuild waits for a round starting at 04:30: 04:29 asks for none, 04:30 asks for one", () => {
+  const h = load({ fetch: gistdaFromDec3(() => true), sheets: { pm25_daily: [HEADER] } });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-03T04:29:00");
+  const at0429 = hookCalls(h);
+  runAt(h, "2026-12-03T04:30:00");
+
+  assert.equal(at0429, 0);
+  assert.equal(hookCalls(h), 1);
+});
+
+// The rule reads the sheet, not the round's answer: yesterday's value written
+// at 00:59 is enough when GISTDA is down by 04:59.
+test("GISTDA down at 04:59 with yesterday's district value written at 00:59 → 04:59 asks for one rebuild", () => {
+  let down = false;
+  const sync = gistdaFromDec3(() => true);
   const h = load({
-    fetch: gistda((kind, dt1) => {
-      if (dt1 !== "2026-12-03") return realCsv(kind, dt1);
-      const res = realCsv(kind, "2026-12-02");
-      return withYesterday ? res : { ...res, body: withoutDate(res.body, "2026-12-02") };
-    }),
+    fetch: (url, payload) => (down && url !== HOOK ? { code: 500, body: "" } : sync(url, payload)),
     sheets: { pm25_daily: [HEADER] },
   });
   h.properties.set("pm25_filled_through", "2026-11");
 
-  runAt(h, "2026-12-02T10:00:00");
-  const firstArrival = hookCalls(h);
-  runAt(h, "2026-12-02T11:00:00");
-  runAt(h, "2026-12-03T01:00:00");
-  const olderDatesOnly = hookCalls(h);
-  withYesterday = true;
-  runAt(h, "2026-12-03T02:00:00");
-  runAt(h, "2026-12-03T03:00:00");
+  runAt(h, "2026-12-03T00:59:00");
+  down = true;
+  runAt(h, "2026-12-03T04:59:00");
+  runAt(h, "2026-12-03T05:59:00");
 
-  assert.equal(firstArrival, 1);
-  assert.equal(olderDatesOnly, 1);
+  assert.equal(hookCalls(h), 1);
+});
+
+// The day remembered is syncPm25's own: a rebuild another caller asked for
+// before 04:30 (the button on /sync, a merge into main) does not stand in.
+test("a rebuild the /sync button asked for at 02:30 does not stand in for PM2.5's at 04:59", () => {
+  const h = load({ fetch: gistdaFromDec3(() => true), sheets: { pm25_daily: [HEADER] } });
+  h.properties.set("pm25_filled_through", "2026-11");
+
+  runAt(h, "2026-12-03T01:59:00");
+  h.clock.now = Date.parse("2026-12-03T02:30:00+07:00");
+  h.gas.doPost({ postData: { contents: JSON.stringify({ action: "rebuild", reason: "Sync page" }) } });
+  runAt(h, "2026-12-03T04:59:00");
+
   assert.equal(hookCalls(h), 2);
   assert.deepEqual(
     logged(h).filter(([type]) => type === "INFO"),
     [
-      ["INFO", "Rebuild requested (PM2.5)"],
+      ["INFO", "Rebuild requested (Sync page)"],
       ["INFO", "Rebuild requested (PM2.5)"],
     ],
   );

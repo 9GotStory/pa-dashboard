@@ -20,6 +20,11 @@ const DC_PM25_TRIGGER_FUNCTION = "syncPm25";
 const DC_PM25_FILLED_THROUGH = "pm25_filled_through";
 // Script property: the yesterday a rebuild was last asked for (step 8).
 const DC_PM25_REBUILT_FOR = "pm25_rebuilt_for";
+// The rebuild waits for the first round starting at this Bangkok time (HH:mm):
+// GISTDA's first value of a day that has just ended comes from fewer than 24
+// hours, and was stable by 01:42 on the one night measured (SCHEMA §12.1,
+// §12.2 step 8).
+const DC_PM25_REBUILD_FROM = "04:30";
 // Script property per error kind: the day its ERROR was logged (step 7).
 const DC_PM25_ERROR_LOGGED_PREFIX = "pm25_error_logged_";
 // The script's time zone (appsscript.json). "Today" is the Bangkok date when
@@ -55,9 +60,10 @@ const DC_PM25_ERROR_MESSAGES = {
 /**
  * The hourly trigger (SCHEMA §12.2): fill the months not yet filled, refresh
  * the last 31 days, write what passed its checks, log, and ask for a rebuild
- * once a day when yesterday's value first arrives. Holds the script lock
- * itself with a short wait; when another execution holds it (syncAllData, a
- * POST), the round is skipped without a log and the next one catches up.
+ * once a day in the first round from 04:30 whose sheet has yesterday's value.
+ * Holds the script lock itself with a short wait; when another execution
+ * holds it (syncAllData, a POST), the round is skipped without a log and the
+ * next one catches up.
  */
 function syncPm25() {
   // readSettings takes and releases the lock itself on a cache miss: read it
@@ -87,7 +93,9 @@ function syncPm25() {
 
 /** One round of syncPm25 under its lock (SCHEMA §12.2 steps 2–8). */
 function dcPm25Round(settings) {
-  const today = Utilities.formatDate(new Date(), DC_PM25_TIME_ZONE, "yyyy-MM-dd");
+  const start = new Date();
+  const today = Utilities.formatDate(start, DC_PM25_TIME_ZONE, "yyyy-MM-dd");
+  const startTime = Utilities.formatDate(start, DC_PM25_TIME_ZONE, "HH:mm");
   const districtCode = settings.district_code;
   if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DC_PM25_SHEET)) {
     dcPm25Error(today, "sheet", "Run ?action=diag&setup=pm25 to create it");
@@ -116,13 +124,16 @@ function dcPm25Round(settings) {
   const written = dcPm25Write(values, today, districtCode);
   // Only after the write: a month whose rows were not written is filled again.
   if (filledThrough !== filledBefore) props.setProperty(DC_PM25_FILLED_THROUGH, filledThrough);
-  if (written === null) return;
   if (written.latestAfter > written.latestBefore) {
     logToSheet("SUCCESS", "PM2.5 synced up to " + written.latestAfter, written.rowsWritten + " rows written");
   }
 
   const yesterday = dcPm25AddDays(today, -1);
-  if (written.hasYesterday && props.getProperty(DC_PM25_REBUILT_FOR) !== yesterday) {
+  if (
+    startTime >= DC_PM25_REBUILD_FROM &&
+    written.hasYesterday &&
+    props.getProperty(DC_PM25_REBUILT_FOR) !== yesterday
+  ) {
     // Under this round's lock: requestRebuild does not take it (SCHEMA §3.7).
     const res = requestRebuild("PM2.5", settings);
     // Remembered even when it failed: no retry every hour, the value goes up
@@ -247,15 +258,15 @@ function dcPm25Fields(line) {
  * The caller must hold the script lock (syncPm25): this function never
  * calls LockService (SCHEMA §3).
  *
- * Returns null when there is nothing to write, else { rowsWritten,
- * latestBefore and latestAfter (the district's latest date, "" if none),
- * hasYesterday (the district has a row for yesterday) }.
+ * Returns { rowsWritten, latestBefore and latestAfter (the district's latest
+ * date, "" if none), hasYesterday (the district has a row for yesterday) },
+ * also when there is nothing to write: the rebuild reads the sheet, not the
+ * round's answer (SCHEMA §12.2 step 8).
  */
 function dcPm25Write(values, today, districtCode) {
   const keys = Object.keys(values).filter(function (key) {
     return key.slice(0, 10) < today;
   });
-  if (keys.length === 0) return null;
 
   const table = dcReadTable(DC_PM25_SHEET, DC_PM25_HEADERS);
   const col = table.col;
@@ -309,14 +320,16 @@ function dcPm25Write(values, today, districtCode) {
   const span = entries.slice(first).map(function (entry) {
     return entry.row;
   });
-  const sheet = table.sheet;
-  const missingRows = entries.length + 1 - sheet.getMaxRows();
-  if (missingRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missingRows);
-  sheet.getRange(1, 1, 1, table.header.length).setValues([table.header]);
-  DC_PM25_TEXT_COLUMNS.forEach(function (name) {
-    sheet.getRange(first + 2, col[name] + 1, span.length, 1).setNumberFormat("@");
-  });
-  sheet.getRange(first + 2, 1, span.length, table.header.length).setValues(span);
+  if (span.length > 0) {
+    const sheet = table.sheet;
+    const missingRows = entries.length + 1 - sheet.getMaxRows();
+    if (missingRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missingRows);
+    sheet.getRange(1, 1, 1, table.header.length).setValues([table.header]);
+    DC_PM25_TEXT_COLUMNS.forEach(function (name) {
+      sheet.getRange(first + 2, col[name] + 1, span.length, 1).setNumberFormat("@");
+    });
+    sheet.getRange(first + 2, 1, span.length, table.header.length).setValues(span);
+  }
 
   return {
     rowsWritten: keys.length,
