@@ -16,6 +16,21 @@ jobs:
           # npm run lint diffs against origin/main (check-glossary.mjs)
           fetch-depth: 0
 
+      - name: Docs only?
+        id: scope
+        # A pull request that changes only Markdown and docs/ skips the tests,
+        # the build against the live GAS and the page checks (9 minutes for
+        # #403): no test or build step reads those files, and Lint, which
+        # does, still runs. An empty list, or a push to develop, runs everything.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          files=$(git -c core.quotepath=off diff --name-only "$BASE...HEAD")
+          echo "$files"
+          if [ -n "$files" ] && ! grep -qvE '\.md$|^docs/' <<< "$files"; then docs_only=true; else docs_only=false; fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -29,6 +44,7 @@ jobs:
         run: npm run lint
 
       - name: Test
+        if: steps.scope.outputs.docs_only != 'true'
         run: npm test
 
       - name: Stub files identical
@@ -36,16 +52,19 @@ jobs:
         run: cmp legacy-redirect/index.html legacy-redirect/404.html
 
       - name: Build Test
+        if: steps.scope.outputs.docs_only != 'true'
         run: npm run build
         env:
           # prebuild reads the snapshot from GAS (build-snapshot.mjs, SPEC §6.2)
           NEXT_PUBLIC_GAS_SCRIPT_URL: ${{ secrets.NEXT_PUBLIC_GAS_SCRIPT_URL }}
 
       - name: Budget
+        if: steps.scope.outputs.docs_only != 'true'
         # SPEC §9.6: the JavaScript of / and /reports, and no font preload on the Data Center pages
         run: npm run dc:budget
 
       - name: Page check
+        if: steps.scope.outputs.docs_only != 'true'
         # CODING_STANDARDS §4–5: every Data Center page of out/ at 360 px, in the runner's Google Chrome;
         # the text colour pairs against WCAG AA there, at 1440 px and on /pa (script.google.com aborted)
         run: npm run dc:check
