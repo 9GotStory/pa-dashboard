@@ -33,3 +33,7 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (per-year sheets), but worth reopening because…_
+
+## Keep what a decision cites
+
+When a grill ends, copy every file a decision cites (a downloaded script, a CSV, a log of a measurement) into `.wizard/<topic>/` and name that path in the ADR or the spec issue. A statement about how an outside system behaves carries its source (CODING_STANDARDS §6). The Track P grill left GISTDA's `main.c066d88f.js` in a session scratchpad, and F100 searched old session logs for it and downloaded it again to cite ADR-0020's colours and rounding.
