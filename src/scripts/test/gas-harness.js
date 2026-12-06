@@ -329,6 +329,14 @@ export function loadGas({ sheets = {}, fetch } = {}) {
       // being formatted wrong.
       formatDate: (date, timeZone, format) => {
         if (format === "yyyy") return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric" }).format(date);
+        if (format === "HH:mm") {
+          return new Intl.DateTimeFormat("en-GB", {
+            timeZone,
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          }).format(date);
+        }
         if (format !== "yyyy-MM-dd") throw new Error(`Utilities.formatDate stub: unsupported format ${format}`);
         // en-CA formats a date as YYYY-MM-DD.
         return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
