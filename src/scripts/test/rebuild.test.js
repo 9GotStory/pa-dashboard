@@ -212,6 +212,111 @@ test("syncAllData that saved no table → the hook is not called", () => {
   assert.ok(h.fetches.length > 0, "expected MOPH fetches");
 });
 
+// #415: syncAllData fetches no new sync unit once its round has run past
+// 4 minutes. The sync units of load(), in the order syncAllData fetches them.
+const UNITS = [
+  "s_kpi_anc12",
+  "s_anc5",
+  "s_kpi_food",
+  "s_kpi_childdev4",
+  "s_kpi_childdev2",
+  "s_aged9",
+  "s_dm_screen",
+  "s_ht_screen",
+  "s_ncd_screen_repleate1",
+  "s_ht_screen_follow",
+  "s_dental_0_5_cavity_free",
+  "s_kpi_dental28",
+  "s_kpi_dental33",
+  "s_epi2",
+  "s_epi3",
+  "s_epi5",
+  "s_epi_complete",
+  "s_x",
+];
+
+// MOPH behind the harness clock: answers[table] is the code and rows MOPH
+// gives that table and the seconds each request takes (default: 201, no
+// rows, no time).
+function loadClocked(answers) {
+  const h = load({
+    fetch: (url, payload) => {
+      if (url === HOOK) return { code: 200, body: { success: true } };
+      const { code = 201, rows = [], seconds = 0 } = answers[payload.tableName] || {};
+      h.clock.now += seconds * 1000;
+      return { code, body: { data: rows, total: String(rows.length) } };
+    },
+  });
+  return h;
+}
+
+function mophTables(h) {
+  return [...new Set(h.fetches.filter((f) => f.url !== HOOK).map((f) => f.payload.tableName))];
+}
+
+function logRows(h, message) {
+  return h
+    .sheet("system_logs")
+    .slice(1)
+    .filter((row) => row[2] === message)
+    .map((row) => [row[1], row[2], row[3]]);
+}
+
+test("syncAllData where a table fails slowly past 4 minutes → the rest are not fetched, one Sync stopped early row names them in order, one rebuild", () => {
+  const h = loadClocked({
+    s_kpi_anc12: { rows: SX_ROWS, seconds: 10 },
+    s_anc5: { rows: SX_ROWS, seconds: 10 },
+    // 3 attempts of 429, 100 s each: the round passes 4 minutes inside it.
+    s_kpi_food: { code: 429, seconds: 100 },
+  });
+
+  h.gas.syncAllData();
+
+  assert.deepEqual(mophTables(h), ["s_kpi_anc12", "s_anc5", "s_kpi_food"]);
+  assert.deepEqual(logRows(h, "Sync stopped early"), [
+    ["WARNING", "Sync stopped early", "Not fetched: " + UNITS.slice(3).join(", ")],
+  ]);
+  assert.equal(h.fetches.filter((f) => f.url === HOOK).length, 1);
+});
+
+test("syncAllData stopped early with no table saved → a Sync stopped early row, the hook is not called", () => {
+  const h = loadClocked({ s_kpi_anc12: { code: 429, seconds: 100 } });
+
+  h.gas.syncAllData();
+
+  assert.deepEqual(mophTables(h), ["s_kpi_anc12"]);
+  assert.deepEqual(logRows(h, "Sync stopped early"), [
+    ["WARNING", "Sync stopped early", "Not fetched: " + UNITS.slice(1).join(", ")],
+  ]);
+  assert.equal(h.fetches.filter((f) => f.url === HOOK).length, 0);
+});
+
+test("syncAllData: a table started at 4 minutes is fetched and saved though it ends after; the next is not fetched", () => {
+  const h = loadClocked({
+    s_kpi_anc12: { rows: SX_ROWS, seconds: 240 },
+    s_anc5: { rows: SX_ROWS, seconds: 77 },
+  });
+
+  h.gas.syncAllData();
+
+  assert.deepEqual(mophTables(h), ["s_kpi_anc12", "s_anc5"]);
+  assert.equal(h.sheet("s_anc5").length, 1 + 2);
+  assert.deepEqual(logRows(h, "Sync stopped early"), [
+    ["WARNING", "Sync stopped early", "Not fetched: " + UNITS.slice(2).join(", ")],
+  ]);
+  assert.equal(h.fetches.filter((f) => f.url === HOOK).length, 1);
+});
+
+test("syncAllData where every table answers fast → every sync unit is fetched, no Sync stopped early row", () => {
+  const h = loadClocked(Object.fromEntries(UNITS.map((table) => [table, { rows: SX_ROWS, seconds: 13 }])));
+
+  h.gas.syncAllData();
+
+  assert.deepEqual(mophTables(h), UNITS);
+  assert.deepEqual(logRows(h, "Sync stopped early"), []);
+  assert.equal(h.fetches.filter((f) => f.url === HOOK).length, 1);
+});
+
 // The function onOpen binds to the "Rebuild Website" menu item, called the
 // way Apps Script calls a menu function: by name, without arguments.
 function rebuildMenuItem(h) {
