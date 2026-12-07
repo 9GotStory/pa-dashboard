@@ -543,17 +543,18 @@ test("syncAllData with cold settings/kpi_master caches never calls tryLock while
 test("syncAllData keeps its one lock when the 60 s config caches expire mid-sync: saves and the rebuild use the config read before the lock", () => {
   const rows = provinceRows({ year: "2569", dateCom: "202610300930" });
   const moph = mophStub({ data: rows, total: "700" });
-  // Each MOPH answer takes 20 s, so a sync of several tables outlives the
-  // caches filled before the lock.
+  // Each MOPH answer takes 10 s, so a sync of several tables outlives the
+  // caches filled before the lock, and stays under the 4 minutes after which
+  // syncAllData fetches no new table (#415).
   const h = load(2569, {}, (url, payload) => {
-    h.clock.now += 20000;
+    h.clock.now += 10000;
     return moph(url, payload);
   });
   warmCachesAndResetLock(h);
 
   h.gas.syncAllData();
 
-  assert.ok(h.fetches.length * 20 > 60, "the sync should outlive the 60 s caches");
+  assert.ok(h.fetches.length * 10 > 60, "the sync should outlive the 60 s caches");
   assert.equal(records(h.sheet("s_x")).length, DISTRICT_ROWS);
   assert.deepEqual({ ...h.lock }, { tryLock: 1, releaseLock: 1, nested: 0 });
 });

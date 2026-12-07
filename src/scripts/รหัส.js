@@ -567,6 +567,13 @@ function getAnnualSum(item, prefix) {
 }
 
 function syncAllData() {
+  // The round of 2 Dec 2569 was cut off at 360.6 s ("Exceeded maximum
+  // execution time") before its rebuild (#415). No sync unit starts after
+  // 4 minutes: the slowest one seen took about 77 s, so a unit started just
+  // before 4 minutes still ends, and the rebuild is requested, before 6.
+  const started = new Date();
+  const stopFetchingAfterMs = 4 * 60 * 1000;
+
   // Pull runtime config from the settings sheet (year, province may be
   // changed without redeploying). Falls back to CONFIG defaults on errors.
   // Read before taking the lock below: on a cache miss readSettings and
@@ -605,14 +612,19 @@ function syncAllData() {
     // rate limiter returns 429 when all 13 requests arrive as one burst
     // (system_logs shows whole KPI batches failing with "Status: 429" on
     // burst days). A 1.5–2.5s randomized gap per KPI plus per-request
-    // retry/backoff keeps every table green; total runtime stays ~1–2 min,
-    // far under the 6-minute trigger quota.
+    // retry/backoff keeps every table green on most days: a round takes about
+    // 2 min (104–148 s), but on days MOPH answered 429/5xx it took 4–6 min (#415).
     // Saved through the same path as save_kpi_data. force: true because data
     // fetched live from MOPH is real by definition, so it may replace rows
     // with a future date_com (ADR-0005). The config read before the lock is
     // passed on: this loop outlives its 60 s cache (#136).
     let okCount = 0;
+    const notFetched = [];
     units.forEach(function (kpi) {
+      if (notFetched.length > 0 || new Date() - started > stopFetchingAfterMs) {
+        notFetched.push(kpi.table);
+        return;
+      }
       const fetched = fetchMophForKpi(kpi, settings);
       if (
         fetched !== null &&
@@ -627,6 +639,9 @@ function syncAllData() {
       }
       Utilities.sleep(1500 + Math.floor(Math.random() * 1000));
     });
+    if (notFetched.length > 0) {
+      logToSheet("WARNING", "Sync stopped early", "Not fetched: " + notFetched.join(", "));
+    }
 
     // Rebuild the website only when new data was saved (SPEC §6.3), still
     // under this lock: requestRebuild does not take it (SCHEMA §3.7).
