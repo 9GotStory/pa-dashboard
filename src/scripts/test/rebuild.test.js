@@ -238,19 +238,15 @@ const UNITS = [
 // MOPH behind the harness clock: answers[table] is the code and rows MOPH
 // gives that table and the seconds each request takes (default: 201, no
 // rows, no time).
-function clockedFetch(h, answers) {
-  return (url, payload) => {
-    if (url === HOOK) return { code: 200, body: { success: true } };
-    const { code = 201, rows = [], seconds = 0 } = answers[payload.tableName] || {};
-    h.clock.now += seconds * 1000;
-    return { code, body: { data: rows, total: String(rows.length) } };
-  };
-}
-
 function loadClocked(answers) {
-  let moph;
-  const h = load({ fetch: (...args) => moph(...args) });
-  moph = clockedFetch(h, answers);
+  const h = load({
+    fetch: (url, payload) => {
+      if (url === HOOK) return { code: 200, body: { success: true } };
+      const { code = 201, rows = [], seconds = 0 } = answers[payload.tableName] || {};
+      h.clock.now += seconds * 1000;
+      return { code, body: { data: rows, total: String(rows.length) } };
+    },
+  });
   return h;
 }
 
