@@ -69,7 +69,7 @@ Before measuring, go through the states the change can show; each of these was m
 
 - every level of a colour that depends on the data, with the page's clock (`page.clock.setFixedTime`) or a fixture set so each level shows (F98 saw one of the data date's three)
 - hover and focus of each control the ticket touched (`locator.hover()`, `locator.focus()`)
-- focus that Tab brings from above the fold, so the page scrolls to the control: `scrollIntoViewIfNeeded()` before the Tab hides the case. The home page scrolls smoothly (`Hero` sets `scroll-smooth` on `html`), and a tooltip that hides on scroll does not show there after such a Tab: F105's check scrolled first and passed, and F104 found it by accident (PR #405)
+- focus that Tab brings from above the fold, so the page scrolls to the control: `scrollIntoViewIfNeeded()` before the Tab hides the case. The home page scrolls smoothly (`Hero` sets `scroll-smooth` on `html`), over about 30 frames (F104): a PM2.5 tooltip that hid on scroll did not show there after such a Tab, F105's check scrolled first and passed, and F104 found it by accident (PR #405). Since #414 a tooltip of keyboard focus stays with its cell as the page scrolls; `.wizard/414/check.mjs` Tabs from the top to each PM2.5 chart
 - a control that cannot be used
 - loading (hold the data back with `page.route`, as above), error (abort it), and while working (#377's log lines during a sync)
 - an empty state, such as a console with no line yet
