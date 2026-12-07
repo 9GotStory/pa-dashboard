@@ -743,7 +743,7 @@ try {
     for (const problem of await latestProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
 } catch (err) {
   // Playwright messages end in a multi-line call log; the first line names the failure.
-  fail(err.message.split("\n")[0]);
+  fail(err.message.split("\n")[0] + (partial ? `; ${partial}` : ""));
 } finally {
   await browser?.close();
   server.close();
@@ -767,18 +767,19 @@ const latestResult = hasPm25
 const contrastResult =
   `${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
   `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted`;
+const unitChartResult = `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked`;
+const smallTextResult = `no text shows under ${MIN_TEXT} px at any width checked`;
 const linksResult = "/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs";
 if (partial) {
   // A run with paths names the pages each rule it ran checked, then that it is partial, last
   const wideUrls = plan.wide.map((w) => w.url);
-  const shown = plan.pages.length + wideUrls.length > 0;
+  const pagesOpened = plan.pages.length + wideUrls.length > 0;
   const results = [
     plan.pages.length > 0 && `${plan.pages.join(", ")} pass at ${WIDTH} px wide`,
     wideUrls.length > 0 && `${wideUrls.join(", ")} do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px`,
     plan.chunks.size > 0 && `${[...plan.chunks.keys()].join(", ")} load their own table's page only`,
-    shown &&
-      `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked`,
-    shown && `no text shows under ${MIN_TEXT} px at any width checked`,
+    pagesOpened && unitChartResult,
+    pagesOpened && smallTextResult,
     plan.links && linksResult,
     plan.home && populationResult,
     plan.home && latestResult,
@@ -790,8 +791,7 @@ if (partial) {
   console.log(
     `dc-check: ${plan.pages.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
       `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
-      `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked; ` +
-      `no text shows under ${MIN_TEXT} px at any width checked; ` +
+      `${unitChartResult}; ${smallTextResult}; ` +
       `${linksResult}; ${populationResult}; ${latestResult}; ` +
       `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
       `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastResult})`,
