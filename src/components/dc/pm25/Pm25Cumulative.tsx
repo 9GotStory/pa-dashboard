@@ -60,9 +60,10 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
   const [slot, setSlot] = useState(pickedEnd);
   const [tip, setTip] = useTip<{ slot: number; x: number; y: number }>();
   const last = pickedYear.cumulative.length - 1;
-  const show = (s: number) => {
+  // focused: the slider, when its focus showed the tooltip, which then stays with it if the focus came from the keyboard
+  const show = (s: number, focused?: Element) => {
     const rect = plot.current!.getBoundingClientRect();
-    setTip({ slot: s, x: rect.left + (xOf(s) / 100) * rect.width, y: rect.top });
+    setTip({ slot: s, x: rect.left + (xOf(s) / 100) * rect.width, y: rect.top }, focused);
   };
   // The lines that have slot s: a year of 365 days has no 366th
   const linesAt = (s: number) => lines.filter((l) => s < l.cumulative.length);
@@ -93,7 +94,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
     e.preventDefault();
     const s = Math.min(last, Math.max(0, moves[e.key]));
     setSlot(s);
-    show(s);
+    show(s, e.currentTarget);
   };
 
   return (
@@ -188,7 +189,7 @@ export default function Pm25Cumulative({ report }: { report: Pm25Report }) {
             onPointerMove={onPointerMove}
             onPointerDown={onPointerMove}
             onPointerLeave={() => setTip(null)}
-            onFocus={() => show(slot)}
+            onFocus={(e) => show(slot, e.currentTarget)}
             onBlur={() => setTip(null)}
             onKeyDown={onKeyDown}
             className="absolute inset-0 rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-dc-brand-deep"

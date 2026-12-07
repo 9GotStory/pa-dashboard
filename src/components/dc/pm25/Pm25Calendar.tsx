@@ -41,11 +41,12 @@ export default function Pm25Calendar({ report }: { report: Pm25Report }) {
   const [tip, setTip] = useTip<{ day: Day; x: number; y: number }>();
 
   const days = new Map(calendar.flatMap((m) => m.days.map((d) => [d.date, d] as const)));
-  const show = (el: HTMLElement | null) => {
+  // focused: shown for the focus on el, so it stays with the cell when the focus came from the keyboard
+  const show = (el: HTMLElement | null, focused = false) => {
     const date = el?.dataset.date;
     if (el === null || date === undefined) return setTip(null);
     const rect = el.getBoundingClientRect();
-    setTip({ day: days.get(date)!, x: rect.left + rect.width / 2, y: rect.top });
+    setTip({ day: days.get(date)!, x: rect.left + rect.width / 2, y: rect.top }, focused && el);
   };
   const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>("[data-date]");
 
@@ -110,7 +111,7 @@ export default function Pm25Calendar({ report }: { report: Pm25Report }) {
             // A cell focused by a click becomes the Tab stop too
             const cell = cellOf(e.target);
             if (cell?.dataset.date) setStop(cell.dataset.date);
-            show(cell);
+            show(cell, true);
           }}
           onBlur={() => setTip(null)}
           className="flex max-w-[860px] min-w-[620px] flex-col gap-[2px]"

@@ -31,10 +31,11 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
   const [tip, setTip] = useTip<{ text: string; x: number; y: number }>();
 
   const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>("[data-bar]");
-  const show = (cell: HTMLElement | null) => {
+  // focused: shown for the focus on cell, so it stays with the cell when the focus came from the keyboard
+  const show = (cell: HTMLElement | null, focused = false) => {
     if (cell === null) return setTip(null);
     const rect = cell.getBoundingClientRect();
-    setTip({ text: bars[Number(cell.dataset.bar)].label, x: rect.left + rect.width / 2, y: rect.top });
+    setTip({ text: bars[Number(cell.dataset.bar)].label, x: rect.left + rect.width / 2, y: rect.top }, focused && cell);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, number> = { ArrowLeft: stop - 1, ArrowRight: stop + 1, Home: 0, End: bars.length - 1 };
@@ -61,7 +62,7 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
           // A column focused by a click or tap becomes the Tab stop too
           const cell = cellOf(e.target);
           if (cell) setStop(Number(cell.dataset.bar));
-          show(cell);
+          show(cell, true);
         }}
         onBlur={() => setTip(null)}
         className="absolute inset-0"
