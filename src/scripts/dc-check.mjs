@@ -36,6 +36,12 @@
 // ค่าล่าสุด does not show; with GISTDA's requests aborted, when it is still
 // on the page, a page error comes up or the console shows an error other
 // than the browser's own line for an aborted request to GISTDA (SPEC §9.2).
+// Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
+// pages, each with every rule above that the full run gives it
+// (dc-check-pages.mjs), and its last line says the run was partial, N of M
+// pages, and is not the evidence of a PR, which is the full run on the
+// commit the PR carries (#413). A path the full run does not open exits 1,
+// listing the pages it does, before a browser starts.
 // The pages are opened with playwright-core in the installed Google Chrome,
 // the one dependency CODING_STANDARDS §3 allows a node script.
 import fs from "node:fs";
@@ -43,6 +49,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { PM25_LIVE_20261205 } from "../lib/dc/fixtures/pm25-live-20261205.ts";
 import { TABLE_PAGES, awaitingWarnings, catalogReports, shownCatalog, tablePage } from "../lib/dc/tables/index.ts";
+import { POPULATION_TAMBON, POPULATION_VILLAGE, fullPlan, narrowPlan, partialLine } from "./dc-check-pages.mjs";
 import { failingPairs, formatPairs, groupPairs, measureLoaded } from "./dc-contrast.mjs";
 import { serve } from "./dc-serve.mjs";
 
@@ -693,58 +700,47 @@ const wideReports = Object.keys(TABLE_PAGES)
   .map((table) => reports.find((r) => r.source_table === table))
   .filter(Boolean)
   .map((r) => `/reports/${r.opendata_id}`);
-// รายงานประชากร at a ตำบล (SPEC §9.4.1): ห้วยหม้าย has the most หมู่บ้าน, 17,
-// and the longest name, so the widest table of หมู่บ้าน × ปีข้อมูล (SCHEMA §11.4)
-const POPULATION_TAMBON = "/reports/population?area=540603";
-// รายงานประชากร at a หมู่บ้าน: หมู่ 17 ห้วยหม้ายหล่ายห้วย, the longest name, in
-// the หมู่บ้าน <select> and the results' area at 320 px (FEATURES F69)
-const POPULATION_VILLAGE = "/reports/population?area=54060317";
-// The same reports compared by ตำบล, as by หน่วยบริการ is the default (SPEC
-// §9.4), and the รายละเอียด of AGED9's ด้าน 1, its counts by หน่วยบริการ and by ตำบล
-const unitReports = [
-  ...wideReports.map((urlPath) => `${urlPath}?by=area`),
-  ...reports
-    .filter((r) => r.source_table === "s_aged9")
-    .flatMap((r) => [`/reports/${r.opendata_id}?domain=1`, `/reports/${r.opendata_id}?domain=1&by=area`]),
-];
-// Built pages, then รายงานประชากร at a ตำบล and a หมู่บ้าน: only there does the
-// หมู่บ้าน <select> show, and only at a หมู่บ้าน its results
-const checkedPaths = [...urlPaths, POPULATION_TAMBON, POPULATION_VILLAGE];
+// The pages and rules of the full run, then those of the paths asked, if any
+const full = fullPlan({
+  builtPaths: urlPaths,
+  reportPages,
+  wideReports,
+  aged9Reports: reports.filter((r) => r.source_table === "s_aged9").map((r) => `/reports/${r.opendata_id}`),
+});
+let plan;
+try {
+  plan = narrowPlan(full, process.argv.slice(2));
+} catch (err) {
+  fail(err.message);
+}
+const partial = partialLine(plan, full);
 const server = await serve(OUT);
 const origin = `http://127.0.0.1:${server.address().port}`;
 const problems = [];
 let browser;
 try {
   browser = await chromium.launch({ channel: "chrome" });
-  for (const urlPath of checkedPaths) {
+  for (const urlPath of plan.pages) {
     const scripts = new Set();
     for (const problem of await checkPage(browser, origin + urlPath, scripts)) problems.push(`${urlPath}: ${problem}`);
-    if (reportPages.has(urlPath)) {
-      for (const problem of foreignChunkProblems(reportPages.get(urlPath), scripts))
+    if (plan.chunks.has(urlPath)) {
+      for (const problem of foreignChunkProblems(plan.chunks.get(urlPath), scripts))
         problems.push(`${urlPath}: ${problem}`);
     }
   }
-  for (const urlPath of [
-    "/",
-    "/reports",
-    "/reports/population",
-    POPULATION_TAMBON,
-    POPULATION_VILLAGE,
-    "/reports/pm25",
-    ...wideReports,
-    ...unitReports,
-  ]) {
+  for (const { url: urlPath } of plan.wide) {
     for (const problem of await overflowProblems(browser, origin + urlPath)) problems.push(`${urlPath}: ${problem}`);
   }
-  for (const urlPath of checkedPaths) await contrastPage(browser, origin + urlPath, WIDTH);
-  // /pa for this rule alone, not /pa/{ปี}, whose components are the same
-  for (const width of [WIDTH, CONTRAST_WIDE]) await contrastPage(browser, origin + "/pa", width);
+  for (const urlPath of plan.pages) await contrastPage(browser, origin + urlPath, WIDTH);
+  for (const urlPath of plan.contrastOnly)
+    for (const width of [WIDTH, CONTRAST_WIDE]) await contrastPage(browser, origin + urlPath, width);
   problems.push(...contrastProblems());
-  for (const problem of unlinked) problems.push(`/reports: ${problem}`);
-  if (shownYear) {
+  if (plan.links) for (const problem of unlinked) problems.push(`/reports: ${problem}`);
+  if (plan.home && shownYear) {
     for (const problem of await checkPopulation(browser, origin + "/", hasAge)) problems.push(`/: ${problem}`);
   }
-  if (hasPm25) for (const problem of await latestProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
+  if (plan.home && hasPm25)
+    for (const problem of await latestProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
 } catch (err) {
   // Playwright messages end in a multi-line call log; the first line names the failure.
   fail(err.message.split("\n")[0]);
@@ -755,7 +751,9 @@ try {
 if (problems.length > 0) {
   problems.forEach((problem) => console.error(`dc-check: ${problem}`));
   fail(
-    `${problems.length} problem(s) on ${checkedPaths.length} page(s) checked; the rules are in CODING_STANDARDS §4–5`,
+    partial
+      ? `${problems.length} problem(s); the rules are in CODING_STANDARDS §4–5; ${partial}`
+      : `${problems.length} problem(s) on ${plan.pages.length} page(s) checked; the rules are in CODING_STANDARDS §4–5`,
   );
 }
 const populationResult = !shownYear
@@ -766,13 +764,36 @@ const populationResult = !shownYear
 const latestResult = hasPm25
   ? `the home page's ค่าล่าสุด shows with GISTDA answered and is gone, with no error, with GISTDA blocked (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
   : "no pm25.json, so no ค่าล่าสุด rule";
-console.log(
-  `dc-check: ${checkedPaths.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
-    `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
-    `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked; ` +
-    `no text shows under ${MIN_TEXT} px at any width checked; ` +
-    `/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs; ${populationResult}; ${latestResult}; ` +
-    `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
-    `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
-    `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted)`,
-);
+const contrastResult =
+  `${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
+  `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted`;
+const linksResult = "/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs";
+if (partial) {
+  // A run with paths names the pages each rule it ran checked, then that it is partial, last
+  const wideUrls = plan.wide.map((w) => w.url);
+  const shown = plan.pages.length + wideUrls.length > 0;
+  const results = [
+    plan.pages.length > 0 && `${plan.pages.join(", ")} pass at ${WIDTH} px wide`,
+    wideUrls.length > 0 && `${wideUrls.join(", ")} do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px`,
+    plan.chunks.size > 0 && `${[...plan.chunks.keys()].join(", ")} load their own table's page only`,
+    shown &&
+      `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked`,
+    shown && `no text shows under ${MIN_TEXT} px at any width checked`,
+    plan.links && linksResult,
+    plan.home && populationResult,
+    plan.home && latestResult,
+    `the colour pairs of text pass WCAG AA (${contrastResult})`,
+  ];
+  console.log(`dc-check: ${results.filter(Boolean).join("; ")}`);
+  console.log(`dc-check: ${partial}`);
+} else {
+  console.log(
+    `dc-check: ${plan.pages.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
+      `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
+      `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked; ` +
+      `no text shows under ${MIN_TEXT} px at any width checked; ` +
+      `${linksResult}; ${populationResult}; ${latestResult}; ` +
+      `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
+      `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastResult})`,
+  );
+}
