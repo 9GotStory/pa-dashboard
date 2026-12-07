@@ -17,6 +17,14 @@ Use this for a FEATURES acceptance check that `dc:check` does not cover: a Playw
 - A state that passes faster than an eye can follow, such as the grey blocks while a report loads, is checked by holding its data back: `page.route("**/data/reports/*.json", async (r) => { await new Promise((s) => setTimeout(s, 6000)); await r.continue(); })`, then sample the element. `.wizard/f99/skeleton.mjs` samples the blocks' opacity, once more on a context with `reducedMotion: "reduce"`; the user checking by eye saw them too briefly (F99).
 - To try a build without population data, set `years` to `[]` in a copy of `public/data/population.json`, `npx next build`, check, then put the copy back and build again.
 
+## Some pages of `dc:check`
+
+While a ticket changes a page, `npm run dc:check -- <path> ...`, such as `npm run dc:check -- /reports/pm25 /`, checks only the pages named (#413), each with every rule the full run gives it: `/` its review widths, the population rules and the ค่าล่าสุด rule; `/reports` the rule that it links every report; a report whose table has a page of its own its chunk rule and its review widths, its `?by=area` and AGED9's `?domain=1` views among them; `/pa` the colour pair rule alone.
+
+- It takes the pages the full run opens, by the path and query it opens them at: every built page of `/` and `/reports/…`, `"/reports/population?area=540603"` and `"/reports/population?area=54060317"` (in quotes, for the shell), and `/pa`. Any other path, such as `/sync` or a report's `?by=area`, exits 1 with the list of those pages before a browser starts.
+- The summary line names the pages each rule checked, and the last line says the run was partial, N of M pages, and is not the evidence of a PR. A partial run exits 1 on a problem as the full run does, naming the page and the rule.
+- The evidence of a PR stays one full run, `npm run dc:check` with no path, on the commit the PR carries; CI runs it so.
+
 ## Report pages against `main`: `dc:compare`
 
 A ticket that touches `src/components/dc/` or `src/lib/dc/` runs `npm run dc:compare [-- <url> ...]` after `npx next build`, before `code-review`, for example `npm run dc:compare -- "/reports/population?area=540603"`. The reviewer gets only the diff: in F75 a change to `Cards` changed the markup of panels on other report pages, and only the Spec reviewer's reading of the diff caught it.
