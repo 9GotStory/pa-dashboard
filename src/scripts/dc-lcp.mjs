@@ -13,6 +13,12 @@
 // branch's build, so dc:check and dc:budget can follow. Not for CI, whose
 // runners are too noisy. Lighthouse and serve run through npx; neither is a
 // dependency.
+// A page main lacks (#418): <branch page>=<main page>, such as
+// /reports/pm25=/reports/population, measures the branch's page against
+// another page of main, the same 3 rounds, and prints both pages, both
+// medians, the difference and the elements, recorded only: SPEC §9.6 has it
+// recorded, so a pair never exits 1. main's dc-budget.mjs run skips, with a
+// line, a budgeted page main lacks. --live takes no pair.
 // With --live (#295) it builds nothing and needs neither git nor public/data/:
 // it runs Lighthouse 3 rounds on the live site, each round every page, their
 // order swapped round by round, and prints each page's runs, median and LCP
@@ -21,6 +27,7 @@
 // built_at changed, as a deploy landed mid-measurement. Without a page it
 // measures / and /pa (F84).
 // Usage: npm run dc:lcp [-- [--live] <page> ...]   (default /, --live / /pa)
+//        npm run dc:lcp [-- <page>|<branch page>=<main page> ...]
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -68,6 +75,17 @@ export function tooSlow(branchMs, mainMs) {
   return branchMs * 10 > mainMs * 11;
 }
 
+// A pair (#418) is recorded only, as SPEC §9.6 asks; a page is judged by
+// tooSlow.
+export function verdict(target, branchMs, mainMs) {
+  if (target.pair) return "recorded";
+  return tooSlow(branchMs, mainMs) ? "FAIL" : "pass";
+}
+
+export function exitCode(verdicts) {
+  return verdicts.includes("FAIL") ? 1 : 0;
+}
+
 // SPEC §9.6: a page's median on the live site must be under 2.5 s (#295).
 const LIVE_BUDGET_MS = 2500;
 export function overLiveBudget(ms) {
@@ -80,6 +98,23 @@ export const LIVE_PAGES = ["/", "/pa"];
 // The pages in round's order: as given in odd rounds, reversed in even ones.
 export function roundOrder(pages, round) {
   return round % 2 ? pages : pages.toReversed();
+}
+
+// Each argument as the page to measure on each side: /a on both, or /a=/b for
+// /a on the branch against /b on main (#418), for a page main lacks, which
+// SPEC §9.6 has a ticket record against another page of main. The pair splits
+// at an = before a /, so a query's =, as in /reports/population?area=1, stays
+// in its page; an = outside a query is refused.
+export function targetsFrom(args) {
+  return args.map((arg) => {
+    const sides = arg.split(/=(?=\/)/);
+    if (sides.length > 2 || sides.some((side) => !side.startsWith("/") || side.split("?")[0].includes("="))) {
+      throw new Error(
+        `${arg}: a page is a path from the site's root, such as / or /reports, or a page of the branch=a page of main, such as /reports/pm25=/reports/population`,
+      );
+    }
+    return { branch: sides[0], main: sides.at(-1), pair: sides.length === 2 };
+  });
 }
 
 function die(message) {
@@ -122,8 +157,9 @@ async function serve(dir) {
 
 // The output of this branch's dc-budget.mjs run in dir, so both sides are
 // counted the same way, with its error when it fails.
-function budget(dir) {
-  const { stdout, stderr } = spawnSync(process.execPath, [path.join(import.meta.dirname, "dc-budget.mjs")], {
+// main's side skips a budgeted page that main lacks (#418).
+function budget(dir, ...args) {
+  const { stdout, stderr } = spawnSync(process.execPath, [path.join(import.meta.dirname, "dc-budget.mjs"), ...args], {
     cwd: dir,
     encoding: "utf8",
   });
@@ -138,11 +174,12 @@ function lighthouse(url, file) {
 const jsonFile = (dir, page, ...parts) => path.join(dir, `${[page.replace(/[^\w-]+/g, "_"), ...parts].join("-")}.json`);
 const loadAverage = (values) => values.map((value) => value.toFixed(2)).join(" ");
 
-function pagesFrom(args, defaults) {
-  const pages = args.length ? args : defaults;
-  const bad = pages.find((page) => !page.startsWith("/"));
-  if (bad) die(`${bad}: a page is a path from the site's root, such as / or /reports`);
-  return pages;
+function targetsOrDie(args, defaults) {
+  try {
+    return targetsFrom(args.length ? args : defaults);
+  } catch (error) {
+    die(error.message);
+  }
 }
 
 // A meta.json that does not answer, or has no built_at, stops the run, so a
@@ -205,9 +242,12 @@ async function measureLive(pages) {
 }
 
 if (import.meta.main && process.argv[2] === "--live") {
-  await measureLive(pagesFrom(process.argv.slice(3), LIVE_PAGES));
+  const targets = targetsOrDie(process.argv.slice(3), LIVE_PAGES);
+  const pair = targets.find((target) => target.pair);
+  if (pair) die(`${pair.branch}=${pair.main}: --live measures each page on the live site alone, so it takes no pair`);
+  await measureLive(targets.map((target) => target.branch));
 } else if (import.meta.main) {
-  const pages = pagesFrom(process.argv.slice(2), ["/"]);
+  const targets = targetsOrDie(process.argv.slice(2), ["/"]);
 
   if (git("status", "--porcelain")) die("the working tree is not clean: commit or stash first, as main is built in it");
   const headSha = git("rev-parse", "--short", "HEAD");
@@ -250,41 +290,49 @@ if (import.meta.main && process.argv[2] === "--live") {
     console.log(`dc-lcp: building ${start} (${headSha})`);
     run("npx", ["next", "build"], { stdio: "inherit" });
     const budgets = [
-      [`main ${mainSha}`, budget(MAIN_BUILD)],
+      [`main ${mainSha}`, budget(MAIN_BUILD, "--skip-missing")],
       [`${start} ${headSha}`, budget(".")],
     ];
 
     const urls = { main: await serve(path.join(MAIN_BUILD, "out")), branch: await serve("out") };
     const loadBefore = os.loadavg();
     const results = [];
-    for (const page of pages) {
+    for (const target of targets) {
       const runs = { main: [], branch: [] };
       for (let round = 1; round <= ROUNDS; round++) {
         for (const side of roundOrder(["main", "branch"], round)) {
-          const lcp = lighthouse(urls[side] + page, jsonFile(LIGHTHOUSE_JSON, page, side, round));
+          const page = target[side];
+          // A pair's files are named by both pages, so a page given alone too keeps its own.
+          const name = target.pair ? `${target.branch}=${target.main}` : page;
+          const lcp = lighthouse(urls[side] + page, jsonFile(LIGHTHOUSE_JSON, name, side, round));
           console.log(`dc-lcp: ${page} round ${round} ${side} ${Math.round(lcp.ms)} ms`);
           runs[side].push(lcp);
         }
       }
       const main = medianRun(runs.main);
       const branch = medianRun(runs.branch);
-      results.push({ page, main, branch, slow: tooSlow(branch.ms, main.ms) });
+      results.push({ target, main, branch, verdict: verdict(target, branch.ms, main.ms) });
     }
 
     console.log(
       `\nLCP, median of ${ROUNDS}: main ${mainSha} vs ${start} ${headSha} · load average ${loadAverage(loadBefore)} before, ${loadAverage(os.loadavg())} after`,
     );
-    for (const { page, main, branch, slow } of results) {
+    const verdictText = {
+      pass: "pass",
+      FAIL: "FAIL: over 10% slower than main",
+      recorded: "recorded only, not judged: SPEC §9.6 has a page main lacks recorded against another page of main",
+    };
+    for (const { target, main, branch, verdict: said } of results) {
       const diff = ((branch.ms - main.ms) / main.ms) * 100;
-      const verdict = slow ? "FAIL: over 10% slower than main" : "pass";
+      const label = target.pair ? `branch ${target.branch} vs main ${target.main}` : target.branch;
       console.log(
-        `${page}: main ${Math.round(main.ms)} ms · branch ${Math.round(branch.ms)} ms (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%) · ${verdict}`,
+        `${label}: main ${Math.round(main.ms)} ms · branch ${Math.round(branch.ms)} ms (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%) · ${verdictText[said]}`,
       );
       console.log(`  main LCP element: ${main.element}`);
       console.log(`  branch LCP element: ${branch.element}`);
     }
     for (const [label, output] of budgets) console.log(`dc:budget ${label}\n${output.replace(/^/gm, "  ")}`);
-    if (results.some(({ slow }) => slow)) process.exitCode = 1;
+    process.exitCode = exitCode(results.map(({ verdict }) => verdict));
   } catch (error) {
     console.error(`dc-lcp: ${error.message}`);
     process.exitCode = 1;

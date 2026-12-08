@@ -5,6 +5,9 @@
 // when a Data Center page, /pa or a /pa/{year} preloads font files, which held
 // back each page's LCP (SPEC §4), or when /pa or a /pa/{year} hides its
 // content behind Suspense (#338).
+// With --skip-missing, which dc-lcp.mjs passes on main's build alone (#418),
+// it skips, with a line, a budgeted page that out/ lacks, as main lacks a
+// page its branch adds.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -128,8 +131,13 @@ function overBudget(page, files, budget) {
 
 const pages = dcPages();
 const problems = [];
+const skipMissing = process.argv.includes("--skip-missing");
 
 for (const [page, budget] of Object.entries(JS_BUDGET)) {
+  if (skipMissing && !pages.includes(page)) {
+    console.log(`dc-budget: skipping ${page}: not in out/`);
+    continue;
+  }
   const files = loaded(page);
   console.log(
     `dc-budget: ${page} loads ${kb(sum(files))} of JavaScript (gzip, ${files.length} files) of ${kb(budget)}`,
