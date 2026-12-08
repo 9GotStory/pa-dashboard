@@ -649,6 +649,19 @@ async function checkPopulation(browser, url, hasAge) {
   return problems;
 }
 
+// Where the home page's ค่าล่าสุด is, read from the page: chart, its hourly
+// chart shows, which it does once a read has answered; heading, its heading
+// ค่าเฉลี่ย 24 ชั่วโมง is on the page, which it is not once a read has failed.
+function latestOnPage(page) {
+  return page.evaluate(
+    (chart) => ({
+      chart: !!document.querySelector(`[role="grid"][aria-label^="${chart}"]`)?.checkVisibility(),
+      heading: [...document.querySelectorAll("h3")].some((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")),
+    }),
+    HOUR_CHART,
+  );
+}
+
 // The ค่าล่าสุด rule of the home page (SPEC §9.2, F106), at WIDTH: with
 // GISTDA answered by GISTDA_ANSWERS, the ค่าล่าสุด shows, its hourly chart
 // once loaded; with GISTDA's requests aborted, as when GISTDA is down, it is
@@ -661,8 +674,7 @@ async function latestProblems(browser, url) {
   try {
     await blockTiles(answered);
     await answered.goto(url, { waitUntil: "networkidle" });
-    if (!(await answered.locator(`[role="grid"][aria-label^="${HOUR_CHART}"]`).isVisible()))
-      problems.push("the ค่าล่าสุด does not show when GISTDA answers");
+    if (!(await latestOnPage(answered)).chart) problems.push("the ค่าล่าสุด does not show when GISTDA answers");
   } finally {
     await answered.close();
   }
@@ -681,10 +693,7 @@ async function latestProblems(browser, url) {
       (route) => route.abort(),
     );
     await blocked.goto(url, { waitUntil: "networkidle" });
-    const left = await blocked.evaluate(
-      () => [...document.querySelectorAll("h3")].filter((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")).length,
-    );
-    if (left > 0) problems.push("with GISTDA blocked, the ค่าล่าสุด is still on the page");
+    if ((await latestOnPage(blocked)).heading) problems.push("with GISTDA blocked, the ค่าล่าสุด is still on the page");
   } finally {
     await blocked.close();
   }
@@ -694,8 +703,9 @@ async function latestProblems(browser, url) {
 // How long a read due on the fake clock may take to reach GISTDA's route, or
 // its answer to show on the page, in real ms
 const READ_TIMEOUT = 5_000;
-// How long, in real ms, a step waits for a read it does not expect: a read
-// due starts inside runFor, so its request reaches the route within this
+// How long, in real ms, a step waits once its reads are answered: for a read
+// it does not expect, as a read due starts inside runFor, so its request
+// reaches the route within this; and for the page to take in the answers
 const QUIET_MS = 500;
 // The reads of the ค่าล่าสุด in each state of refreshProblems, as "state n"
 const refreshCounts = [];
@@ -732,35 +742,28 @@ async function refreshProblems(browser, url) {
     while (!(await check()) && Date.now() < deadline) await sleep(100);
     return check();
   };
-  const latestState = () =>
-    page.evaluate((chart) => {
-      const grid = document.querySelector(`[role="grid"][aria-label^="${chart}"]`);
-      return {
-        shows: !!grid?.checkVisibility(),
-        gone: ![...document.querySelectorAll("h3")].some((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")),
-      };
-    }, HOUR_CHART);
   const setVisibility = (state) =>
     page.evaluate((state) => {
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
       document.dispatchEvent(new Event("visibilitychange"));
     }, state);
   // Runs act, then counts the reads it brings, expected of them: waits for
-  // those expected, QUIET_MS for any more, and for GISTDA's routes to answer
-  // or abort each request (a read sends three) before the clock moves again.
+  // those expected, for GISTDA's routes to answer or abort each request (a
+  // read sends three) before the clock moves again, then QUIET_MS.
   const step = async (state, expected, act) => {
     const before = reads;
     await act();
     await until(() => reads - before >= expected);
+    if (!(await until(() => settled === reads * 3)))
+      problems.push(`the ค่าล่าสุด's reads: ${state}: ${reads * 3 - settled} request(s) to GISTDA never answered`);
     await sleep(QUIET_MS);
-    await until(() => settled === reads * 3);
     const count = reads - before;
     refreshCounts.push(`${state} ${count}`);
     if (count !== expected) problems.push(`the ค่าล่าสุด's reads: ${state}: ${count} read(s), expected ${expected}`);
   };
-  // Whether the ค่าล่าสุด shows (want true) or is off the page (false), the problem naming state if not
+  // Whether the ค่าล่าสุด's chart shows (want true) or its heading is off the page (false), the problem naming state if not
   const expectLatest = async (state, want) => {
-    if (!(await until(async () => (await latestState())[want ? "shows" : "gone"])))
+    if (!(await until(async () => (want ? (await latestOnPage(page)).chart : !(await latestOnPage(page)).heading))))
       problems.push(`the ค่าล่าสุด's reads: ${state}: the ค่าล่าสุด ${want ? "does not show" : "is still on the page"}`);
   };
   const minutes = (n) => n * 60_000;
