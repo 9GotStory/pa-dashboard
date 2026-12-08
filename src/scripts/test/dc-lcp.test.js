@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { LIVE_PAGES, medianRun, overLiveBudget, readLcp, roundOrder, tooSlow } from "../dc-lcp.mjs";
+import {
+  LIVE_PAGES,
+  exitCode,
+  medianRun,
+  overLiveBudget,
+  readLcp,
+  roundOrder,
+  targetsFrom,
+  tooSlow,
+  verdict,
+} from "../dc-lcp.mjs";
 
 // dc-lcp.mjs (#277): the pure parts that read Lighthouse's JSON and judge
 // the SPEC §9.6 rule; those that decide on reusing main's build (#294) are
@@ -64,4 +74,41 @@ test("--live by default measures / and /pa each round under the same budget", ()
   assert.deepEqual(roundOrder(LIVE_PAGES, 2), ["/pa", "/"]);
   assert.deepEqual(roundOrder(LIVE_PAGES, 3), ["/", "/pa"]);
   assert.equal(overLiveBudget(24000), true);
+});
+
+// #418, SPEC §9.6: a page measured on both sides, or a pair branch=main for a
+// new page that main lacks, measured against another page of main.
+test("targetsFrom reads a page as itself on both sides", () => {
+  assert.deepEqual(targetsFrom(["/"]), [{ branch: "/", main: "/", pair: false }]);
+});
+
+test("targetsFrom reads /a=/b as /a on the branch against /b on main", () => {
+  assert.deepEqual(targetsFrom(["/reports/pm25=/reports/population"]), [
+    { branch: "/reports/pm25", main: "/reports/population", pair: true },
+  ]);
+});
+
+test("targetsFrom keeps the order of pages and pairs given together", () => {
+  assert.deepEqual(targetsFrom(["/reports/pm25=/reports/population", "/"]), [
+    { branch: "/reports/pm25", main: "/reports/population", pair: true },
+    { branch: "/", main: "/", pair: false },
+  ]);
+});
+
+test("targetsFrom refuses a page or either side of = not starting with /", () => {
+  for (const arg of ["reports", "/reports/pm25=reports/population", "reports/pm25=/reports", "/a=", "=/b", "/a=/b=/c"])
+    assert.throws(() => targetsFrom([arg]), new RegExp(arg.replace(/[/=]/g, "\\$&")));
+});
+
+// #418, SPEC §9.6: a pair is recorded, never judged; a page keeps the 10% rule.
+test("verdict records a pair over 10% slower than main's page, and fails a page", () => {
+  const [pair, page] = targetsFrom(["/reports/pm25=/reports/population", "/"]);
+  assert.equal(verdict(pair, 2256.53, 2051.382), "recorded");
+  assert.equal(verdict(page, 2256.53, 2051.382), "FAIL");
+  assert.equal(verdict(page, 2200, 2000), "pass");
+});
+
+test("exitCode is 0 for a pair over 10% slower and 1 once a page is", () => {
+  assert.equal(exitCode(["recorded", "pass"]), 0);
+  assert.equal(exitCode(["recorded", "FAIL"]), 1);
 });
