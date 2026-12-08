@@ -36,6 +36,13 @@
 // ค่าล่าสุด does not show; with GISTDA's requests aborted, when it is still
 // on the page, a page error comes up or the console shows an error other
 // than the browser's own line for an aborted request to GISTDA (SPEC §9.2).
+// It is opened once more with Playwright's fake clock, and the check exits 1,
+// naming the state, the reads of GISTDA and those expected, when the
+// ค่าล่าสุด is not read again every 60 minutes as SPEC §9.2 says: none at 59
+// minutes, one at 60, none while the tab is hidden and one at once on a
+// return after 60 minutes, none on a return before; or when a read GISTDA
+// does not answer leaves it on the page, or the next one does not bring it
+// back (#417). Its last line gives the reads of each state.
 // Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
 // pages, each with every rule above that the full run gives it
 // (dc-check-pages.mjs), and its last line says the run was partial, N of M
@@ -46,6 +53,7 @@
 // the one dependency CODING_STANDARDS §3 allows a node script.
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { PM25_LIVE_20261205 } from "../lib/dc/fixtures/pm25-live-20261205.ts";
 import { TABLE_PAGES, awaitingWarnings, catalogReports, shownCatalog, tablePage } from "../lib/dc/tables/index.ts";
@@ -280,14 +288,15 @@ let gistdaAnswered = 0;
 
 // A new page whose requests to GISTDA get GISTDA_ANSWERS, so no check depends
 // on GISTDA (CODING_STANDARDS §5); a path GISTDA_ANSWERS lacks is aborted,
-// which the page shows as a console error.
-async function newStubbedPage(browser, options) {
+// which the page shows as a console error, and so is every request while
+// down() is true, as when GISTDA is down.
+async function newStubbedPage(browser, options, down = () => false) {
   const page = await browser.newPage(options);
   await page.route(
     (u) => u.hostname === GISTDA_HOST,
     (route) => {
       const json = GISTDA_ANSWERS[new URL(route.request().url()).pathname];
-      if (!json) return route.abort();
+      if (!json || down()) return route.abort();
       gistdaAnswered++;
       return route.fulfill({ json, headers: { "access-control-allow-origin": "*" } });
     },
@@ -682,6 +691,110 @@ async function latestProblems(browser, url) {
   return problems;
 }
 
+// How long a read due on the fake clock may take to reach GISTDA's route, or
+// its answer to show on the page, in real ms
+const READ_TIMEOUT = 5_000;
+// How long, in real ms, a step waits for a read it does not expect: a read
+// due starts inside runFor, so its request reaches the route within this
+const QUIET_MS = 500;
+// The reads of the ค่าล่าสุด in each state of refreshProblems, as "state n"
+const refreshCounts = [];
+
+// The rule of reading the ค่าล่าสุด again (SPEC §9.2, #417), on a home page
+// of its own at WIDTH with Playwright's fake clock and GISTDA_ANSWERS: no
+// read 59 minutes after a read; one at 60 minutes, the ค่าล่าสุด still
+// showing; none while the tab is hidden past 60 minutes, then one at once on
+// its return; none on a return before 60 minutes from the last read; a read
+// GISTDA does not answer takes the ค่าล่าสุด off the page, and the next one
+// that it answers brings it back. A read is counted by its request for the
+// อำเภอ's latest value, one of the three it sends together (pm25-live.ts). A
+// problem names the state, the reads and the reads expected. The clock is
+// paused once the page has read on opening, so a step stops at the time it
+// asks and a read due starts inside it; the return to the tab then reads at a
+// known time, and each step after it ends exactly when its read is due, before
+// the read's 10-second deadline (SPEC §9.2) aborts the request on the fake
+// clock. The tab is hidden and shown by overriding document.visibilityState
+// and sending visibilitychange, which is what Pm25Latest reads.
+async function refreshProblems(browser, url) {
+  const problems = [];
+  let down = false;
+  let reads = 0;
+  // GISTDA's requests answered or aborted
+  let settled = 0;
+  const page = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } }, () => down);
+  const isGistda = (req) => new URL(req.url()).hostname === GISTDA_HOST;
+  page.on("request", (req) => isGistda(req) && new URL(req.url()).pathname === "/rest/getPm25byAmphoe" && reads++);
+  page.on("requestfinished", (req) => isGistda(req) && settled++);
+  page.on("requestfailed", (req) => isGistda(req) && settled++);
+  // Polls in real time until check() is true or READ_TIMEOUT passes; whether it is
+  const until = async (check) => {
+    const deadline = Date.now() + READ_TIMEOUT;
+    while (!(await check()) && Date.now() < deadline) await sleep(100);
+    return check();
+  };
+  const latestState = () =>
+    page.evaluate((chart) => {
+      const grid = document.querySelector(`[role="grid"][aria-label^="${chart}"]`);
+      return {
+        shows: !!grid?.checkVisibility(),
+        gone: ![...document.querySelectorAll("h3")].some((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")),
+      };
+    }, HOUR_CHART);
+  const setVisibility = (state) =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  // Runs act, then counts the reads it brings, expected of them: waits for
+  // those expected, QUIET_MS for any more, and for GISTDA's routes to answer
+  // or abort each request (a read sends three) before the clock moves again.
+  const step = async (state, expected, act) => {
+    const before = reads;
+    await act();
+    await until(() => reads - before >= expected);
+    await sleep(QUIET_MS);
+    await until(() => settled === reads * 3);
+    const count = reads - before;
+    refreshCounts.push(`${state} ${count}`);
+    if (count !== expected) problems.push(`the ค่าล่าสุด's reads: ${state}: ${count} read(s), expected ${expected}`);
+  };
+  // Whether the ค่าล่าสุด shows (want true) or is off the page (false), the problem naming state if not
+  const expectLatest = async (state, want) => {
+    if (!(await until(async () => (await latestState())[want ? "shows" : "gone"])))
+      problems.push(`the ค่าล่าสุด's reads: ${state}: the ค่าล่าสุด ${want ? "does not show" : "is still on the page"}`);
+  };
+  const minutes = (n) => n * 60_000;
+  try {
+    await blockTiles(page);
+    await page.clock.install();
+    await step("on opening", 1, () => page.goto(url, { waitUntil: "networkidle" }));
+    await expectLatest("on opening", true);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await step("hidden 61 minutes", 0, async () => {
+      await setVisibility("hidden");
+      await page.clock.runFor(minutes(61));
+    });
+    await step("back after 61 minutes hidden", 1, () => setVisibility("visible"));
+    await step("59 minutes after a read", 0, () => page.clock.runFor(minutes(59)));
+    await step("60 minutes after a read", 1, () => page.clock.runFor(minutes(1)));
+    await expectLatest("60 minutes after a read", true);
+    await step("back after 10 minutes hidden", 0, async () => {
+      await setVisibility("hidden");
+      await page.clock.runFor(minutes(10));
+      await setVisibility("visible");
+    });
+    down = true;
+    await step("a read GISTDA does not answer", 1, () => page.clock.runFor(minutes(50)));
+    await expectLatest("a read GISTDA does not answer", false);
+    down = false;
+    await step("the next read, answered", 1, () => page.clock.runFor(minutes(60)));
+    await expectLatest("the next read, answered", true);
+  } finally {
+    await page.close();
+  }
+  return problems;
+}
+
 const urlPaths = dcPages();
 const shownYear = populationYearShown();
 const hasAge = shownYear?.age.length > 0;
@@ -739,8 +852,10 @@ try {
   if (plan.home && shownYear) {
     for (const problem of await checkPopulation(browser, origin + "/", hasAge)) problems.push(`/: ${problem}`);
   }
-  if (plan.home && hasPm25)
+  if (plan.home && hasPm25) {
     for (const problem of await latestProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
+    for (const problem of await refreshProblems(browser, origin + "/")) problems.push(`/: ${problem}`);
+  }
 } catch (err) {
   // Playwright messages end in a multi-line call log; the first line names the failure.
   fail(err.message.split("\n")[0] + (partial ? `; ${partial}` : ""));
@@ -764,6 +879,9 @@ const populationResult = !shownYear
 const latestResult = hasPm25
   ? `the home page's ค่าล่าสุด shows with GISTDA answered and is gone, with no error, with GISTDA blocked (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
   : "no pm25.json, so no ค่าล่าสุด rule";
+const refreshResult = hasPm25
+  ? `the ค่าล่าสุด is read again as SPEC §9.2 says on Playwright's fake clock, its reads by state: ${refreshCounts.join(", ")}`
+  : "no pm25.json, so no rule of reading the ค่าล่าสุด again";
 const contrastResult =
   `${contrastRows.length} text(s) measured on ${contrastLoads} page(s) and width(s), ` +
   `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted`;
@@ -783,6 +901,7 @@ if (partial) {
     plan.links && linksResult,
     plan.home && populationResult,
     plan.home && latestResult,
+    plan.home && refreshResult,
     `the colour pairs of text pass WCAG AA (${contrastResult})`,
   ];
   console.log(`dc-check: ${results.filter(Boolean).join("; ")}`);
@@ -792,7 +911,7 @@ if (partial) {
     `dc-check: ${plan.pages.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
       `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
       `${unitChartResult}; ${smallTextResult}; ` +
-      `${linksResult}; ${populationResult}; ${latestResult}; ` +
+      `${linksResult}; ${populationResult}; ${latestResult}; ${refreshResult}; ` +
       `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
       `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastResult})`,
   );
