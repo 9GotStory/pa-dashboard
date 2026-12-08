@@ -102,11 +102,13 @@ export function roundOrder(pages, round) {
 
 // Each argument as the page to measure on each side: /a on both, or /a=/b for
 // /a on the branch against /b on main (#418), for a page main lacks, which
-// SPEC §9.6 has a ticket record against another page of main.
+// SPEC §9.6 has a ticket record against another page of main. The pair splits
+// at an = before a /, so a query's =, as in /reports/population?area=1, stays
+// in its page; an = outside a query is refused.
 export function targetsFrom(args) {
   return args.map((arg) => {
-    const sides = arg.split("=");
-    if (sides.length > 2 || sides.some((side) => !side.startsWith("/"))) {
+    const sides = arg.split(/=(?=\/)/);
+    if (sides.length > 2 || sides.some((side) => !side.startsWith("/") || side.split("?")[0].includes("="))) {
       throw new Error(
         `${arg}: a page is a path from the site's root, such as / or /reports, or a page of the branch=a page of main, such as /reports/pm25=/reports/population`,
       );
@@ -300,7 +302,9 @@ if (import.meta.main && process.argv[2] === "--live") {
       for (let round = 1; round <= ROUNDS; round++) {
         for (const side of roundOrder(["main", "branch"], round)) {
           const page = target[side];
-          const lcp = lighthouse(urls[side] + page, jsonFile(LIGHTHOUSE_JSON, page, side, round));
+          // A pair's files are named by both pages, so a page given alone too keeps its own.
+          const name = target.pair ? `${target.branch}=${target.main}` : page;
+          const lcp = lighthouse(urls[side] + page, jsonFile(LIGHTHOUSE_JSON, name, side, round));
           console.log(`dc-lcp: ${page} round ${round} ${side} ${Math.round(lcp.ms)} ms`);
           runs[side].push(lcp);
         }
@@ -318,11 +322,11 @@ if (import.meta.main && process.argv[2] === "--live") {
       FAIL: "FAIL: over 10% slower than main",
       recorded: "recorded only, not judged: SPEC §9.6 has a page main lacks recorded against another page of main",
     };
-    for (const { target, main, branch, verdict } of results) {
+    for (const { target, main, branch, verdict: said } of results) {
       const diff = ((branch.ms - main.ms) / main.ms) * 100;
-      const pages = target.pair ? `branch ${target.branch} vs main ${target.main}` : target.branch;
+      const label = target.pair ? `branch ${target.branch} vs main ${target.main}` : target.branch;
       console.log(
-        `${pages}: main ${Math.round(main.ms)} ms · branch ${Math.round(branch.ms)} ms (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%) · ${verdictText[verdict]}`,
+        `${label}: main ${Math.round(main.ms)} ms · branch ${Math.round(branch.ms)} ms (${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%) · ${verdictText[said]}`,
       );
       console.log(`  main LCP element: ${main.element}`);
       console.log(`  branch LCP element: ${branch.element}`);

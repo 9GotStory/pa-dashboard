@@ -95,9 +95,21 @@ test("targetsFrom keeps the order of pages and pairs given together", () => {
   ]);
 });
 
+test("targetsFrom keeps the = of a query, splitting a pair at the = before its /", () => {
+  assert.deepEqual(targetsFrom(["/reports/population?area=1"]), [
+    { branch: "/reports/population?area=1", main: "/reports/population?area=1", pair: false },
+  ]);
+  assert.deepEqual(targetsFrom(["/reports/pm25?by=area=/reports/population?by=area"]), [
+    { branch: "/reports/pm25?by=area", main: "/reports/population?by=area", pair: true },
+  ]);
+});
+
 test("targetsFrom refuses a page or either side of = not starting with /", () => {
   for (const arg of ["reports", "/reports/pm25=reports/population", "reports/pm25=/reports", "/a=", "=/b", "/a=/b=/c"])
-    assert.throws(() => targetsFrom([arg]), new RegExp(arg.replace(/[/=]/g, "\\$&")));
+    assert.throws(
+      () => targetsFrom([arg]),
+      (error) => error.message.startsWith(`${arg}: `),
+    );
 });
 
 // #418, SPEC §9.6: a pair is recorded, never judged; a page keeps the 10% rule.
@@ -108,7 +120,8 @@ test("verdict records a pair over 10% slower than main's page, and fails a page"
   assert.equal(verdict(page, 2200, 2000), "pass");
 });
 
-test("exitCode is 0 for a pair over 10% slower and 1 once a page is", () => {
-  assert.equal(exitCode(["recorded", "pass"]), 0);
-  assert.equal(exitCode(["recorded", "FAIL"]), 1);
+test("exitCode is 0 for a pair over 10% slower than main's page, and 1 for a page", () => {
+  const [pair, page] = targetsFrom(["/reports/pm25=/reports/population", "/"]);
+  assert.equal(exitCode([verdict(pair, 2256.53, 2051.382), verdict(page, 2000, 2000)]), 0);
+  assert.equal(exitCode([verdict(pair, 2256.53, 2051.382), verdict(page, 2256.53, 2051.382)]), 1);
 });
