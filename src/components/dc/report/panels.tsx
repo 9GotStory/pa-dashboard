@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatCount } from "@/lib/dc/format";
-import type { Period, Totals, TrendPoint, UnitTotals } from "@/lib/dc/types";
+import type { Period, Totals, TrendPoint, UnitCount, UnitTotals } from "@/lib/dc/types";
 import CountChart from "../charts/CountChart";
 import PeriodChart from "../charts/PeriodChart";
 import TrendChart from "../charts/TrendChart";
@@ -8,7 +8,6 @@ import TrendList from "../charts/TrendList";
 import UnitChart from "../charts/UnitChart";
 import ScrollBox from "../ScrollBox";
 import { PERIOD_LABELS, pctText } from "./labels";
-import type { UnitCount } from "./resultsText";
 
 // กราฟ A–C of SPEC §9.4 and the counts of a ด้าน, each in its box with a title
 // and a key.

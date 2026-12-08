@@ -134,12 +134,6 @@ const eslintConfig = defineConfig([
     files: ["src/components/dc/pm25/Pm25Calendar.tsx"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, exportedType, plainBar] },
   },
-  // UnitCount is a type of countsBy's own result, exported here since F57,
-  // before the rule reached components: the one file left to move.
-  {
-    files: ["src/components/dc/report/resultsText.ts"],
-    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, plainBar] },
-  },
   {
     files: ["src/lib/dc/snapshot.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [paFiles] }] },

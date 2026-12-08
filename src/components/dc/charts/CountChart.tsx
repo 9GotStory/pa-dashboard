@@ -1,5 +1,5 @@
 import { formatCount } from "@/lib/dc/format";
-import type { UnitCount } from "../report/resultsText";
+import type { UnitCount } from "@/lib/dc/types";
 import { BarRect } from "./Bar";
 import UnitList from "./UnitList";
 

@@ -1,10 +1,6 @@
 import { reportCsv } from "@/lib/dc/csv";
-import type { Cell, DcCatalog, DcReport, ReportQuery, Totals, UnitTotals } from "@/lib/dc/types";
-import type { countsBy } from "@/lib/dc/values";
+import type { Cell, DcCatalog, DcReport, ReportQuery, Totals, UnitCount, UnitTotals } from "@/lib/dc/types";
 import { UNIT_LABELS, areaLabel, describe, goalText, passText, pctText } from "./labels";
-
-/** The count of a ตำบล or หน่วยบริการ, as countsBy gives it */
-export type UnitCount = NonNullable<ReturnType<typeof countsBy>>[number];
 
 /**
  * The text of results compared by ตำบล or หน่วยบริการ (SPEC §9.4): the

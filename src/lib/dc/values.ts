@@ -21,6 +21,7 @@ import type {
   ReportSort,
   Totals,
   TrendPoint,
+  UnitCount,
   UnitTotals,
 } from "./types";
 
@@ -344,7 +345,7 @@ export function countsBy(
   column: string,
   query: Pick<ReportQuery, "area" | "by">,
   names: Pick<DcCatalog, "areas" | "hospitals">,
-): { key: string; name: string; count: number }[] | null {
+): UnitCount[] | null {
   const cols = countColumns(column);
   if (!collected(block, cols)) return null;
   return unitRows(block, query, names).map(({ key, name, rows }) => ({
