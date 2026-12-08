@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/dc/format";
+import type { UnitCount } from "@/lib/dc/types";
 import ScrollBox from "../ScrollBox";
-import type { UnitCount } from "./resultsText";
 
 /**
  * จำนวนรายการ of each ตำบล or หน่วยบริการ (unitLabel) with the total row

@@ -1100,6 +1100,13 @@ export interface UnitTotals {
   totals: Totals;
 }
 
+/** ยอดนับของตำบลหรือหน่วยบริการหนึ่ง ตามที่ countsBy คืน (§4.4) */
+export interface UnitCount {
+  key: string;                   // รหัสตำบล 6 หลัก หรือ hospcode
+  name: string;
+  count: number;
+}
+
 /** ค่าของปีหนึ่งในแนวโน้ม (§4.4) */
 export interface TrendPoint {
   b_year: string;

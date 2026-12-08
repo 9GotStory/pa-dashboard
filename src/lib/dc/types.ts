@@ -149,6 +149,13 @@ export interface UnitTotals {
   totals: Totals;
 }
 
+/** The count of one tambon or hospital, as countsBy gives it (SCHEMA §4.4) */
+export interface UnitCount {
+  key: string; // 6-digit tambon code or hospcode
+  name: string;
+  count: number;
+}
+
 /** One year of a trend (SCHEMA §4.4) */
 export interface TrendPoint {
   b_year: string;
