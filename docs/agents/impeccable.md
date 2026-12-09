@@ -1,12 +1,12 @@
 # impeccable
 
-How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs` → `/to-tickets` → `/implement`) on the Data Center, `/pa` and `/sync`. Decided in the grill of 9 Dec 2569 (F108, #426); the reason DESIGN.md sits below SPEC is ADR-0021. What this file says `impeccable` does was read from its v4.13.1 files in `~/.claude/skills/impeccable/` on 9 Dec 2569 (`SKILL.md`, and in `reference/`: `init.md`, `document.md`, `critique.md`, `audit.md`, `live-setup.md`, `generate.md`, `hooks.md`); after an upgrade, check those before relying on it.
+How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs` → `/to-tickets` → `/implement`) on the Data Center, `/pa` and `/sync`. Decided in the grill of 9 Dec 2569 (F108, #426); the reason DESIGN.md sits below SPEC is ADR-0021. What this file says `impeccable` does was read from its v4.13.1 files in `~/.claude/skills/impeccable/` on 9 Dec 2569 (`SKILL.md`, and in `reference/`: `init.md`, `document.md`, `critique.md`, `audit.md`, `live-setup.md`, `generate.md`, `hooks.md`, and from the Track Q retro `distill.md`, `craft.md`, `doctor.md`); after an upgrade, check those before relying on it.
 
 ## Authority
 
 - SPEC §9 and the ADRs are the contract for the look. DESIGN.md at the root is a record derived from the code (`@theme` in `src/app/globals.css` and the components in use), made by `/impeccable document` (F109). When DESIGN.md, `impeccable`'s advice or its detector disagree with SPEC, an ADR or CODING_STANDARDS, those win.
 - One DESIGN.md covers both: the Data Center's `dc-*` tokens, and PA's part, which uses `brand-*` in the V7.6 tones and never `dc-*` (ADR-0019).
-- A ticket that changes a token or the look updates DESIGN.md in the same PR.
+- A ticket that changes a token or the look updates DESIGN.md in the same PR: CODING_STANDARDS §4 has the rule, and `npm run lint` checks the colours.
 - The designs in `docs/reference/` stay the look reference, as CLAUDE.md's docs map says.
 - PRODUCT.md holds the product facts `impeccable` asks for (made by `/impeccable init` in F108) and points to README, GLOSSARY and SPEC for the rest. It records no colours, fonts or look.
 
@@ -25,8 +25,8 @@ How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs`
 
 | Group | Commands | Rule |
 |---|---|---|
-| Use in a ticket | `critique`, `audit`, `polish`, `layout`, `typeset`, `clarify`, `adapt`, `harden`, `optimize`, `onboard`, `shape`, `document` | Within the ticket's scope and the files it may change |
-| Grill first | `bolder`, `quieter`, `colorize`, `delight`, `overdrive`, `animate`, `extract`, and new work: a new look or a replaced visual world | Each changes the design system, moves away from V7.6 or touches ADR-0018's motion rules, so it needs `/grill-with-docs` and an ADR before a ticket runs it |
+| Use in a ticket | `critique`, `audit`, `polish`, `layout`, `typeset`, `clarify`, `adapt`, `harden`, `optimize`, `onboard`, `shape`, `document`, `doctor` | Within the ticket's scope and the files it may change · `doctor` reports first, and its repairs leave the hook off |
+| Grill first | `bolder`, `quieter`, `colorize`, `delight`, `overdrive`, `animate`, `extract`, `distill`, and new work (`craft`): a new look or a replaced visual world | Each changes the design system, moves away from V7.6, touches ADR-0018's motion rules or removes what SPEC §9 puts on a page (Track O decided the report pages' declutter), so it needs `/grill-with-docs` and an ADR before a ticket runs it |
 | Unused | `live`, `generate`, `npx impeccable login` | `live` and `generate` inject a script into the app's code while it runs on a dev server, where `npm run dev` talks to the production GAS · `login` sends critiques and audits to an outside account |
 
 `init` asks to sign in when not signed in; skip that line.
@@ -60,4 +60,5 @@ The design detector hook stays off: `impeccable hooks on` is not run. Reconsider
 ## Cautions
 
 - JavaScript budget: the home page used 169.9 of 170 KB at `main` 8b65515 (9 Dec 2569), so a fix there that adds JavaScript is likely to fail `npm run dc:budget`.
+- `impeccable context` prints each kind of `CONTEXT_STALE` once per project, then stays quiet about it (seen in F109, 9 Dec 2569), keeping the time in `~/.impeccable/staleness-check.json`. To check again after editing DESIGN.md, write `.impeccable/design.json` again too (else it reports `design-sidecar-stale`), and delete this repo's entry in that file.
 - Contrast is measured with `npm run dc:contrast` and `npm run dc:check` (SPEC §9.1). `impeccable`'s contrast reads are a hint; those two are the evidence.
