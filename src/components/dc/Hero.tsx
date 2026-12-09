@@ -113,7 +113,7 @@ export default function Hero({ hasComparison, hasPm25 }: { hasComparison: boolea
             </p>
             <div className="mt-4 h-px w-25 bg-dc-highlight-soft/75" />
           </div>
-          {hasPm25 ? <HeroPm25>{tagline}</HeroPm25> : tagline}
+          {hasPm25 ? <HeroPm25 fallback={tagline} /> : tagline}
         </div>
       </div>
     </section>

@@ -19,14 +19,14 @@ const BONE = "rounded bg-dc-highlight-soft/20";
  * changed on 9 Dec 2569), from the page's one result of GISTDA's reads
  * (usePm25Live), with its time and a link to the คุณภาพอากาศ section: a
  * short line in the strip of art below lg, a block in place of the tagline
- * (children) from lg. No level, colour or advice. Until the first read
+ * (fallback) from lg. No level, colour or advice. Until the first read
  * answers, its place is kept with grey blocks that dim and come back (still
  * for a viewer who asks for reduced motion); when a read fails, the Hero is
  * as before: the tagline, and no text in the strip.
  */
-export default function HeroPm25({ children }: { children: ReactNode }) {
+export default function HeroPm25({ fallback }: { fallback: ReactNode }) {
   const live = usePm25Live();
-  if (live === null) return children;
+  if (live === null) return fallback;
   return (
     <div aria-hidden={live ? undefined : true} className="relative lg:mt-4">
       {!live && <Skeleton />}
