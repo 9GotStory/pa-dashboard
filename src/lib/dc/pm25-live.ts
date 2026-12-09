@@ -1,8 +1,10 @@
 // The reader of the home page's ค่าล่าสุด (SPEC §9.2, ADR-0020): the three
 // endpoints of GISTDA's open data list (SCHEMA §12.1), read straight from the
-// browser, as the values the page shows. The one module of src/lib/dc/ that
-// fetches from another site (CODING_STANDARDS §4); fetch comes in from the
-// caller, so tests pass a stub. No React, no DOM.
+// browser, as the values the page shows, and the one result of those reads
+// that every part of the page showing them shares. The one module of
+// src/lib/dc/ that fetches from another site (CODING_STANDARDS §4); fetch and
+// the page whose tab it watches come in from the caller, so tests pass stubs.
+// No React.
 
 import { pm25Level, pm25MonthName, pm25Over, pm25Round } from "./pm25-level";
 import type { Pm25Live } from "./types";
@@ -50,10 +52,14 @@ function pairsOf(list: unknown): { at: string; value: number }[] {
   });
 }
 
+// How often the ค่าล่าสุด is read again while the tab shows; a return to the
+// tab reads at once when the last read is older than this (SPEC §9.2)
+const REFRESH_MS = 60 * 60 * 1000;
+
 /**
  * GISTDA's ค่าล่าสุด of อำเภอสอง: the ค่าเฉลี่ย 24 ชั่วโมง, the latest hour,
- * the 24 hours ending on it and the 3 hours of forecast; or null, to hide
- * them, when a request fails or an answer is not as SCHEMA §12.1 says. Never
+ * the 24 hours ending on it and the 3 hours of forecast; or null, ดึงไม่สำเร็จ,
+ * when a request fails or an answer is not as SCHEMA §12.1 says. Never
  * throws.
  */
 export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25Live | null> {
@@ -62,6 +68,60 @@ export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25
   } catch {
     return null;
   }
+}
+
+/**
+ * The ค่าล่าสุด of a page, read by readPm25Live for all its parts at once, so
+ * one opening of the page sends GISTDA one set of requests (SPEC §9.2): on
+ * the first subscribe, every 60 minutes while page's tab shows, and at once
+ * on a return to the tab after 60 minutes. A read that fails puts null in
+ * place of the value it had; the next that answers puts the value back.
+ * get(): undefined until the first read answers, then the last read's
+ * result. subscribe(): the first listener starts the reads, the last one's
+ * removal stops them.
+ */
+export function pm25LiveFeed(
+  fetch: typeof globalThis.fetch,
+  page: EventTarget & { visibilityState: DocumentVisibilityState },
+) {
+  let state: Pm25Live | null | undefined;
+  let readAt = -Infinity;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new Set<() => void>();
+  const visible = () => page.visibilityState === "visible";
+  // A read due in 60 minutes happens if the tab shows then; a hidden tab reads on its return
+  const due = () => visible() && read();
+  const read = () => {
+    readAt = Date.now();
+    clearTimeout(timer);
+    timer = setTimeout(due, REFRESH_MS);
+    void readPm25Live(fetch).then((answer) => {
+      state = answer;
+      for (const listener of listeners) listener();
+    });
+  };
+  const onVisibility = () => {
+    if (visible() && Date.now() - readAt >= REFRESH_MS) read();
+  };
+  return {
+    get: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      if (listeners.size === 1) {
+        page.addEventListener("visibilitychange", onVisibility);
+        // A read at once, or, subscribed again within 60 minutes of one, when it is due
+        const wait = readAt + REFRESH_MS - Date.now();
+        if (wait > 0) timer = setTimeout(due, wait);
+        else read();
+      }
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size > 0) return;
+        clearTimeout(timer);
+        page.removeEventListener("visibilitychange", onVisibility);
+      };
+    },
+  };
 }
 
 /** The JSON of an endpoint; throws when the request fails, is aborted, or the answer is not 2xx or not GISTDA's status 200 */

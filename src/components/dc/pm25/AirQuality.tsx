@@ -34,7 +34,7 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
       <p className="text-sm text-dc-text-secondary">
         ค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) เป็นค่าประมาณของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ
       </p>
-      {/* The ค่าล่าสุด before the trend: to its left from lg, above it on a phone; hidden, the trend fills the row */}
+      {/* The ค่าล่าสุด before the trend: to its left from lg, above it on a phone; one line when its read fails, the trend as wide */}
       <div className="mt-3 flex flex-col rounded-[10px] border border-dc-border-subtle bg-dc-surface lg:flex-row">
         <Pm25Latest />
         <div className="min-w-0 flex-1 px-4 py-4 sm:px-5">
