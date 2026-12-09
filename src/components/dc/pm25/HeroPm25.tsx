@@ -30,6 +30,7 @@ export default function HeroPm25({ children }: { children: ReactNode }) {
   return (
     <div aria-hidden={live ? undefined : true} className="relative lg:mt-4">
       {!live && <Skeleton />}
+      {/* On the art's own ground, so no dot of its pattern lies under a letter (WCAG AA, dc:check) */}
       <div
         className={`flex flex-wrap items-center gap-x-4 bg-dc-brand-dark-surface text-[13px] leading-[1.6] text-dc-highlight-soft lg:block ${live ? "" : "invisible"}`}
       >
@@ -43,7 +44,11 @@ export default function HeroPm25({ children }: { children: ReactNode }) {
           </span>
           <span className="block whitespace-nowrap text-dc-highlight-soft/75">{live ? pm25At(live.at) : BLANK}</span>
         </p>
-        <PressA href="#air-title" className="inline-flex min-h-11 items-center gap-1 font-bold hover:underline lg:mt-1">
+        {/* Its focus ring in Selection Mint: the site's Leaf Accent ring is 1.8:1 on Hero Forest, under 3:1 */}
+        <PressA
+          href="#air-title"
+          className="inline-flex min-h-11 items-center gap-1 font-bold hover:underline focus-visible:outline-dc-highlight-soft lg:mt-1"
+        >
           ดูคุณภาพอากาศ
           <ChevronRight aria-hidden="true" className="size-4" />
         </PressA>
