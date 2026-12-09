@@ -21,7 +21,8 @@ type Drawn = {
 const PATH =
   "fill-dc-brand-accent stroke-dc-brand-primary focus-visible:outline-hidden data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
 const PLAIN: L.PathOptions = { weight: 1.9, opacity: 1, fillOpacity: 0.25 };
-const FADED: L.PathOptions = { weight: 1.9, opacity: 0.4, fillOpacity: 0.1 };
+// A faded outline keeps 3:1 on the page and on OSM's land (WCAG 1.4.11): its ตำบล is still a button.
+const FADED: L.PathOptions = { weight: 1.9, opacity: 0.7, fillOpacity: 0.1 };
 const HOVER: L.PathOptions = { weight: 2.7, opacity: 1, fillOpacity: 0.42 };
 const SELECTED: L.PathOptions = { weight: 3.5, opacity: 1, fillOpacity: 0.55 };
 
