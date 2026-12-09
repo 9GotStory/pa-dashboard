@@ -67,7 +67,7 @@ export default function Home() {
 
   return (
     <>
-      <Hero hasComparison={population !== null} />
+      <Hero hasComparison={population !== null} hasPm25={pm25 !== null} />
 
       {/* The อำเภอ's population and its เขตการปกครอง, read-only text in one strip; without population, the เขตการปกครอง alone as in phase 1 */}
       <section aria-labelledby="overview-title" className="mb-8 sm:mb-10">

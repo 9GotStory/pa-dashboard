@@ -4,8 +4,8 @@ import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
-import { PM25_LEVELS, pm25Date } from "@/lib/dc/pm25-level";
-import { pm25Hour } from "@/lib/dc/pm25-live";
+import { PM25_LEVELS } from "@/lib/dc/pm25-level";
+import { pm25At } from "@/lib/dc/pm25-live";
 import { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
 import usePm25Live from "./usePm25Live";
 
@@ -58,7 +58,7 @@ export default function Pm25Latest() {
         <h3 className="flex flex-col font-prompt text-base font-semibold text-dc-brand-deep sm:flex-row sm:items-baseline sm:gap-2">
           ค่าเฉลี่ย 24 ชั่วโมง
           <span className="font-dc text-xs font-normal whitespace-nowrap text-dc-text-secondary">
-            {live ? `ณ ${pm25Hour(live.at)} · ${pm25Date(live.at.slice(0, 10))}` : BLANK}
+            {live ? pm25At(live.at) : BLANK}
           </span>
         </h3>
         <p className="mt-2 font-prompt text-[48px] leading-none font-bold whitespace-nowrap text-dc-brand-deep tabular-nums sm:text-[56px]">

@@ -6,7 +6,7 @@
 // the page whose tab it watches come in from the caller, so tests pass stubs.
 // No React.
 
-import { pm25Level, pm25MonthName, pm25Over, pm25Round } from "./pm25-level";
+import { pm25Date, pm25Level, pm25MonthName, pm25Over, pm25Round } from "./pm25-level";
 import type { Pm25Live } from "./types";
 
 const REST = "https://pm25.gistda.or.th/rest/";
@@ -178,6 +178,14 @@ async function read(fetch: typeof globalThis.fetch): Promise<Pm25Live> {
 /** The hour of a time of Pm25Live as the page writes it, "13:00 น." */
 export function pm25Hour(at: string): string {
   return `${at.slice(11, 16)} น.`;
+}
+
+/**
+ * The time of a value of Pm25Live as the Hero and the ค่าล่าสุด give it (SPEC
+ * §9.2), "ณ 13:00 น. · 3 ธ.ค. 2569"
+ */
+export function pm25At(at: string): string {
+  return `ณ ${pm25Hour(at)} · ${pm25Date(at.slice(0, 10))}`;
 }
 
 /**

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PM25_LIVE_20261203 } from "./fixtures/pm25-live-20261203";
 import { PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
-import { pm25Hour, pm25HourLabel, pm25LiveFeed, readPm25Live } from "./pm25-live";
+import { pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, readPm25Live } from "./pm25-live";
 
 // FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
 // §12.1), with a fetch stub that answers GISTDA's three endpoints from the
@@ -101,6 +101,8 @@ test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTD
   assert.ok(live);
   assert.equal(live.at, "2026-12-03T13:00");
   assert.equal(pm25Hour(live.at), "13:00 น.");
+  // The time the Hero and the ค่าล่าสุด give their values, a Thai date (SPEC §9.2)
+  assert.equal(pm25At(live.at), "ณ 13:00 น. · 3 ธ.ค. 2569");
   assert.deepEqual(
     { avg24: live.avg24, level: live.level, over: live.over, last_hour: live.last_hour },
     { avg24: 24.5, level: 2, over: false, last_hour: 19.7 },
