@@ -1,6 +1,6 @@
 # FEATURES — Song Health Data Center เฟส 1 และเฟส 2
 
-> สถานะ: ร่าง v1.1 · 3 ธ.ค. 2569 · คู่กับ [SPEC.md](SPEC.md) v1.1 และ [SCHEMA.md](SCHEMA.md) v1.0 · คำศัพท์ตาม [GLOSSARY.md](GLOSSARY.md) · เฟส 1 คือ Track A–E (F01–F22) เฟส 2 คือ Track F (F23–F29) · หน้าแรกตาม V7.6 คือ Track G (F30–F37) · หน้ารายงานสุขภาพตาม V1.4 คือ Track H (F38–F42) · ประชากรรายหมู่บ้านคือ Track I (F43–F47) · หน้ารายงานตาม V0.4.2 คือ Track J (F48–F64) · รายงานประชากรคือ Track K (F65–F71) · มุมมองที่เพิ่มของหน้ารายงานคือ Track L (F72–F75) · งานดูแลระบบบนหน้า `/sync` คือ Track M (F76–F79) · PA render ตอน build และ PA ปีที่ปิดแล้วคือ Track N (F80–F86) · motion การบอกสถานะ การลดความรกของหน้ารายงาน และ PA ใต้กรอบของ Data Center คือ Track O (F87–F99) · PM2.5 จาก GISTDA คือ Track P (F100–F107)
+> สถานะ: ร่าง v1.1 · 9 ธ.ค. 2569 · คู่กับ [SPEC.md](SPEC.md) v1.1 และ [SCHEMA.md](SCHEMA.md) v1.0 · คำศัพท์ตาม [GLOSSARY.md](GLOSSARY.md) · เฟส 1 คือ Track A–E (F01–F22) เฟส 2 คือ Track F (F23–F29) · หน้าแรกตาม V7.6 คือ Track G (F30–F37) · หน้ารายงานสุขภาพตาม V1.4 คือ Track H (F38–F42) · ประชากรรายหมู่บ้านคือ Track I (F43–F47) · หน้ารายงานตาม V0.4.2 คือ Track J (F48–F64) · รายงานประชากรคือ Track K (F65–F71) · มุมมองที่เพิ่มของหน้ารายงานคือ Track L (F72–F75) · งานดูแลระบบบนหน้า `/sync` คือ Track M (F76–F79) · PA render ตอน build และ PA ปีที่ปิดแล้วคือ Track N (F80–F86) · motion การบอกสถานะ การลดความรกของหน้ารายงาน และ PA ใต้กรอบของ Data Center คือ Track O (F87–F99) · PM2.5 จาก GISTDA คือ Track P (F100–F107) · `impeccable` ร่วมกับ workflow ของ matt คือ Track Q (F108–F109)
 > รายการงานเรียงตามลำดับที่ต้องทำ แต่ละข้อมีเกณฑ์ตรวจรับที่ทดสอบได้ งานจะถือว่าเสร็จเมื่อผ่านเกณฑ์ ไม่ใช่เมื่อเขียนโค้ดเสร็จ
 > ต้นแบบหน้าจอ: R6 อยู่ที่ `docs/reference/song-health-data-center-review-03-epi-real-response-r6.html` (`/reports/{id}` และ `/reports` ก่อน Track H) · V7.6 อยู่ที่ `docs/reference/v7-6/` (หน้าแรกและสีของทุกหน้า, ADR-0012) · V1.4 อยู่ที่ `docs/reference/reports-v1-4/` (`/reports`, ADR-0013) · V0.4.2 อยู่ที่ `docs/reference/report-detail-v0-4-2/` (`/reports/{id}` ตั้งแต่ Track J, ADR-0015) · PM2.5 V0.2 อยู่ที่ `docs/reference/pm25-v0-2/` (ส่วนคุณภาพอากาศของหน้าแรกและ `/reports/pm25`, ADR-0020)
 
@@ -14,8 +14,9 @@
 - ต่อ ticket: `/implement` ซึ่งเรียก `tdd` และ `code-review` เองตอนจบ (ไม่ต้องสั่งซ้ำ) โดย `tdd` เขียนเทสต์เฉพาะ seam ที่ตกลงใน CODING_STANDARDS §5 และ `code-review` เทียบ `CODING_STANDARDS.md` → `pr` (body มี Summary, Evidence, Merge Danger และ `Closes #<issue>`) · ขั้นที่ต้องมีคนทำเอง (F12 รันกับชีตจริง, F21 ตั้ง Cloudflare, F22 เปิด Pages ใหม่) ใช้ `/wizard` นำทีละขั้นและบันทึกผลใน issue
 - ใบที่ grill ใส่เงื่อนไขให้ตัดทิ้งได้ (เช่น "ตัดออกถ้าเส้นเริ่มช้าหรือกระพริบ") ทำ spike ทิ้งระหว่าง grill แล้วให้ผู้ใช้ดูก่อน `/to-tickets` · F94 ทำครบทั้งใบแล้วถูกตัด ทั้งที่ SPEC §9.1 (ชุด feature ของ Motion โหลดทีหลัง และ HTML ไม่ซ่อนส่วนใดเพื่อรอ animation) บอกได้ล่วงหน้าว่าเส้นจะแสดง หาย แล้ววาดใหม่ (retro ของ Track O)
 - ข้อที่ spec เขียนว่า "ยังไม่รู้" และฝากให้ ticket ท้าย Track วัด: เมื่อได้ผลวัดที่ขัดกับกฎใน SPEC หรือ SCHEMA ให้ยกให้ผู้ใช้ตัดสินทันทีด้วย `/grill-with-docs` ไม่ฝากไว้ใน comment ของ ticket ตรวจรับ · Track P วัดเวลาที่ GISTDA ปิดค่าของวันได้ตั้งแต่ 4 ธ.ค. 2569 ระหว่าง F102 และรู้ตอนนั้นว่ากฎ rebuild พาค่าจาก 23 ชั่วโมงขึ้นเว็บ แต่ตัดสินเมื่อ 6 ธ.ค. ใน F107 หลัง F103–F106 เสร็จ จึงต้อง deploy GAS อีกรอบ (#407, #408) (retro ของ Track P)
-- ใบเอกสารของ Track (F30, F38, F43, F49, F65, F72, F76, F80, F87, F100) ตรวจที่เหล่านี้ทุกครั้ง และ `/to-tickets` ใส่รายการนี้ใน ticket: SPEC §2 และข้อตัดสินใจใน §15 · SCHEMA · CODING_STANDARDS §2, §4 และ §5 · แถวใน GLOSSARY ที่ Track ทำให้ไม่จริง · หมายเหตุสถานะของ ADR ที่ถูกแทนหรือแก้ พร้อมเลข D ของ ADR ใหม่ · Docs map ของ CLAUDE.md (`npm run lint` ล้มเมื่อโฟลเดอร์ใต้ `docs/reference/` ไม่มีชื่อในนั้น) · path ที่ `dc:compare` ต้องรับ · ขั้นสุดท้าย: body ของ ticket ลูกเหลือ "What to build" กับชื่อหัวข้อใน FEATURES (`docs/agents/issue-tracker.md`) · F100 เขียนรายการเอง และ reviewer สองตัวพบข้อที่ต้องแก้ 12 ข้อ ส่วนใหญ่เป็นที่ที่รายการไม่มี (retro ของ Track P)
+- ใบเอกสารของ Track (F30, F38, F43, F49, F65, F72, F76, F80, F87, F100, F108) ตรวจที่เหล่านี้ทุกครั้ง และ `/to-tickets` ใส่รายการนี้ใน ticket: SPEC §2 และข้อตัดสินใจใน §15 · SCHEMA · CODING_STANDARDS §2, §4 และ §5 · แถวใน GLOSSARY ที่ Track ทำให้ไม่จริง · หมายเหตุสถานะของ ADR ที่ถูกแทนหรือแก้ พร้อมเลข D ของ ADR ใหม่ · Docs map ของ CLAUDE.md (`npm run lint` ล้มเมื่อโฟลเดอร์ใต้ `docs/reference/` ไม่มีชื่อในนั้น) · path ที่ `dc:compare` ต้องรับ · ขั้นสุดท้าย: body ของ ticket ลูกเหลือ "What to build" กับชื่อหัวข้อใน FEATURES (`docs/agents/issue-tracker.md`) · F100 เขียนรายการเอง และ reviewer สองตัวพบข้อที่ต้องแก้ 12 ข้อ ส่วนใหญ่เป็นที่ที่รายการไม่มี (retro ของ Track P)
 - คำถามที่บล็อกเกณฑ์ตรวจรับข้อเดียว: ทำข้อที่ไม่ขึ้นกับคำตอบให้เสร็จก่อนแล้วค่อยถาม · F103 หยุดรอคำตอบเรื่องสเปรดชีต 7 ชั่วโมง 53 นาที ทั้งที่อีก 5 ขั้นไม่ขึ้นกับคำตอบ (retro ของ Track P)
+- งานหน้าตาด้วย skill `impeccable` (ขอบเขต คำสั่งที่ใช้ได้และไม่ใช้ ขั้น `audit` ใน `/implement` และโหมดของหน้า) ตาม `docs/agents/impeccable.md` · DESIGN.md เป็นบันทึกที่ได้มาจากโค้ด เมื่อขัดกันให้ถือ SPEC §9 และ ADR (ADR-0021)
 - หลังปิด Track แต่ละชุดรัน `/retro` และนำสิ่งที่เรียนรู้มาแก้ไฟล์นี้หรือ ADR ไม่ใช่จำไว้เฉย ๆ
 - งานทั้งหมดเป็นรูป expand–contract: Track A–C ขยาย (GAS รับทั้งแบบเก่าและใหม่, ชีตเพิ่ม, snapshot เพิ่ม) · Track D ย้ายผู้ใช้ (เว็บอ่าน snapshot, PA ไป `/pa`) · Track E หด (GitHub Pages เหลือ stub) จึงอย่ารวม ticket ข้าม Track เป็นใบเดียว
 
@@ -1760,6 +1761,48 @@
   5. `/` และ `/reports/pm25` ไม่เลื่อนแนวนอนที่ 320px
   6. หน้า Executions ของ Apps Script ไม่มีรอบที่ล้มใน 24 ชั่วโมง และเวลารันรวมของ trigger ต่อวันอยู่ในโควตา
   7. บันทึกผลพร้อมภาพใน issue นี้ แล้วรัน `/retro` ของ Track P
+
+---
+
+## Track Q: impeccable ร่วมกับ workflow ของ matt
+
+- ไม่มี spec issue: ข้อตัดสินใจของ grill 9 ธ.ค. 2569 อยู่ใน body ของ F108 (#426) · เหตุผลใน ADR-0021 (D20) · กติกาการใช้ใน `docs/agents/impeccable.md` · ไม่มีต้นแบบหน้าจอใหม่ ต้นแบบใน `docs/reference/` ยังเป็นแบบอ้างอิงด้านหน้าตา · Track Q ไม่แก้ค่า token โค้ด หรือหน้าตาใด ๆ · ticket F108–F109 มี "ขึ้นกับ" เป็น blocking relationship ของ GitHub
+- ขั้นตอนทำงานและกติกาโค้ดเหมือนเฟส 1 (ส่วน "กติกา" ข้างบน) และเพิ่มข้อเหล่านี้:
+  - **ด่าน:** ทั้งสองใบเป็นงานเอกสาร ผ่าน `npm run lint` · `git status` หลังรัน `impeccable` ไม่มีไฟล์ใต้ `.impeccable/`
+  - **คำสั่ง:** ไม่ใช้ `live`, `generate` และ `npx impeccable login` (`docs/agents/impeccable.md`)
+- ลำดับ: F108 ก่อน · F109 ขึ้นกับ F108 · หลังปิด F109 รัน `/retro` ของ Track Q แล้วผู้ใช้สั่ง `critique` ทีละหน้า
+
+| F | ชื่อ | ขึ้นกับ | issue |
+|---|---|---|---|
+| F108 | เอกสาร Track Q: impeccable ร่วมกับ workflow ของ matt ใน ADR-0021, CLAUDE.md, docs/agents และ FEATURES | — | #426 |
+| F109 | DESIGN.md จากโค้ดของ Data Center และ PA ด้วย `/impeccable document` | F108 | #427 |
+
+### F108 เอกสาร Track Q
+
+- **ทำ:** ใน branch `feat/F108-impeccable-docs` เขียน ADR-0021 และแถว D20 ใน SPEC §15 · หมายเหตุใน ADR-0012 · `docs/agents/impeccable.md` (ขอบเขต ตารางคำสั่ง 3 กลุ่ม ขั้น `audit` ใน `/implement` `critique` และ `shape` นอก ticket โหมดของหน้า hook ข้อควรระวัง) · CLAUDE.md (กฎแข็ง ขั้นใน Workflow รายการใน Docs map) · หลักฐานของ `audit` ใน `docs/agents/pr-body.md` · `.impeccable/` ใน `.gitignore` · PRODUCT.md ด้วย `/impeccable init` จากข้อตัดสินใจใน #426 โดยไม่ถามผู้ใช้ซ้ำ · ส่วนนี้ของ FEATURES และบรรทัดในส่วน "กติกา" · แล้ว PR เข้า `main` · งานเอกสารล้วน ไม่มีโค้ด
+- **ตรวจรับ:**
+  1. เอกสารทุกไฟล์ข้างบนสะท้อนข้อตัดสินใจใน body ของ #426 ครบทุกข้อ ไม่ขัดกับ GLOSSARY และ ADR ที่มีอยู่
+  2. `impeccable context` ไม่รายงาน `NO_PRODUCT_MD` · PRODUCT.md ไม่มีเรื่องสี ฟอนต์ หรือหน้าตา
+  3. `git status` หลังรัน `impeccable` ไม่มีไฟล์ใต้ `.impeccable/`
+  4. CLAUDE.md เพิ่มไม่เกิน 3 บรรทัด
+  5. FEATURES มีดัชนี F108–F109 พร้อมเลข issue และเกณฑ์ตรวจรับของ F109
+  6. `npm run lint` ผ่าน และ PR merge แล้ว
+
+### F109 DESIGN.md จากโค้ดของ Data Center และ PA ด้วย `/impeccable document`
+
+- **ทำ:** ใน branch `feat/F109-design-md` สร้าง DESIGN.md ที่ root ด้วย `/impeccable document` แบบ scan จาก token ใน `@theme` ของ `src/app/globals.css` และ component ที่ใช้จริง ไม่ใช้แบบ seed และไม่เปิดเวิร์กช็อปโลกภาพ (ADR-0021)
+  - ไฟล์เดียว: เนื้อหาหลักเป็น token `dc-*` ของ Data Center (รวมสีระดับคุณภาพอากาศ `dc-air-*` ของ GISTDA) แล้วมีส่วนของ PA ที่ใช้ `brand-*` โทน V7.6 ไม่ใช้ `dc-*` และอยู่ใต้ Masthead กับ Footer ร่วมกัน (ADR-0019)
+  - ต้นไฟล์ระบุว่าเมื่อขัดกันให้ถือ SPEC §9 และ ADR และชี้ไปต้นแบบใน `docs/reference/`
+  - Do's and Don'ts ดึงจากกติกาที่มีอยู่ (SPEC §9.1, CODING_STANDARDS §4) ไม่แต่งกติกาใหม่
+  - ไม่แก้ค่า token โค้ด หรือหน้าตาใด ๆ · `.impeccable/design.json` ที่สร้างคู่กันอยู่นอก git
+- **ขึ้นกับ:** F108
+- **ตรวจรับ:**
+  1. ค่าสีทุกตัวใน frontmatter ตรงกับ `globals.css` (PR มีตารางเทียบ token ต่อ token) และไม่มี token ที่โค้ดไม่ได้ใช้
+  2. ฟอนต์ ขนาดตัวอักษร และเป้ากดตรงกับ SPEC §9.1 (Prompt, Sarabun ไม่เล็กกว่า 12px, 44px)
+  3. `impeccable context` โหลด DESIGN.md ได้ ไม่มี `CONTEXT_STALE`
+  4. `git status` ไม่มีไฟล์ใต้ `.impeccable/` · diff มีแค่ DESIGN.md (และ FEATURES ถ้าต้องแก้)
+  5. `npm run lint` ผ่าน
+  6. หลัง merge รัน `/retro` ของ Track Q
 
 ---
 

@@ -56,3 +56,6 @@ public/data/
 
 # main's build and the Lighthouse JSON from src/scripts/dc-lcp.mjs (docs/agents/page-checks.md)
 .dc-lcp/
+
+# impeccable's runtime files and DESIGN.md's sidecar; only DESIGN.md and PRODUCT.md are committed (docs/agents/impeccable.md)
+.impeccable/
