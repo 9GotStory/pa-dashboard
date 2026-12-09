@@ -15,7 +15,7 @@ const PLOT_HEIGHT = "h-28 sm:h-32";
 const BLANK = "\u00a0";
 // The ค่าล่าสุด's column: above the trend on a phone, to its left from lg
 const COLUMN = "border-b border-dc-border-subtle px-4 py-4 sm:px-5 lg:w-2/5 lg:shrink-0 lg:border-r lg:border-b-0";
-// A grey block of the skeleton, as ReportLoading's (F91)
+// A grey block of the skeleton, as ReportLoading's (F91): a line's, and its boxes' corners for the chart's
 const BONE = "rounded bg-dc-surface-muted";
 
 // The hourly chart, in a chunk of its own loaded once GISTDA has answered, so
@@ -106,7 +106,7 @@ function Skeleton() {
       <div className={`mt-3 h-4 w-48 ${BONE}`} />
       <div className={`mt-2 h-4 w-40 ${BONE}`} />
       <div className={`mt-6 h-4 w-56 max-w-full ${BONE}`} />
-      <div className={`mt-4 min-h-0 flex-1 ${BONE}`} />
+      <div className="mt-4 min-h-0 flex-1 rounded-[9px] bg-dc-surface-muted" />
     </m.div>
   );
 }

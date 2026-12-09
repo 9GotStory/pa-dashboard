@@ -73,9 +73,11 @@ export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25
 /**
  * The ค่าล่าสุด of a page, read by readPm25Live for all its parts at once, so
  * one opening of the page sends GISTDA one set of requests (SPEC §9.2): on
- * the first subscribe, every 60 minutes while page's tab shows, and at once
+ * the first subscribe, again after the last listener went (the page opened
+ * again), every 60 minutes while page's tab shows, and at once
  * on a return to the tab after 60 minutes. A read that fails puts null in
- * place of the value it had; the next that answers puts the value back.
+ * place of the value it had; the next that answers puts the value back. Only
+ * the latest read's answer counts.
  * get(): undefined until the first read answers, then the last read's
  * result. subscribe(): the first listener starts the reads, the last one's
  * removal stops them.
@@ -85,7 +87,9 @@ export function pm25LiveFeed(
   page: EventTarget & { visibilityState: DocumentVisibilityState },
 ) {
   let state: Pm25Live | null | undefined;
-  let readAt = -Infinity;
+  let readAt = 0;
+  // The reads started, so the answer of an earlier one that comes late is dropped
+  let reads = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   const visible = () => page.visibilityState === "visible";
@@ -95,7 +99,9 @@ export function pm25LiveFeed(
     readAt = Date.now();
     clearTimeout(timer);
     timer = setTimeout(due, REFRESH_MS);
+    const mine = ++reads;
     void readPm25Live(fetch).then((answer) => {
+      if (mine !== reads) return;
       state = answer;
       for (const listener of listeners) listener();
     });
@@ -109,10 +115,8 @@ export function pm25LiveFeed(
       listeners.add(listener);
       if (listeners.size === 1) {
         page.addEventListener("visibilitychange", onVisibility);
-        // A read at once, or, subscribed again within 60 minutes of one, when it is due
-        const wait = readAt + REFRESH_MS - Date.now();
-        if (wait > 0) timer = setTimeout(due, wait);
-        else read();
+        // The page opened, or opened again after a visit to another page of the site
+        read();
       }
       return () => {
         listeners.delete(listener);

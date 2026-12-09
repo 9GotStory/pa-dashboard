@@ -43,7 +43,8 @@
 // minutes, one at 60, none while the tab is hidden and one at once on a
 // return after 60 minutes, none on a return before; or when a read GISTDA
 // does not answer leaves it on the page or does not show the one line in its
-// place, or the next one does not bring it back (#417, F111). Its last line gives the reads of each state.
+// place, or the next one does not bring it back (#417, F111). Its last line
+// gives the reads of each state.
 // Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
 // pages, each with every rule above that the full run gives it
 // (dc-check-pages.mjs), and its last line says the run was partial, N of M
@@ -666,7 +667,8 @@ function latestOnPage(page) {
       failed: [...document.querySelectorAll("p")].some(
         (p) =>
           p.textContent.startsWith(line) &&
-          !/\d/.test(p.textContent.replace("pm25", "")) &&
+          // No figure: the site's name is the line's only text with a digit
+          !/\d/.test(p.textContent.replaceAll("pm25", "")) &&
           p.querySelector(`a[href="${link}"]`) !== null &&
           p.checkVisibility(),
       ),
@@ -727,21 +729,22 @@ const QUIET_MS = 500;
 // The reads of the ค่าล่าสุด in each state of refreshProblems, as "state n"
 const refreshCounts = [];
 
-// The rule of reading the ค่าล่าสุด again (SPEC §9.2, #417), on a home page
-// of its own at WIDTH with Playwright's fake clock and GISTDA_ANSWERS: no
-// read 59 minutes after a read; one at 60 minutes, the ค่าล่าสุด still
-// showing; none while the tab is hidden past 60 minutes, then one at once on
-// its return; none on a return before 60 minutes from the last read; a read
-// GISTDA does not answer takes the ค่าล่าสุด off the page and shows the one
-// line in its place (F111), and the next one that it answers brings it back. A read is counted by its request for the
-// อำเภอ's latest value, one of the three it sends together (pm25-live.ts). A
-// problem names the state, the reads and the reads expected. The clock is
-// paused once the page has read on opening, so a step stops at the time it
-// asks and a read due starts inside it; the return to the tab then reads at a
-// known time, and each step after it ends exactly when its read is due, before
-// the read's 10-second deadline (SPEC §9.2) aborts the request on the fake
-// clock. The tab is hidden and shown by overriding document.visibilityState
-// and sending visibilitychange, which is what pm25LiveFeed reads.
+// The rule of reading the ค่าล่าสุด again (SPEC §9.2, #417), on a home page of
+// its own at WIDTH with Playwright's fake clock and GISTDA_ANSWERS: no read 59
+// minutes after a read; one at 60 minutes, the ค่าล่าสุด still showing; none
+// while the tab is hidden past 60 minutes, then one at once on its return;
+// none on a return before 60 minutes from the last read; a read GISTDA does
+// not answer takes the ค่าล่าสุด off the page and shows the one line in its
+// place (F111), and the next one that it answers brings it back. A read is
+// counted by its request for the อำเภอ's latest value, one of the three it
+// sends together (pm25-live.ts). A problem names the state, the reads and the
+// reads expected. The clock is paused once the page has read on opening, so a
+// step stops at the time it asks and a read due starts inside it; the return
+// to the tab then reads at a known time, and each step after it ends exactly
+// when its read is due, before the read's 10-second deadline (SPEC §9.2)
+// aborts the request on the fake clock. The tab is hidden and shown by
+// overriding document.visibilityState and sending visibilitychange, which is
+// what pm25LiveFeed reads.
 async function refreshProblems(browser, url) {
   const problems = [];
   let down = false;

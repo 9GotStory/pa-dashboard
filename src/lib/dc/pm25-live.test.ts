@@ -229,13 +229,15 @@ const nextChange = (feed: ReturnType<typeof pm25LiveFeed>) =>
 test("two parts of the page that show the ค่าล่าสุด get one result, from one set of GISTDA's three requests", async () => {
   const { fetch, urls } = stub(PM25_LIVE_20261205);
   const feed = pm25LiveFeed(fetch, tab());
-  const hero = feed.subscribe(() => {});
-  const section = feed.subscribe(() => {});
+  const told = { hero: 0, section: 0 };
+  const hero = feed.subscribe(() => told.hero++);
+  const section = feed.subscribe(() => told.section++);
   try {
     assert.equal(feed.get(), undefined, "nothing before the first read answers");
     await nextChange(feed);
     assert.deepEqual([...urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
     assert.equal(feed.get()?.avg24, 28.0);
+    assert.deepEqual(told, { hero: 1, section: 1 });
   } finally {
     hero();
     section();
@@ -263,6 +265,28 @@ test("a read 60 minutes later that GISTDA does not answer leaves ดึงไม
     t.mock.timers.tick(60 * 60 * 1000);
     await answered;
     assert.equal(feed.get()?.avg24, 28.0);
+  } finally {
+    section();
+  }
+});
+
+test("the page opened again, all its parts gone and back within 60 minutes, reads at once; the earlier read answering last does not replace the new value", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  // The first read's requests never answer, so its 10-second deadline makes it ดึงไม่สำเร็จ; every later read answers
+  const silent = stub(PM25_LIVE_20261205, { amphoe: "no answer" }).fetch;
+  const answering = stub(PM25_LIVE_20261205);
+  let sent = 0;
+  const fetch: typeof globalThis.fetch = (input, init) => (sent++ < 3 ? silent : answering.fetch)(input, init);
+  const feed = pm25LiveFeed(fetch, tab());
+  feed.subscribe(() => {})();
+  const section = feed.subscribe(() => {});
+  try {
+    assert.equal(answering.urls.length, 3, "a second set of requests on opening again");
+    await nextChange(feed);
+    assert.equal(feed.get()?.avg24, 28.0);
+    t.mock.timers.tick(10_000);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(feed.get()?.avg24, 28.0, "the first read's failure came after the second read's value");
   } finally {
     section();
   }
