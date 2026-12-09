@@ -5,6 +5,7 @@ import * as m from "motion/react-m";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
 import { AIR4THAI_ADVICE, pm25Advice } from "@/lib/dc/pm25-advice";
 import { PM25_LEVELS } from "@/lib/dc/pm25-level";
+import { PressA } from "../Press";
 import usePm25Live from "./usePm25Live";
 
 // The row: the frame's last, its full width, under the ค่าล่าสุด and the trend
@@ -35,20 +36,20 @@ export default function Pm25Advice() {
         </m.div>
       </div>
     );
-  const groups = pm25Advice(live.avg24);
+  const groups = pm25Advice(live.level);
   return (
     <div className={ROW}>
       <h3 className="font-prompt text-base font-semibold text-dc-brand-deep">
         คำแนะนำสุขภาพเมื่อคุณภาพอากาศ{PM25_LEVELS[live.level - 1].name}{" "}
-        {/* Not a link in a sentence, so it takes SPEC §9.1's targets: 24px, 44px on touch */}
+        {/* Not a link in a sentence, so it takes SPEC §9.1's targets, 24px and 44px on touch, and shrinks while pressed */}
         <span className="font-dc text-xs font-normal text-dc-text-secondary">
           (
-          <a
+          <PressA
             href={AIR4THAI_ADVICE}
             className="inline-flex min-h-6 items-center text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep pointer-coarse:min-h-11"
           >
             กรมควบคุมมลพิษ
-          </a>
+          </PressA>
           )
         </span>
       </h3>

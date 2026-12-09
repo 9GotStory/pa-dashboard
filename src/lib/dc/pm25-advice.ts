@@ -1,5 +1,4 @@
-import { pm25Level } from "./pm25-level";
-import type { Pm25AdviceGroup } from "./types";
+import type { Pm25AdviceGroup, Pm25Level } from "./types";
 
 // The คำแนะนำสุขภาพ of each ระดับคุณภาพอากาศ (GLOSSARY, SPEC §9.2, ADR-0020):
 // กรมควบคุมมลพิษ's words, never ours, from the column "ข้อควรปฏิบัติ" of
@@ -14,7 +13,7 @@ export const AIR4THAI_ADVICE = "https://air4thai.pcd.go.th/webV3/#/AQIInfo";
 
 const GENERAL = "ประชาชนทั่วไป";
 const AT_RISK = "ประชาชนกลุ่มเสี่ยง";
-const MASK = "ใช้อุปกรณ์ป้องกันตนเอง เช่น หน้ากากป้องกัน PM2.5";
+const EVERYONE = "ประชาชนทุกคน";
 
 // Levels 1 to 5; ดีมาก and มีผลต่อสุขภาพ have one text for everyone, as Air4Thai writes them
 const ADVICE: Pm25AdviceGroup[][] = [
@@ -33,7 +32,7 @@ const ADVICE: Pm25AdviceGroup[][] = [
     {
       who: AT_RISK,
       lines: [
-        `${MASK} ทุกครั้ง ที่ออกนอกอาคาร`,
+        "ใช้อุปกรณ์ป้องกันตนเอง เช่น หน้ากากป้องกัน PM2.5 ทุกครั้ง ที่ออกนอกอาคาร",
         "ลดระยะเวลาการทำกิจกรรมหรือการออกกำลังกายกลางแจ้งที่ใช้แรงมาก",
         "หากมีอาการผิดปกติให้รีบปรึกษาแพทย์",
       ],
@@ -43,7 +42,7 @@ const ADVICE: Pm25AdviceGroup[][] = [
     {
       who: GENERAL,
       lines: [
-        `${MASK} ทุกครั้งที่ออกนอกอาคาร`,
+        "ใช้อุปกรณ์ป้องกันตนเอง เช่น หน้ากากป้องกัน PM2.5 ทุกครั้งที่ออกนอกอาคาร",
         "จำกัดระยะเวลาในการทำกิจกรรมหรือการออกกำลังกายกลางแจ้งที่ใช้แรงมาก",
         "ควรสังเกตอาการผิดปกติ เช่น ไอ หายใจลำบาก ระคายเคืองตา",
       ],
@@ -51,7 +50,7 @@ const ADVICE: Pm25AdviceGroup[][] = [
     {
       who: AT_RISK,
       lines: [
-        `${MASK} ทุกครั้งที่ออกนอกอาคาร`,
+        "ใช้อุปกรณ์ป้องกันตนเอง เช่น หน้ากากป้องกัน PM2.5 ทุกครั้งที่ออกนอกอาคาร",
         "เลี่ยงการทำกิจกรรมหรือการออกกำลังกายกลางแจ้งที่ใช้แรงมาก",
         "ให้ปฏิบัติตามคำแนะนำของแพทย์ หากมีอาการผิดปกติให้รีบไปพบแพทย์",
       ],
@@ -59,7 +58,7 @@ const ADVICE: Pm25AdviceGroup[][] = [
   ],
   [
     {
-      who: "ประชาชนทุกคน",
+      who: EVERYONE,
       lines: [
         "งดกิจกรรมกลางแจ้ง",
         "หากมีความจำเป็นต้องทำกิจกรรมกลางแจ้งให้ใช้อุปกรณ์ป้องกันตนเองทุกครั้ง เช่น หน้ากากป้องกัน PM2.5",
@@ -71,10 +70,10 @@ const ADVICE: Pm25AdviceGroup[][] = [
 ];
 
 /**
- * The คำแนะนำสุขภาพ of the ระดับคุณภาพอากาศ of a ค่าเฉลี่ย 24 ชั่วโมง, after
- * rounding (SCHEMA §12.3): ประชาชนทั่วไป's, then ประชาชนกลุ่มเสี่ยง's, or one
- * group where กรมควบคุมมลพิษ gives everyone one text
+ * The คำแนะนำสุขภาพ of a ระดับคุณภาพอากาศ, the level of the ค่าเฉลี่ย 24
+ * ชั่วโมง (Pm25Live's level, SPEC §9.2): ประชาชนทั่วไป's, then
+ * ประชาชนกลุ่มเสี่ยง's, or one group where กรมควบคุมมลพิษ gives everyone one text
  */
-export function pm25Advice(avg24: number): Pm25AdviceGroup[] {
-  return ADVICE[pm25Level(avg24) - 1];
+export function pm25Advice(level: Pm25Level): Pm25AdviceGroup[] {
+  return ADVICE[level - 1];
 }

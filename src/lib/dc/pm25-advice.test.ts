@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AIR4THAI_ADVICE_20261209 } from "./fixtures/air4thai-advice-20261209";
 import { pm25Advice } from "./pm25-advice";
-import { PM25_LEVELS } from "./pm25-level";
+import { PM25_LEVELS, pm25Level } from "./pm25-level";
 import type { Pm25AdviceGroup } from "./types";
 
 // FEATURES F113: the คำแนะนำสุขภาพ of the home page's คุณภาพอากาศ section
 // (SPEC §9.2, ADR-0020), กรมควบคุมมลพิษ's words, by the ระดับคุณภาพอากาศ of
-// the ค่าเฉลี่ย 24 ชั่วโมง after rounding (SCHEMA §12.3). Expected words are
+// the ค่าเฉลี่ย 24 ชั่วโมง after rounding (SCHEMA §12.3), as Pm25Live's
+// level gives it (pm25Level). Expected words are
 // read from Air4Thai's own cells (fixtures/air4thai-advice-20261209.ts) as a
 // browser shows them: tags dropped, runs of white space as one space.
 
@@ -38,8 +39,8 @@ function groupsOf(cell: string): Pm25AdviceGroup[] {
   return groups;
 }
 
-// A value inside each level, after rounding
-const INSIDE = [10, 20, 30, 50, 100];
+// A ค่าเฉลี่ย 24 ชั่วโมง inside each level, ดีมาก to มีผลต่อสุขภาพ
+const VALUE_IN_EACH_LEVEL = [10, 20, 30, 50, 100];
 
 test("Air4Thai's cells are the five levels in order, ดีมาก to มีผลต่อสุขภาพ (กรมควบคุมมลพิษ writes มีผลกระทบ)", () => {
   assert.deepEqual(
@@ -49,14 +50,14 @@ test("Air4Thai's cells are the five levels in order, ดีมาก to มี�
 });
 
 test("each level's คำแนะนำสุขภาพ is Air4Thai's word for word, both groups", () => {
-  INSIDE.forEach((value, i) => {
-    assert.deepEqual(pm25Advice(value), groupsOf(AIR4THAI_ADVICE_20261209[i].html), PM25_LEVELS[i].name);
+  VALUE_IN_EACH_LEVEL.forEach((value, i) => {
+    assert.deepEqual(pm25Advice(pm25Level(value)), groupsOf(AIR4THAI_ADVICE_20261209[i].html), PM25_LEVELS[i].name);
   });
 });
 
 test("ประชาชนทั่วไป first, then ประชาชนกลุ่มเสี่ยง; ดีมาก and มีผลต่อสุขภาพ, one text for both, once", () => {
   assert.deepEqual(
-    INSIDE.map((value) => pm25Advice(value).map((g) => g.who)),
+    VALUE_IN_EACH_LEVEL.map((value) => pm25Advice(pm25Level(value)).map((g) => g.who)),
     [
       [null],
       ["ประชาชนทั่วไป", "ประชาชนกลุ่มเสี่ยง"],
@@ -82,5 +83,5 @@ test("at the edges of the levels, after rounding (SCHEMA §12.3), the advice of 
     [75.1, 5],
   ];
   for (const [value, level] of cases)
-    assert.deepEqual(pm25Advice(value), groupsOf(AIR4THAI_ADVICE_20261209[level - 1].html), `${value}`);
+    assert.deepEqual(pm25Advice(pm25Level(value)), groupsOf(AIR4THAI_ADVICE_20261209[level - 1].html), `${value}`);
 });
