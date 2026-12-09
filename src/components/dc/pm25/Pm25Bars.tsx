@@ -45,11 +45,12 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "touch") return;
     let cell: HTMLElement | null = null;
-    let far = Infinity;
+    // The distance from the finger to cell's middle, the least so far
+    let least = Infinity;
     for (const c of grid.current!.querySelectorAll<HTMLElement>("[data-bar]")) {
       const r = c.getBoundingClientRect();
       const d = Math.abs(r.left + r.width / 2 - e.clientX);
-      if (d < far) [cell, far] = [c, d];
+      if (d < least) [cell, least] = [c, d];
     }
     cell!.focus({ preventScroll: true });
     // The tooltip again for a column focused already, which a scroll since may have hidden
