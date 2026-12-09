@@ -1,0 +1,23 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { pm25LiveFeed } from "@/lib/dc/pm25-live";
+import type { Pm25Live } from "@/lib/dc/types";
+
+// The page's one feed of the ค่าล่าสุด, made on first use in the browser
+let feed: ReturnType<typeof pm25LiveFeed> | undefined;
+const shared = () => (feed ??= pm25LiveFeed(fetch, document));
+const subscribe = (listener: () => void) => shared().subscribe(listener);
+const get = () => shared().get();
+// The HTML built has no ค่าล่าสุด (SPEC §9.2), so it renders as before the first read
+const atBuild = () => undefined;
+
+/**
+ * The ค่าล่าสุด of the home page (SPEC §9.2), the one result every part of
+ * the page that shows it shares, so one opening of the page reads GISTDA
+ * once (F111): undefined until the first read answers, null when the last
+ * read failed (ดึงไม่สำเร็จ).
+ */
+export default function usePm25Live(): Pm25Live | null | undefined {
+  return useSyncExternalStore(subscribe, get, atBuild);
+}

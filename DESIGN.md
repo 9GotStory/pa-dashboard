@@ -309,6 +309,8 @@ Calendar cells, bars and swatches take the air-level grounds; a day with no data
 ### Loading and status
 "กำลังโหลด…" followed by Mist skeleton blocks (9px) that fade and return until the data arrives. Status sits at the control or the section that waits; there are no toasts in the Data Center.
 
+The home page's ค่าล่าสุด of PM2.5 keeps its place while GISTDA answers: Mist blocks (4px corners for a line, 9px for the chart, as F91's) in the rough shape of its lines and hourly chart, over the same lines left blank, so the column is as tall with values and nothing moves when they come. No "กำลังโหลด…" line: the blocks stand for one column, not a report. With reduced motion the blocks stay still. When a read fails, the column holds one line of `body` text in secondary, "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้ · ดูที่ pm25.gistda.or.th", the site name an underlined primary link; the trend beside it keeps its width.
+
 ## Do's and Don'ts
 
 Each line restates a rule of SPEC §9.1 or CODING_STANDARDS §4; the section named in brackets is the source.

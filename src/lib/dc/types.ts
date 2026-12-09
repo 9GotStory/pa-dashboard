@@ -519,7 +519,7 @@ export interface HomePm25 {
   previous: Pm25Previous | null; // the same span of the year before (SCHEMA §12.4)
 }
 
-/** The ค่าล่าสุด from GISTDA that pm25-live.ts returns (SPEC §9.2, SCHEMA §12.1) · the reader returns null = hide */
+/** The ค่าล่าสุด from GISTDA that pm25-live.ts returns (SPEC §9.2, SCHEMA §12.1) · the reader returns null = ดึงไม่สำเร็จ (SPEC §9.2: one line pointing to GISTDA since Track R, hidden before) */
 export interface Pm25Live {
   at: string; // "YYYY-MM-DDTHH:MM", the Thai time of dt (its "Z" and milliseconds cut off, no time zone applied)
   avg24: number; // pm25Avg24hr, rounded

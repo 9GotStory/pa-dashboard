@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PM25_LIVE_20261203 } from "./fixtures/pm25-live-20261203";
 import { PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
-import { pm25Hour, pm25HourLabel, readPm25Live } from "./pm25-live";
+import { pm25Hour, pm25HourLabel, pm25LiveFeed, readPm25Live } from "./pm25-live";
 
 // FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
 // §12.1), with a fetch stub that answers GISTDA's three endpoints from the
 // answers GISTDA sent (fixtures/pm25-live-*.ts). Expected values are
-// read off those answers by hand and rounded as SCHEMA §12.3 says.
+// read off those answers by hand and rounded as SCHEMA §12.3 says. Since F111
+// (Track R), the one result the parts of the page share (pm25LiveFeed): one
+// set of requests for all, and ดึงไม่สำเร็จ, null, in place of an old value.
 
 // The browser of a viewer in Thailand, where new Date("2026-12-03T13:00:00.000Z") reads 20:00
 process.env.TZ = "Asia/Bangkok";
@@ -145,13 +147,13 @@ test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTD
 });
 
 for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
-  test(`${name} answering HTTP 500 or 404, or not reached, hides the ค่าล่าสุด`, async () => {
+  test(`${name} answering HTTP 500 or 404, or not reached, is ดึงไม่สำเร็จ`, async () => {
     for (const instead of [{ status: 500 }, { status: 404 }, "network error"] as const) {
       assert.equal(await readPm25Live(stub(PM25_LIVE_20261205, { [name]: instead }).fetch), null, String(instead));
     }
   });
 
-  test(`${name} not answering for 10 seconds hides the ค่าล่าสุด: its request is aborted then`, async (t) => {
+  test(`${name} not answering for 10 seconds is ดึงไม่สำเร็จ: its request is aborted then`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { fetch, signals } = stub(PM25_LIVE_20261205, { [name]: "no answer" });
     const pending = readPm25Live(fetch);
@@ -174,14 +176,14 @@ function changed(change: (answers: typeof PM25_LIVE_20261205) => void) {
 /** The row of อำเภอสอง (ap_idn 5406) in an answer of getPm25byAmphoe */
 const songRow = (a: typeof PM25_LIVE_20261205) => a.amphoe.data.find((r) => r.ap_idn === 5406)!;
 
-test("without the row of 5406 in getPm25byAmphoe, the ค่าล่าสุด is hidden", async () => {
+test("without the row of 5406 in getPm25byAmphoe, the read is ดึงไม่สำเร็จ", async () => {
   const answers = changed((a) => {
     a.amphoe.data = a.amphoe.data.filter((r) => r.ap_idn !== 5406);
   });
   assert.equal(await readPm25Live(stub(answers).fetch), null);
 });
 
-test("an answer not as SCHEMA §12.1 says hides the ค่าล่าสุด", async () => {
+test("an answer not as SCHEMA §12.1 says is ดึงไม่สำเร็จ", async () => {
   for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
     const notJson = stub(PM25_LIVE_20261205, { [name]: { status: 200, text: "<html>blocked</html>" } });
     assert.equal(await readPm25Live(notJson.fetch), null, `${name} not JSON`);
@@ -208,4 +210,84 @@ test("an answer not as SCHEMA §12.1 says hides the ค่าล่าสุด"
     ["a forecast below 0", changed((a) => (a.forecast.graphPredictByHrs[0][0] = -0.5))],
   ];
   for (const [what, answers] of cases) assert.equal(await readPm25Live(stub(answers).fetch), null, what);
+});
+
+/** A page for pm25LiveFeed, its tab shown unless set otherwise */
+function tab() {
+  return Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
+}
+
+/** The next change pm25LiveFeed tells a listener of */
+const nextChange = (feed: ReturnType<typeof pm25LiveFeed>) =>
+  new Promise<void>((resolve) => {
+    const stop = feed.subscribe(() => {
+      stop();
+      resolve();
+    });
+  });
+
+test("two parts of the page that show the ค่าล่าสุด get one result, from one set of GISTDA's three requests", async () => {
+  const { fetch, urls } = stub(PM25_LIVE_20261205);
+  const feed = pm25LiveFeed(fetch, tab());
+  const told = { hero: 0, section: 0 };
+  const hero = feed.subscribe(() => told.hero++);
+  const section = feed.subscribe(() => told.section++);
+  try {
+    assert.equal(feed.get(), undefined, "nothing before the first read answers");
+    await nextChange(feed);
+    assert.deepEqual([...urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
+    assert.equal(feed.get()?.avg24, 28.0);
+    assert.deepEqual(told, { hero: 1, section: 1 });
+  } finally {
+    hero();
+    section();
+  }
+});
+
+test("a read 60 minutes later that GISTDA does not answer leaves ดึงไม่สำเร็จ, not the old value; the next that it answers brings the value back", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  let down = false;
+  const answering = stub(PM25_LIVE_20261205).fetch;
+  const failing = stub(PM25_LIVE_20261205, { amphoe: "network error" }).fetch;
+  const fetch: typeof globalThis.fetch = (input, init) => (down ? failing : answering)(input, init);
+  const feed = pm25LiveFeed(fetch, tab());
+  const section = feed.subscribe(() => {});
+  try {
+    await nextChange(feed);
+    assert.equal(feed.get()?.avg24, 28.0);
+    down = true;
+    const failed = nextChange(feed);
+    t.mock.timers.tick(60 * 60 * 1000);
+    await failed;
+    assert.equal(feed.get(), null);
+    down = false;
+    const answered = nextChange(feed);
+    t.mock.timers.tick(60 * 60 * 1000);
+    await answered;
+    assert.equal(feed.get()?.avg24, 28.0);
+  } finally {
+    section();
+  }
+});
+
+test("the page opened again, all its parts gone and back within 60 minutes, reads at once; the earlier read answering last does not replace the new value", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  // The first read's requests never answer, so its 10-second deadline makes it ดึงไม่สำเร็จ; every later read answers
+  const silent = stub(PM25_LIVE_20261205, { amphoe: "no answer" }).fetch;
+  const answering = stub(PM25_LIVE_20261205);
+  let sent = 0;
+  const fetch: typeof globalThis.fetch = (input, init) => (sent++ < 3 ? silent : answering.fetch)(input, init);
+  const feed = pm25LiveFeed(fetch, tab());
+  feed.subscribe(() => {})();
+  const section = feed.subscribe(() => {});
+  try {
+    assert.equal(answering.urls.length, 3, "a second set of requests on opening again");
+    await nextChange(feed);
+    assert.equal(feed.get()?.avg24, 28.0);
+    t.mock.timers.tick(10_000);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(feed.get()?.avg24, 28.0, "the first read's failure came after the second read's value");
+  } finally {
+    section();
+  }
 });

@@ -34,15 +34,17 @@
 // so the home page's ค่าล่าสุด shows in every check above, and the home page
 // is opened twice more at 360 px: answered, the check exits 1 when the
 // ค่าล่าสุด does not show; with GISTDA's requests aborted, when it is still
-// on the page, a page error comes up or the console shows an error other
-// than the browser's own line for an aborted request to GISTDA (SPEC §9.2).
+// on the page, the one line that says it has not loaded and links to GISTDA
+// is not, a page error comes up or the console shows an error other than the
+// browser's own line for an aborted request to GISTDA (SPEC §9.2, F111).
 // It is opened once more with Playwright's fake clock, and the check exits 1,
 // naming the state, the reads of GISTDA and those expected, when the
 // ค่าล่าสุด is not read again every 60 minutes as SPEC §9.2 says: none at 59
 // minutes, one at 60, none while the tab is hidden and one at once on a
 // return after 60 minutes, none on a return before; or when a read GISTDA
-// does not answer leaves it on the page, or the next one does not bring it
-// back (#417). Its last line gives the reads of each state.
+// does not answer leaves it on the page or does not show the one line in its
+// place, or the next one does not bring it back (#417, F111). Its last line
+// gives the reads of each state.
 // Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
 // pages, each with every rule above that the full run gives it
 // (dc-check-pages.mjs), and its last line says the run was partial, N of M
@@ -97,6 +99,9 @@ const GISTDA_ANSWERS = {
 // The name of the ค่าล่าสุด's hourly chart (Pm25HourChart.tsx), which shows
 // once GISTDA has answered.
 const HOUR_CHART = "PM2.5 รายชั่วโมง";
+// The line in the ค่าล่าสุด's place once a read has failed, and its link (SPEC §9.2, F111)
+const FAILED_LINE = "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้";
+const GISTDA_LINK = "https://pm25.gistda.or.th/";
 // Roles a person operates; each needs a label (CODING_STANDARDS §4). The
 // CamelCase ones are Chrome's own roles for native date, time and colour
 // inputs and <summary>.
@@ -651,21 +656,32 @@ async function checkPopulation(browser, url, hasAge) {
 
 // Where the home page's ค่าล่าสุด is, read from the page: chart, its hourly
 // chart shows, which it does once a read has answered; heading, its heading
-// ค่าเฉลี่ย 24 ชั่วโมง is on the page, which it is not once a read has failed.
+// ค่าเฉลี่ย 24 ชั่วโมง is on the page, which it is not once a read has failed;
+// failed, the one line in its place once a read has failed shows, with its
+// link to GISTDA and no figure (F111).
 function latestOnPage(page) {
   return page.evaluate(
-    (chart) => ({
+    ([chart, line, link]) => ({
       chart: !!document.querySelector(`[role="grid"][aria-label^="${chart}"]`)?.checkVisibility(),
       heading: [...document.querySelectorAll("h3")].some((h) => h.textContent.startsWith("ค่าเฉลี่ย 24 ชั่วโมง")),
+      failed: [...document.querySelectorAll("p")].some(
+        (p) =>
+          p.textContent.startsWith(line) &&
+          // No figure: the site's name is the line's only text with a digit
+          !/\d/.test(p.textContent.replaceAll("pm25", "")) &&
+          p.querySelector(`a[href="${link}"]`) !== null &&
+          p.checkVisibility(),
+      ),
     }),
-    HOUR_CHART,
+    [HOUR_CHART, FAILED_LINE, GISTDA_LINK],
   );
 }
 
 // The ค่าล่าสุด rule of the home page (SPEC §9.2, F106), at WIDTH: with
 // GISTDA answered by GISTDA_ANSWERS, the ค่าล่าสุด shows, its hourly chart
 // once loaded; with GISTDA's requests aborted, as when GISTDA is down, it is
-// not on the page, no page error comes up, and the console shows no error
+// not on the page, the one line with its link to GISTDA and no figure is in
+// its place (F111), no page error comes up, and the console shows no error
 // but the browser's own "Failed to load resource" for each aborted request to
 // GISTDA, which no page can keep from the console.
 async function latestProblems(browser, url) {
@@ -693,7 +709,10 @@ async function latestProblems(browser, url) {
       (route) => route.abort(),
     );
     await blocked.goto(url, { waitUntil: "networkidle" });
-    if ((await latestOnPage(blocked)).heading) problems.push("with GISTDA blocked, the ค่าล่าสุด is still on the page");
+    const latest = await latestOnPage(blocked);
+    if (latest.heading) problems.push("with GISTDA blocked, the ค่าล่าสุด is still on the page");
+    if (!latest.failed)
+      problems.push(`with GISTDA blocked, no line "${FAILED_LINE}" with its link to ${GISTDA_LINK} and no figure`);
   } finally {
     await blocked.close();
   }
@@ -710,21 +729,22 @@ const QUIET_MS = 500;
 // The reads of the ค่าล่าสุด in each state of refreshProblems, as "state n"
 const refreshCounts = [];
 
-// The rule of reading the ค่าล่าสุด again (SPEC §9.2, #417), on a home page
-// of its own at WIDTH with Playwright's fake clock and GISTDA_ANSWERS: no
-// read 59 minutes after a read; one at 60 minutes, the ค่าล่าสุด still
-// showing; none while the tab is hidden past 60 minutes, then one at once on
-// its return; none on a return before 60 minutes from the last read; a read
-// GISTDA does not answer takes the ค่าล่าสุด off the page, and the next one
-// that it answers brings it back. A read is counted by its request for the
-// อำเภอ's latest value, one of the three it sends together (pm25-live.ts). A
-// problem names the state, the reads and the reads expected. The clock is
-// paused once the page has read on opening, so a step stops at the time it
-// asks and a read due starts inside it; the return to the tab then reads at a
-// known time, and each step after it ends exactly when its read is due, before
-// the read's 10-second deadline (SPEC §9.2) aborts the request on the fake
-// clock. The tab is hidden and shown by overriding document.visibilityState
-// and sending visibilitychange, which is what Pm25Latest reads.
+// The rule of reading the ค่าล่าสุด again (SPEC §9.2, #417), on a home page of
+// its own at WIDTH with Playwright's fake clock and GISTDA_ANSWERS: no read 59
+// minutes after a read; one at 60 minutes, the ค่าล่าสุด still showing; none
+// while the tab is hidden past 60 minutes, then one at once on its return;
+// none on a return before 60 minutes from the last read; a read GISTDA does
+// not answer takes the ค่าล่าสุด off the page and shows the one line in its
+// place (F111), and the next one that it answers brings it back. A read is
+// counted by its request for the อำเภอ's latest value, one of the three it
+// sends together (pm25-live.ts). A problem names the state, the reads and the
+// reads expected. The clock is paused once the page has read on opening, so a
+// step stops at the time it asks and a read due starts inside it; the return
+// to the tab then reads at a known time, and each step after it ends exactly
+// when its read is due, before the read's 10-second deadline (SPEC §9.2)
+// aborts the request on the fake clock. The tab is hidden and shown by
+// overriding document.visibilityState and sending visibilitychange, which is
+// what pm25LiveFeed reads.
 async function refreshProblems(browser, url) {
   const problems = [];
   let down = false;
@@ -761,10 +781,16 @@ async function refreshProblems(browser, url) {
     refreshCounts.push(`${state} ${count}`);
     if (count !== expected) problems.push(`the ค่าล่าสุด's reads: ${state}: ${count} read(s), expected ${expected}`);
   };
-  // Whether the ค่าล่าสุด's chart shows (want true) or its heading is off the page (false), the problem naming state if not
+  // Whether the ค่าล่าสุด's chart shows (want true) or its heading is off the page and the line of a failed read shows (false), the problem naming state if not
   const expectLatest = async (state, want) => {
-    if (!(await until(async () => (want ? (await latestOnPage(page)).chart : !(await latestOnPage(page)).heading))))
-      problems.push(`the ค่าล่าสุด's reads: ${state}: the ค่าล่าสุด ${want ? "does not show" : "is still on the page"}`);
+    const shows = async () => {
+      const latest = await latestOnPage(page);
+      return want ? latest.chart : !latest.heading && latest.failed;
+    };
+    if (!(await until(shows)))
+      problems.push(
+        `the ค่าล่าสุด's reads: ${state}: ${want ? "the ค่าล่าสุด does not show" : `the ค่าล่าสุด is still on the page or no line "${FAILED_LINE}"`}`,
+      );
   };
   const minutes = (n) => n * 60_000;
   try {
@@ -880,7 +906,7 @@ const populationResult = !shownYear
     ? "population totals, the ตำบล chart and pyramids agree"
     : "population totals and the ตำบล chart agree";
 const latestResult = hasPm25
-  ? `the home page's ค่าล่าสุด shows with GISTDA answered and is gone, with no error, with GISTDA blocked (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
+  ? `the home page's ค่าล่าสุด shows with GISTDA answered and is one line linking to GISTDA, with no error, with GISTDA blocked (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
   : "no pm25.json, so no ค่าล่าสุด rule";
 const refreshResult = hasPm25
   ? `the ค่าล่าสุด is read again as SPEC §9.2 says on Playwright's fake clock, its reads by state: ${refreshCounts.join(", ")}`
