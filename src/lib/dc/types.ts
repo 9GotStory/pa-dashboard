@@ -529,3 +529,9 @@ export interface Pm25Live {
   hours: { at: string; value: number | null }[]; // 24 slots, the last the hour of at, back an hour each · null = GISTDA has no value
   forecast: { at: string; value: number }[]; // 3 slots in time order
 }
+
+/** One group's part of the คำแนะนำสุขภาพ of a ระดับคุณภาพอากาศ that pm25-advice.ts returns (SPEC §9.2, F113): กรมควบคุมมลพิษ's words */
+export interface Pm25AdviceGroup {
+  who: string | null; // the group as กรมควบคุมมลพิษ names it: "ประชาชนทั่วไป", "ประชาชนกลุ่มเสี่ยง", "ประชาชนทุกคน" · null where the text names it (ดีมาก)
+  lines: string[]; // its lines, each a "- " item of Air4Thai's, or its one sentence
+}
