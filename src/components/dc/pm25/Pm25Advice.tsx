@@ -38,13 +38,14 @@ export default function Pm25Advice() {
   const groups = pm25Advice(live.avg24);
   return (
     <div className={ROW}>
-      <h3 className="font-prompt text-base font-semibold text-pretty text-dc-brand-deep">
+      <h3 className="font-prompt text-base font-semibold text-dc-brand-deep">
         คำแนะนำสุขภาพเมื่อคุณภาพอากาศ{PM25_LEVELS[live.level - 1].name}{" "}
+        {/* Not a link in a sentence, so it takes SPEC §9.1's targets: 24px, 44px on touch */}
         <span className="font-dc text-xs font-normal text-dc-text-secondary">
           (
           <a
             href={AIR4THAI_ADVICE}
-            className="text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep"
+            className="inline-flex min-h-6 items-center text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep pointer-coarse:min-h-11"
           >
             กรมควบคุมมลพิษ
           </a>
