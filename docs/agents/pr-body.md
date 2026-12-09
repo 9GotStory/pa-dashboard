@@ -37,7 +37,8 @@ what ran and what it showed. Before and after screenshots, saved in
 (page-checks.md "Screenshots on GitHub") and shown here; otherwise each
 described in words with its path.
 
-impeccable audit (a ticket that changes what ผู้ชม see, docs/agents/impeccable.md):
+impeccable audit (a ticket that changes what ผู้ชม or ผู้ดูแล see,
+docs/agents/impeccable.md):
 the pages audited, then each finding fixed (with the commit) and each finding
 left out of the ticket's scope or contradicting SPEC or an ADR (with the
 section).

@@ -33,7 +33,7 @@ The data the site shows, and nothing more: HDC Open Data reports, ประช�
 
 ## Accessibility & Inclusion
 
-- WCAG AA for every colour pair (`npm run dc:contrast`, `npm run dc:check`).
+- WCAG AA contrast (`npm run dc:contrast`, `npm run dc:check`).
 - Text no smaller than 12px.
 - Tap targets at least 44px.
 - Every page works at 360px wide.

@@ -1,6 +1,6 @@
 # impeccable
 
-How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs` → `/to-tickets` → `/implement`) on the Data Center, `/pa` and `/sync`. Decided in the grill of 9 Dec 2569 (F108, #426); the reason DESIGN.md sits below SPEC is ADR-0021. What this file says `impeccable` does was read from its v4.13.1 files in `~/.claude/skills/impeccable/` on 9 Dec 2569 (`reference/init.md`, `live-setup.md`, `generate.md`, `hooks.md`); after an upgrade, check those before relying on it.
+How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs` → `/to-tickets` → `/implement`) on the Data Center, `/pa` and `/sync`. Decided in the grill of 9 Dec 2569 (F108, #426); the reason DESIGN.md sits below SPEC is ADR-0021. What this file says `impeccable` does was read from its v4.13.1 files in `~/.claude/skills/impeccable/` on 9 Dec 2569 (`SKILL.md`, and in `reference/`: `init.md`, `document.md`, `critique.md`, `audit.md`, `live-setup.md`, `generate.md`, `hooks.md`); after an upgrade, check those before relying on it.
 
 ## Authority
 
@@ -15,7 +15,7 @@ How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs`
 - Pages: the Data Center, `/pa` (and `/pa/{ปี}`) and `/sync`. `critique` and `audit` may look at any of them.
 - PA's files, `/sync`'s included, change only within the exceptions CODING_STANDARDS §1 lists. A finding whose fix goes past them stops the ticket: take it to `/grill-with-docs`, which writes an ADR that widens §1 before any edit.
 - Open `/sync` with `npm run dc:sync-local`, which runs against the GAS of the test harness. `npm run dev` saves to the production GAS.
-- A built page is served from `out/` with `npx serve@latest out -l <port>` (page-checks.md "A Playwright script in the scratchpad"); port 3000 on this machine is Grafana.
+- Audit a built page served from `out/` as page-checks.md "A Playwright script in the scratchpad" serves it.
 
 ## Files
 
@@ -26,14 +26,14 @@ How the `impeccable` skill works alongside the matt workflow (`/grill-with-docs`
 | Group | Commands | Rule |
 |---|---|---|
 | Use in a ticket | `critique`, `audit`, `polish`, `layout`, `typeset`, `clarify`, `adapt`, `harden`, `optimize`, `onboard`, `shape`, `document` | Within the ticket's scope and the files it may change |
-| Grill first | `bolder`, `quieter`, `colorize`, `delight`, `overdrive`, `animate`, `extract`, and new work: a new look or a replaced visual world | Each moves away from V7.6 or touches ADR-0018's motion rules, so it needs `/grill-with-docs` and an ADR before a ticket runs it |
+| Grill first | `bolder`, `quieter`, `colorize`, `delight`, `overdrive`, `animate`, `extract`, and new work: a new look or a replaced visual world | Each changes the design system, moves away from V7.6 or touches ADR-0018's motion rules, so it needs `/grill-with-docs` and an ADR before a ticket runs it |
 | Unused | `live`, `generate`, `npx impeccable login` | `live` and `generate` inject a script into the app's code while it runs on a dev server, where `npm run dev` talks to the production GAS · `login` sends critiques and audits to an outside account |
 
 `init` asks to sign in when not signed in; skip that line.
 
 ## `audit` in `/implement`
 
-A ticket that changes what ผู้ชม see in `src/app/(dc)/` or `src/components/dc/`, or on `/pa` or `/sync` within the scope above, runs `/impeccable audit <page>` on each page it changes, after `tdd` and before `code-review`.
+A ticket that changes what ผู้ชม or ผู้ดูแล see in `src/app/(dc)/` or `src/components/dc/`, or on `/pa` or `/sync` within the scope above, runs `/impeccable audit <page>` on each page it changes, after `tdd` and before `code-review`.
 
 - Fix the findings that fall inside the ticket's scope, in the same ticket.
 - Record every finding in the scratchpad file that the PR body quotes: the PR's Evidence lists the findings fixed and the findings left out of scope (pr-body.md).
@@ -59,6 +59,5 @@ The design detector hook stays off: `impeccable hooks on` is not run. Reconsider
 
 ## Cautions
 
-- JavaScript budget: the home page used 169.9 of 170 KB at `main` 8b65515 (9 Dec 2569). A fix that adds JavaScript to a page runs `npm run dc:budget` before the PR.
+- JavaScript budget: the home page used 169.9 of 170 KB at `main` 8b65515 (9 Dec 2569), so a fix there that adds JavaScript is likely to fail `npm run dc:budget`.
 - Contrast is measured with `npm run dc:contrast` and `npm run dc:check` (SPEC §9.1). `impeccable`'s contrast reads are a hint; those two are the evidence.
-- SPEC and CODING_STANDARDS win over `impeccable`'s advice, its craft rules and its detector.
