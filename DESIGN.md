@@ -188,7 +188,7 @@ PA Dashboard (`/pa`, `/pa/{ปี}`) and `/sync` keep their own components and t
 - Forest green on pale green-grey; white panels; one cool hue.
 - Flat: borders and tonal grounds, one shadow in the whole Data Center.
 - Prompt headings, Sarabun text, no text below 12px, tabular figures.
-- Every control at least 44px tall; focus is a 3px accent ring.
+- Buttons, inputs and selects 44px tall; tight controls 24×24px, 44px on touch; focus is a 3px accent ring.
 - Motion only answers the viewer, marks a changed value, or shows waiting.
 
 ## Colors
@@ -198,12 +198,12 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 ### Primary
 - **Forest Deep** (`dc-brand-deep`): headings and body text across the Data Center, the ground of the PM2.5 tooltip, and the hover of the primary button.
 - **Forest** (`dc-brand-primary`): the primary button, the selected option of a segmented control, the logo tile, the active menu link's text.
-- **Leaf Accent** (`dc-brand-accent`): links, highlights, the underline of the active menu link, the left rule of a report's hero, and the focus ring. Darker than design.md's value so its pairs pass WCAG AA (SPEC §9.1).
+- **Leaf Accent** (`dc-brand-accent`): links, highlights, the underline of the active menu link, the left rule of a report's hero, and the focus ring. Darker than `docs/reference/v7-6/design.md`'s value so its pairs pass WCAG AA (SPEC §9.1).
 - **Hero Forest** (`dc-brand-dark-surface`): the one dark ground that is meant to stand out, the art of the home page's Hero.
 
 ### Secondary
 - **Pyramid Teal** (`dc-pyramid-male`): the male bars of the population pyramid and their swatch.
-- **Pyramid Rose** (`dc-pyramid-female`): the female bars and their swatch. Darker than design.md's value (SPEC §9.1). The numbers beside the bars take a text colour, never the bar colour.
+- **Pyramid Rose** (`dc-pyramid-female`): the female bars and their swatch. Darker than `docs/reference/v7-6/design.md`'s value (SPEC §9.1). The numbers beside the bars take a text colour, never the bar colour.
 
 ### Tertiary
 - **Goal Gold** (`dc-gold`): the goal line and ไม่ผ่าน of the report pages, R6's value, a meaning no V7.6 token has.
@@ -214,7 +214,7 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 - **White** (`dc-surface`, and Tailwind's `white`): Masthead, Footer, section frames, panels, tables, inputs.
 - **Mist** (`dc-surface-muted`): alternating sections, icon chips, loading skeletons, the tracks of the pyramid's bars.
 - **Hairline** (`dc-border-subtle`): every border and divider, kept to the ones needed.
-- **Sage Text** (`dc-text-secondary`): descriptions, metadata, the Footer, inactive menu links. Darker than design.md's value so it passes on every ground (SPEC §9.1).
+- **Sage Text** (`dc-text-secondary`): descriptions, metadata, the Footer, inactive menu links. Darker than `docs/reference/v7-6/design.md`'s value so it passes on every ground (SPEC §9.1).
 - **Selection Mint** (`dc-highlight-soft`): the picked ตำบล or row, table heads, the hover of a secondary button, the flash behind a line that changed (F93), and the strokes of the Hero art.
 
 ### Named Rules
@@ -227,15 +227,15 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 **Display Font:** Prompt (with ui-sans-serif, system-ui, sans-serif)
 **Body Font:** Sarabun (with ui-sans-serif, system-ui, sans-serif)
 
-**Character:** Prompt's round, open geometry carries the headings; Sarabun, a quiet Thai text face, carries everything read at length. Both load through `next/font` without preload (`src/lib/dc/fonts.ts`), and only the faces a page draws are fetched.
+**Character:** Prompt's round, open geometry carries the headings; Sarabun, a quiet Thai text face, carries everything read at length. Both load through `next/font` without preload; `src/lib/dc/fonts.ts` says why (SPEC §9.6).
 
 ### Hierarchy
 - **Display** (Prompt 700, 36px → 48px from `sm` → 60px from `lg`, line height 1.3): the Hero's headline only. The Hero art's "สอง" at 128px is decoration in the same face.
-- **Headline** (Prompt 700, 24px → 32px from `sm`): the home page's overview heading.
+- **Headline** (Prompt 700, 24px → 32px from `sm`): the home page's overview heading. A report's title is Prompt 600, 22px → 28px from `sm`.
 - **Title** (Prompt 600, 18px): section headings, the results heading of a report.
-- **Subtitle** (Prompt 600, 15px): the heading of the filters, the report library's side heading; Prompt 600 at 13–14px names a fold or a table caption.
+- **Subtitle** (Prompt 600, 15px): the heading of the filters, the side heading of `/reports`; Prompt 600 at 13–14px names a fold or a table caption.
 - **Body** (Sarabun 400, 14px, line height 1.65): the frame's text size, set once on the `(dc)` layout. Explanatory text (descriptions under headings, "เกี่ยวกับรายงานนี้", notes, warnings, status lines) is 14px (SPEC §9.1).
-- **Control** (Sarabun, 13px): menu links, selects, the mobile report picker.
+- **Control** (Sarabun 400, 13px; the current menu link 700): menu links, selects, the mobile report picker.
 - **Label** (Sarabun 700, 12px): filter labels and segmented options. Tables, values beside bars, the secondary buttons (600) and metadata such as the breadcrumb are 12px too, at their own weights.
 
 ### Named Rules
@@ -245,11 +245,11 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 
 ## Layout
 
-Content, Masthead and Footer are centred and at most 1320px wide (`max-w-330`), with a 16px gutter that widens to 32px from `sm`. Breakpoints are Tailwind's defaults (`sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px); touch targets grow with `pointer-coarse:` rather than a breakpoint. The Masthead is sticky: two rows below `md` (the menu drops under the name), one from `md`, and every element scrolls to a margin taller than it.
+Content, Masthead and Footer are centred and at most 1320px wide (`max-w-330`), with a 16px gutter that widens to 32px from `sm`. The breakpoints are `sm` 640px, `md` 768px, `lg` 1024px and `xl` 1280px, the values in `node_modules/tailwindcss/theme.css` (Tailwind 4.1.18, read 9 Dec 2569), where `--spacing` is 0.25rem, so `max-w-330` is 1320px; touch targets grow with `pointer-coarse:` rather than a breakpoint. The Masthead is sticky: two rows below `md` (the menu drops under the name), one from `md`, and every element scrolls to a margin taller than it.
 
 Every page works from 320px without horizontal scrolling; a table wider than its frame scrolls inside a `ScrollBox`, which says "ปัดตารางซ้ายหรือขวา…" only when the table is really wider. Long HDC names wrap anywhere (`wrap-break-word`) and headings balance their lines. On `/reports` the side list of topics (258px) appears from `lg`; below it a native `<select>` replaces it. While a report loads, its box holds the height of the screen (`min-h-svh`) so the sections below stay put.
 
-Spacing runs on Tailwind's 4px step: 12px between controls and tiles, 16px inside panels, 20–28px above a page's first block, 48px under the last.
+Spacing runs on that 4px step: 12px between controls and tiles, 16px inside panels, 20–28px above a page's first block, 48px under the last.
 
 ## Elevation & Depth
 
@@ -262,7 +262,7 @@ A hover in the code changes a colour (a border to Forest, a ground to Paper or S
 
 ## Shapes
 
-Gently rounded rectangles throughout, the radius growing with the size of the thing: 4px for swatches, segmented options and the pyramid's tracks; 6px for buttons, selects and the segmented group; 8px for summary tiles, folds, icon chips and the tooltip; 9px for panels and tables; 10px for a section's outer frame and a report's frame; 12px for the Hero's button and the mobile picker; 20px for the Hero itself. Dots and pills are fully round. The logo tile (14px), the report library's search field (17px) and its side list (19px) have radii of their own. A report's hero carries a 4px left rule in Leaf Accent.
+Gently rounded rectangles throughout, the radius growing with the size of the thing: 3px for the PM2.5 key's swatches, calendar cells and bar tops; 4px for the pyramid's swatches and tracks and the segmented options; 6px for buttons, selects and the segmented group; 8px for summary tiles, folds, icon chips and the tooltip; 9px for panels and tables; 10px for a section's outer frame and a report's frame; 12px for the Hero's button and the mobile picker; 20px for the Hero itself. Dots and pills are fully round. The logo tile (14px), and on `/reports` the search field (17px), the side list (19px), the list of reports (22px) and the hero (25px) have radii of their own; a search match is marked at 3px, a report's status badge 5px, and the small calendars of PM2.5's years 2px. A report's hero carries a 4px left rule in Leaf Accent.
 
 ## Components
 
@@ -281,7 +281,7 @@ A white group with a hairline border (6px) holding 44px options (4px); the picke
 
 ### Inputs / Fields
 - **Select:** white, hairline border, 6px, 44px tall, 13px Forest Deep text, a 12px bold label above it.
-- **Search (report library):** a 56px white field, 17px radius, a Leaf Accent search icon; focus turns the border Leaf Accent with a soft accent ring.
+- **Search (`/reports`):** a 56px white field, 17px radius, a Leaf Accent search icon; focus turns the border Leaf Accent with a soft accent ring.
 
 ### Cards / Containers
 - **Section frame:** white, 10px, hairline border, contents clipped; the home page's explorer and comparison sit in one.
@@ -348,7 +348,7 @@ Each line restates a rule of SPEC §9.1 or CODING_STANDARDS §4; the section nam
 - **ผ่าน stays green, ไม่ผ่าน stays red.** `success-*` is the green one step lighter than `brand-*`, so `success-600` is the Data Center's ผ่าน; `error-*` is a lower-chroma red, its 600 darker than `success-600` so the two differ without the red cone. A ผ่าน cell and a ไม่ผ่าน cell take the 50 and 100 grounds.
 - `/sync` also uses Tailwind palette colours in `src/app/sync/page.tsx`, moved to steps that pass AA in #377 (SPEC §12.1).
 
-**Typography.** Headings, card titles and badges take `font-prompt`; PA's body text has no font class and shows the browser's own Thai font, not Sarabun (SPEC §11). PA keeps its own sizes; the 12px floor of SPEC §9.1 is for Data Center pages.
+**Typography.** Headings, card titles, the year menu and the summary stats take `font-prompt`. PA's body text shows the browser's own Thai font, not Sarabun (SPEC §11): `font-sans` has no Sarabun where it resolves, and the `font-[family-name:var(--font-geist-sans)]` on PA's `<main>` names a variable nothing sets. PA keeps its own sizes; the 12px floor of SPEC §9.1 is for Data Center pages.
 
 **Elevation & Shapes.** Unlike the Data Center, PA lifts its cards: white with a `neutral-200` border and `shadow-sm`, 12px corners for summary cards, lists and table blocks, 8px for a KPI card; the open filter panel is 16px with `shadow-lg`, and `/sync`'s panels and dialogs take `shadow-md` and `shadow-xl`. Badges are 6px with a tinted ground and a one-pixel ring of their own hue.
 
