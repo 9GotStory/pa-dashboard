@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { BarRect } from "../charts/Bar";
 import Pm25Tip, { useTip } from "./Pm25Tip";
 
@@ -18,7 +18,11 @@ type Column = { label: string; height: number | null; paint: string; dashed?: bo
  * hours of forecast dashed; an empty column for a day or an hour without a
  * value. A grid of one Tab stop whose arrow keys, Home and End move between
  * columns, as the ปฏิทินฝุ่น's; each column names its day or hour, and a
- * tooltip shows that name on pointing and on focus. The chart around draws
+ * tooltip shows that name on pointing and on focus, hung inside the plot so it
+ * covers no line above it. A bar is 8–10 px wide at 390 px, under the 24 px of
+ * a target (SPEC §9.1), so a finger needs no aim: a tap or a horizontal drag
+ * anywhere on the plot focuses the nearest column and shows its tooltip, and a
+ * vertical swipe still scrolls the page. The chart around draws
  * the axis, the gridlines and the labels and hands over each bar's text and
  * class ready, so the trend, drawn at build time, adds this file alone to the
  * page's JavaScript; gap is the space between the columns, which the labels
@@ -36,6 +40,21 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
     if (cell === null) return setTip(null);
     const rect = cell.getBoundingClientRect();
     setTip({ text: bars[Number(cell.dataset.bar)].label, x: rect.left + rect.width / 2, y: rect.top }, focused && cell);
+  };
+  // A finger picks the column nearest it across the plot, the gaps between columns included
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch") return;
+    let cell: HTMLElement | null = null;
+    // The distance from the finger to cell's middle, the least so far
+    let least = Infinity;
+    for (const c of grid.current!.querySelectorAll<HTMLElement>("[data-bar]")) {
+      const r = c.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - e.clientX);
+      if (d < least) [cell, least] = [c, d];
+    }
+    cell!.focus({ preventScroll: true });
+    // The tooltip again for a column focused already, which a scroll since may have hidden
+    show(cell);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, number> = { ArrowLeft: stop - 1, ArrowRight: stop + 1, Home: 0, End: bars.length - 1 };
@@ -56,8 +75,21 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
         aria-label={label}
         aria-readonly="true"
         onKeyDown={onKeyDown}
-        onPointerOver={(e) => show(cellOf(e.target))}
-        onPointerLeave={() => setTip(null)}
+        onPointerOver={(e) => e.pointerType !== "touch" && show(cellOf(e.target))}
+        onPointerLeave={(e) => e.pointerType !== "touch" && setTip(null)}
+        onPointerDown={(e) => {
+          // No mouse events after a tap, whose mousedown would move the focus to the column under the finger, or off
+          // the grid from a gap
+          if (e.pointerType === "touch") e.preventDefault();
+          pick(e);
+        }}
+        onPointerMove={pick}
+        // The page took the touch for a scroll: no column stays picked
+        onPointerCancel={(e) =>
+          e.pointerType === "touch" &&
+          grid.current!.contains(document.activeElement) &&
+          (document.activeElement as HTMLElement).blur()
+        }
         onFocus={(e) => {
           // A column focused by a click or tap becomes the Tab stop too
           const cell = cellOf(e.target);
@@ -65,7 +97,8 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
           show(cell, true);
         }}
         onBlur={() => setTip(null)}
-        className="absolute inset-0"
+        // A vertical swipe scrolls and a pinch zooms; a horizontal drag stays with the grid
+        className="absolute inset-0 touch-pan-y touch-pinch-zoom"
       >
         <div role="row" className={`flex h-full items-end ${gap}`}>
           {bars.map((bar, i) => (
@@ -75,7 +108,7 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
               data-bar={i}
               tabIndex={i === stop ? 0 : -1}
               aria-label={bar.label}
-              className="h-full min-w-0 flex-1 rounded-t-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep"
+              className="h-full min-w-0 flex-1 rounded-t-[3px] outline-offset-1 hover:outline-2 hover:outline-dc-brand-deep focus-visible:outline-2 focus-visible:outline-dc-brand-deep pointer-coarse:focus:outline-2 pointer-coarse:focus:outline-dc-brand-deep"
             >
               {bar.height !== null &&
                 (bar.dashed ? (
@@ -102,7 +135,7 @@ export default function Pm25Bars({ label, bars, gap }: { label: string; bars: Co
         </div>
       </div>
       {tip && (
-        <Pm25Tip at={tip}>
+        <Pm25Tip at={tip} below>
           <span className="block font-semibold">{when}</span>
           {what.join(" · ")}
         </Pm25Tip>
