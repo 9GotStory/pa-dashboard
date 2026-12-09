@@ -14,13 +14,23 @@ type Drawn = {
 
 // V7.6's map: every ตำบล in dc-brand-accent and the selected one in
 // dc-brand-primary, outlined in dc-brand-deep. The colours are classes on each
-// path, switched by data-selected; Leaflet sets the line widths and fill
-// opacities.
+// path, switched by data-selected; Leaflet sets the line widths and the
+// opacities. While a ตำบล is picked the others fade (F115). Focus shows the
+// hover line along the ตำบล, so the frame's focus ring, a box around it, is
+// hidden; forced colours still draw it.
 const PATH =
-  "fill-dc-brand-accent stroke-dc-brand-primary data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
-const PLAIN: L.PathOptions = { weight: 1.9, fillOpacity: 0.25 };
-const HOVER: L.PathOptions = { weight: 2.7, fillOpacity: 0.42 };
-const SELECTED: L.PathOptions = { weight: 3.5, fillOpacity: 0.55 };
+  "fill-dc-brand-accent stroke-dc-brand-primary focus-visible:outline-hidden data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
+const PLAIN: L.PathOptions = { weight: 1.9, opacity: 1, fillOpacity: 0.25 };
+const FADED: L.PathOptions = { weight: 1.9, opacity: 0.4, fillOpacity: 0.1 };
+const HOVER: L.PathOptions = { weight: 2.7, opacity: 1, fillOpacity: 0.42 };
+const SELECTED: L.PathOptions = { weight: 3.5, opacity: 1, fillOpacity: 0.55 };
+
+// The look of a ตำบล: picked, lit by hover or focus, faded beside a pick, or plain.
+function look(id: string, selected: string | null, lit: boolean) {
+  if (id === selected) return SELECTED;
+  if (lit) return HOVER;
+  return selected ? FADED : PLAIN;
+}
 
 /**
  * The map of the home page (SPEC §9.2): the ตำบล of
@@ -29,8 +39,9 @@ const SELECTED: L.PathOptions = { weight: 3.5, fillOpacity: 0.55 };
  * the tab order, that Enter or Space picks as a click does (design.md §8). A
  * pick on the map leaves the view where it is; a pick from elsewhere moves
  * the map to that ตำบล, or to the whole อำเภอ when none is picked, as in R6,
- * and the map ends at the latest pick however fast it changes. onLoad says
- * whether the boundaries loaded. Leaflet needs the browser, so
+ * and the map ends at the latest pick however fast it changes. On a touch
+ * screen one finger scrolls the page, not the map; +/− and a pinch zoom it.
+ * onLoad says whether the boundaries loaded. Leaflet needs the browser, so
  * DistrictExplorer loads this file on its own, after the page.
  */
 export default function DistrictMap({
@@ -55,13 +66,20 @@ export default function DistrictMap({
     fromMap.current = true;
     onSelect(id);
   });
-  const hover = useEffectEvent((id: string, path: L.Polygon, over: boolean) => {
-    if (id !== selected) path.setStyle(over ? HOVER : PLAIN);
+  // lit: under the pointer or focused
+  const light = useEffectEvent((id: string, path: L.Polygon, lit: boolean) => {
+    path.setStyle(look(id, selected, lit));
   });
   const loaded = useEffectEvent(onLoad);
 
   useEffect(() => {
-    const map = L.map(box.current!, { zoomControl: false, scrollWheelZoom: false });
+    // A one-finger drag that pans the map would trap a swipe that starts on
+    // it, so a touch screen has none (SPEC §9.2, F115).
+    const map = L.map(box.current!, {
+      zoomControl: false,
+      scrollWheelZoom: false,
+      dragging: !window.matchMedia("(pointer: coarse)").matches,
+    });
     const zoom = L.control
       .zoom({ position: "bottomright", zoomInTitle: "ขยายแผนที่", zoomOutTitle: "ย่อแผนที่" })
       .addTo(map);
@@ -125,8 +143,8 @@ export default function DistrictMap({
               path.bindTooltip(name, { sticky: true, direction: "top" });
               path.on({
                 click: () => pickOnMap(id),
-                mouseover: () => hover(id, path, true),
-                mouseout: () => hover(id, path, false),
+                mouseover: () => light(id, path, true),
+                mouseout: () => light(id, path, path.getElement() === document.activeElement),
                 // The path's element exists once the map has a view, after this.
                 add: () => {
                   const el = path.getElement() as SVGPathElement;
@@ -138,8 +156,10 @@ export default function DistrictMap({
                   el.ownerSVGElement!.setAttribute("aria-label", "ตำบลในอำเภอสอง");
                   // Tab may reach a ตำบล out of view after a zoom to another: show the อำเภอ.
                   el.addEventListener("focus", () => {
+                    light(id, path, true);
                     if (!map.getBounds().contains(path.getBounds())) show(boundaries.getBounds(), 11);
                   });
+                  el.addEventListener("blur", () => light(id, path, el.matches(":hover")));
                 },
                 keydown: ({ originalEvent: e }: L.LeafletKeyboardEvent) => {
                   if (e.key !== "Enter" && e.key !== " ") return;
@@ -176,7 +196,7 @@ export default function DistrictMap({
       const el = path.getElement()!;
       el.toggleAttribute("data-selected", id === selected);
       el.setAttribute("aria-pressed", String(id === selected));
-      path.setStyle(id === selected ? SELECTED : PLAIN);
+      path.setStyle(look(id, selected, el === document.activeElement));
     }
   }, [drawn, selected]);
 
