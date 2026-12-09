@@ -16,7 +16,8 @@ const OUT = path.resolve("out");
 // SPEC's KB is 1024 bytes, as build-snapshot.mjs counts it.
 const KB = 1024;
 // The pages §9.6 budgets, by the gzip (zlib's default level) of the scripts
-// their HTML loads: 170 KB since Track O brought in Motion (ADR-0018, F90).
+// their HTML loads: 170 KB since Track O brought in Motion (ADR-0018, F90),
+// 200 KB since Track R (ADR-0018, amended 9 Dec 2569, F110).
 // Leaflet and Motion's feature set load later through a dynamic import, so
 // they are in no <script> or preload of the HTML and do not count, nor does
 // the hourly chart of the home page's ค่าล่าสุด, which next/dynamic loads once
@@ -29,10 +30,10 @@ const POPULATION_PAGE = "/reports/population";
 // with next/dynamic once its data is in (F104), as /reports/population does:
 // every script its HTML loads counts.
 const PM25_PAGE = "/reports/pm25";
-const JS_BUDGET = { "/": 170 * KB, "/reports": 170 * KB, [POPULATION_PAGE]: 170 * KB, [PM25_PAGE]: 170 * KB };
+const JS_BUDGET = { "/": 200 * KB, "/reports": 200 * KB, [POPULATION_PAGE]: 200 * KB, [PM25_PAGE]: 200 * KB };
 // Each /reports/{id} (SPEC §9.6, since F52), without the chunks of the table
 // pages that src/components/dc/tables/TablePicker.tsx loads with next/dynamic.
-const REPORT_BUDGET = 170 * KB;
+const REPORT_BUDGET = 200 * KB;
 // Words of Motion's feature set (domAnimation) that its m components and
 // LazyMotion lack: the names of its animation's orchestration options, which
 // minifying keeps. Motion 14.14.0 has them in the one chunk that

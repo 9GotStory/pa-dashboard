@@ -232,6 +232,7 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 ### Hierarchy
 - **Display** (Prompt 700, 36px → 48px from `sm` → 60px from `lg`, line height 1.3): the Hero's headline only. The Hero art's "สอง" at 128px is decoration in the same face.
 - **Headline** (Prompt 700, 24px → 32px from `sm`): the home page's overview heading. A report's title is Prompt 600, 22px → 28px from `sm`.
+- **Stat** (Prompt, `tabular-nums`, `leading-none` or `leading-tight`, 28px to 56px): a figure read on its own, in its own step by role. The home page's ค่าเฉลี่ย 24 ชั่วโมง is 700 at 48px → 56px from `sm`; the overview's total population is 700 at 40px → 52px from `sm`, and its men, women and tambon count 700 at 32px → 38px from `sm`; the 60+ card beside the pyramid is 700 at 28px. In `/reports/pm25` the lead figure is 600 at 40px and the other three 600 at 28px. A report's summary tiles are smaller, Prompt 600 at 24px. A unit beside a figure is 12–14px.
 - **Title** (Prompt 600, 18px): section headings, the results heading of a report.
 - **Subtitle** (Prompt 600, 15px): the heading of the filters, the side heading of `/reports`; Prompt 600 at 13–14px names a fold or a table caption.
 - **Body** (Sarabun 400, 14px, line height 1.65): the frame's text size, set once on the `(dc)` layout. Explanatory text (descriptions under headings, "เกี่ยวกับรายงานนี้", notes, warnings, status lines) is 14px (SPEC §9.1).

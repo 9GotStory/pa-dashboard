@@ -59,6 +59,6 @@ The design detector hook stays off: `impeccable hooks on` is not run. Reconsider
 
 ## Cautions
 
-- JavaScript budget: the home page used 169.9 of 170 KB at `main` 8b65515 (9 Dec 2569), so a fix there that adds JavaScript is likely to fail `npm run dc:budget`.
+- JavaScript budget: 200 KB on every Data Center page since F110 (Track R, ADR-0018 amended 9 Dec 2569); the home page used 169.9 KB at `main` ccfb9fd. The LCP gates of SPEC §9.6 did not change, so a fix that adds JavaScript still runs `npm run dc:lcp`.
 - `impeccable context` prints each kind of `CONTEXT_STALE` once per project, then stays quiet about it (seen in F109, 9 Dec 2569), keeping the time in `~/.impeccable/staleness-check.json`. To check again after editing DESIGN.md, write `.impeccable/design.json` again too (else it reports `design-sidecar-stale`), and delete this repo's entry in that file.
 - Contrast is measured with `npm run dc:contrast` and `npm run dc:check` (SPEC §9.1). `impeccable`'s contrast reads are a hint; those two are the evidence.

@@ -24,7 +24,7 @@ web
 
 - Text on the pages is Thai, in the terms of GLOSSARY.md.
 - Every number on a page comes from HDC, stat.bora (กรมการปกครอง) or GISTDA, and every claim from those sources or the docs above. The reference designs in `docs/reference/` carry mock numbers; those stay in the reference designs.
-- A page's JavaScript stays within 170 KB (SPEC §9.6, ADR-0018).
+- A page's JavaScript stays within 200 KB (SPEC §9.6, ADR-0018).
 - SPEC and CODING_STANDARDS hold the rules; where `impeccable` advises otherwise, they win.
 
 ## Evidence on Hand
