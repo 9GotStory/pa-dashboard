@@ -188,7 +188,7 @@ PA Dashboard (`/pa`, `/pa/{ปี}`) and `/sync` keep their own components and t
 - Forest green on pale green-grey; white panels; one cool hue.
 - Flat: borders and tonal grounds, one shadow in the whole Data Center.
 - Prompt headings, Sarabun text, no text below 12px, tabular figures.
-- Buttons, inputs and selects 44px tall; tight controls 24×24px, 44px on touch; focus is a 3px accent ring.
+- Buttons, inputs and selects 44px tall; tight controls 24×24px, 44px on touch; focus is a 3px accent ring, except on the ตำบล map, where it is a thicker line along the ตำบล.
 - Motion only answers the viewer, marks a changed value, or shows waiting.
 
 ## Colors
@@ -286,7 +286,7 @@ A white group with a hairline border (6px) holding 44px options (4px); the picke
 
 ### Cards / Containers
 - **Section frame:** white, 10px, hairline border, contents clipped; the home page's explorer and comparison sit in one.
-- **ตำบล map** (F115): the explorer's left column, a ตำบล picker, not a map coloured by data. Each ตำบล is Leaf Accent at 25% outlined in Forest at 1.9px; hover and keyboard focus draw the same thicker 2.7px line along the ตำบล at 42%, with no focus box; the picked one is Forest at 55% outlined in Forest Deep at 3.5px, and while one is picked the others fade to 10% with their outline at 70%, which keeps 3:1 on the page and on OSM's land. From `lg` the map sticks 96px from the top of the screen while a longer panel scrolls by. On a touch screen one finger scrolls the page; +/− (44px) and a pinch zoom the map.
+- **ตำบล map** (F115): the explorer's left column, a ตำบล picker, not a map coloured by data. Each ตำบล is a Leaf Accent fill at 25% outlined in Forest at 1.9px; hover and keyboard focus look the same, a thicker 2.7px line along the ตำบล over a 42% fill, with no focus box. The picked one is a Forest fill at 55% outlined in Forest Deep at 3.5px, 4.5px under hover or focus. While one is picked the others fade to a 10% fill with their outline at 70%, which keeps 3:1 on the page and on OSM's land, though not on its woods or water. From `lg` the map sticks 96px from the top of the screen while a longer panel scrolls by. On a touch screen one finger scrolls the page; +/− (44px) and a pinch zoom the map.
 - **Panel:** white, 9px, hairline border, 16px inside; holds a chart or a table.
 - **Summary tile:** Paper at 40%, 8px, hairline border, 12px by 16px inside.
 - **Fold:** a white 8px `<details>` whose 44px summary row reads Prompt 13px semibold and takes Paper on hover; it opens and closes smoothly (F92) and reads open without JavaScript.

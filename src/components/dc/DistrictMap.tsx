@@ -15,20 +15,23 @@ type Drawn = {
 // V7.6's map: every ตำบล in dc-brand-accent and the selected one in
 // dc-brand-primary, outlined in dc-brand-deep. The colours are classes on each
 // path, switched by data-selected; Leaflet sets the line widths and the
-// opacities. While a ตำบล is picked the others fade (F115). Focus shows the
-// hover line along the ตำบล, so the frame's focus ring, a box around it, is
-// hidden; forced colours still draw it.
+// opacities. While a ตำบล is picked the others fade (F115). Hover and focus
+// thicken the line along the ตำบล, the picked one's too, so the frame's focus
+// ring, a box around it, is hidden; forced colours still draw it.
 const PATH =
   "fill-dc-brand-accent stroke-dc-brand-primary focus-visible:outline-hidden data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
 const PLAIN: L.PathOptions = { weight: 1.9, opacity: 1, fillOpacity: 0.25 };
-// A faded outline keeps 3:1 on the page and on OSM's land (WCAG 1.4.11): its ตำบล is still a button.
+// A faded ตำบล is still a button (WCAG 1.4.11): its outline keeps 3:1 on the
+// page and on OSM's land, though not on its woods or water.
 const FADED: L.PathOptions = { weight: 1.9, opacity: 0.7, fillOpacity: 0.1 };
 const HOVER: L.PathOptions = { weight: 2.7, opacity: 1, fillOpacity: 0.42 };
 const SELECTED: L.PathOptions = { weight: 3.5, opacity: 1, fillOpacity: 0.55 };
+const SELECTED_LIT: L.PathOptions = { ...SELECTED, weight: 4.5 };
 
-// The look of a ตำบล: picked, lit by hover or focus, faded beside a pick, or plain.
-function look(id: string, selected: string | null, lit: boolean) {
-  if (id === selected) return SELECTED;
+// The look of a ตำบล: picked, lit (under the pointer or focused), faded beside a pick, or plain.
+function look(id: string, selected: string | null, el: Element) {
+  const lit = el === document.activeElement || el.matches(":hover");
+  if (id === selected) return lit ? SELECTED_LIT : SELECTED;
   if (lit) return HOVER;
   return selected ? FADED : PLAIN;
 }
@@ -67,9 +70,8 @@ export default function DistrictMap({
     fromMap.current = true;
     onSelect(id);
   });
-  // lit: under the pointer or focused
-  const light = useEffectEvent((id: string, path: L.Polygon, lit: boolean) => {
-    path.setStyle(look(id, selected, lit));
+  const restyle = useEffectEvent((id: string, path: L.Polygon) => {
+    path.setStyle(look(id, selected, path.getElement()!));
   });
   const loaded = useEffectEvent(onLoad);
 
@@ -144,8 +146,8 @@ export default function DistrictMap({
               path.bindTooltip(name, { sticky: true, direction: "top" });
               path.on({
                 click: () => pickOnMap(id),
-                mouseover: () => light(id, path, true),
-                mouseout: () => light(id, path, path.getElement() === document.activeElement),
+                mouseover: () => restyle(id, path),
+                mouseout: () => restyle(id, path),
                 // The path's element exists once the map has a view, after this.
                 add: () => {
                   const el = path.getElement() as SVGPathElement;
@@ -157,10 +159,10 @@ export default function DistrictMap({
                   el.ownerSVGElement!.setAttribute("aria-label", "ตำบลในอำเภอสอง");
                   // Tab may reach a ตำบล out of view after a zoom to another: show the อำเภอ.
                   el.addEventListener("focus", () => {
-                    light(id, path, true);
+                    restyle(id, path);
                     if (!map.getBounds().contains(path.getBounds())) show(boundaries.getBounds(), 11);
                   });
-                  el.addEventListener("blur", () => light(id, path, el.matches(":hover")));
+                  el.addEventListener("blur", () => restyle(id, path));
                 },
                 keydown: ({ originalEvent: e }: L.LeafletKeyboardEvent) => {
                   if (e.key !== "Enter" && e.key !== " ") return;
@@ -197,7 +199,7 @@ export default function DistrictMap({
       const el = path.getElement()!;
       el.toggleAttribute("data-selected", id === selected);
       el.setAttribute("aria-pressed", String(id === selected));
-      path.setStyle(look(id, selected, el === document.activeElement));
+      path.setStyle(look(id, selected, el));
     }
   }, [drawn, selected]);
 
