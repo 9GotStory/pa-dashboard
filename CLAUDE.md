@@ -84,6 +84,7 @@ Song Health Data Center (สสอ.สอง) and PA Dashboard (คปสอ.ส
 - Production is shared with PA. Unless the user asks in this session, never run `npm run gas:push`, `gas:deploy` or `gas:sync`, `npm run gas:diag` with `setup=` or `run=`, `src/scripts/sync-moph-to-gas.js`, `hdc-catalog.js refresh`, a `rebuild`, or any POST to the live GAS URL. When asked to deploy GAS, follow docs/agents/gas-deploy.md: deploy from `main` and redeploy the existing deployment (`npm run gas:sync`); never create a new deployment, because PA hardcodes the web app URL in `src/lib/useKPIData.ts`.
 - Git: one branch per ticket (`feat/F##-<slug>`) from `main`, PR into `main`, never push to `main`. Never commit `public/data/` or `.env*`.
 - Write to the user, and write PR bodies and issues, in Thai; code, comments and commit messages are English. Website UI text is Thai. The spreadsheet's admin menu and toasts are English, matching PA's existing ones (#137). Use the terms in GLOSSARY.md in code, tests, issues and commit messages.
+- `impeccable` work follows docs/agents/impeccable.md: SPEC §9, the ADRs and CODING_STANDARDS win over its advice and over DESIGN.md (ADR-0021); PA's files, `/sync`'s included, change only within CODING_STANDARDS §1; `live`, `generate` and `npx impeccable login` stay unused.
 - Read a library's docs before writing code against it or answering an API question about it; don't ask first, and don't rely on memory. Next.js: `node_modules/next/dist/docs/`, which ships with the installed version. React 19.2, Tailwind CSS 4, clasp 3, Leaflet 1.9: the Context7 MCP tools. Motion: CODING_STANDARDS §4 "motion" first, for what its docs leave out.
 
 ## Docs map
@@ -92,6 +93,7 @@ Read these on demand. Don't `@`-import them: imports load into every session at 
 
 - SPEC.md: design of phases 1–2 · SCHEMA.md: sheets, GAS contracts, calculation rules, TS types · FEATURES.md: every ticket by Track, acceptance checks, workflow rules
 - GLOSSARY.md: domain terms · docs/adr/: decisions and why · CODING_STANDARDS.md: what code review checks
+- DESIGN.md (F109): the look as the code has it, a record below SPEC §9 · PRODUCT.md: product facts for `impeccable` · docs/agents/impeccable.md: its scope, commands, `audit` step and page modes
 - docs/reference/song-health-data-center-review-03-epi-real-response-r6.html: R6 UI mockup (its numbers are fake)
 - docs/reference/v7-6/: V7.6 visual and UX baseline for redesigning Data Center pages. SPEC §9.1–9.2 is the contract; design.md and the HTML are the look reference (mock data), not production source
 - docs/reference/reports-v1-4/: V1.4 visual and UX baseline for `/reports` (ADR-0013). SPEC §9.3 is the contract; the handoff and the HTML are the look reference (fixture data), not production source
@@ -114,4 +116,4 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ### Workflow
 
-Per ticket: the user runs `/implement #<issue>` (it calls `tdd` and `code-review`; keep what the PR will quote in a scratchpad file as it happens) → write the PR body with `pr` and docs/agents/pr-body.md → squash merge → delete the branch (CODING_STANDARDS.md §6) → recommend the next frontier ticket → the user runs `/clear` before the next ticket. `ready-for-human` tickets go through `wizard`. When a Track's last ticket closes, prompt the user to run `/retro`. Full rules: FEATURES.md "กติกา".
+Per ticket: the user runs `/implement #<issue>` (it calls `tdd` and `code-review`, with `/impeccable audit` between them when the ticket changes what ผู้ชม see; keep what the PR will quote in a scratchpad file as it happens) → write the PR body with `pr` and docs/agents/pr-body.md → squash merge → delete the branch (CODING_STANDARDS.md §6) → recommend the next frontier ticket → the user runs `/clear` before the next ticket. `ready-for-human` tickets go through `wizard`. When a Track's last ticket closes, prompt the user to run `/retro`. Full rules: FEATURES.md "กติกา".

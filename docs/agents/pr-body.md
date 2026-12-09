@@ -2,11 +2,11 @@
 
 The `pr` skill gives the headings: Summary, Evidence, Merge Danger. This file is how far each one goes here, because the merge is decided from the PR alone. Write from this skeleton; it replaces reading earlier PR bodies. The body is in Thai with GLOSSARY.md terms; code, commands and file names stay as they are.
 
-Done when every acceptance check of the ticket has its own line of evidence, every review finding is marked fixed or kept, and `node src/scripts/check-glossary.mjs --file <body>` passes.
+Done when every acceptance check of the ticket has its own line of evidence, every review finding and every `impeccable audit` finding is marked fixed or kept, and `node src/scripts/check-glossary.mjs --file <body>` passes.
 
 ## Collect the evidence as it happens
 
-Keep a file in the scratchpad and append what Evidence will quote when it happens: `npm test` counts and `dc:budget` before and after, the build, each acceptance check, each review finding and what became of it. A compaction drops these from context.
+Keep a file in the scratchpad and append what Evidence will quote when it happens: `npm test` counts and `dc:budget` before and after, the build, each acceptance check, each `impeccable audit` finding and each review finding and what became of it. A compaction drops these from context.
 
 ## Skeleton
 
@@ -36,6 +36,11 @@ what ran and what it showed. Before and after screenshots, saved in
 .wizard/<ticket>/shots/: with the user's go-ahead and Chrome open, uploaded
 (page-checks.md "Screenshots on GitHub") and shown here; otherwise each
 described in words with its path.
+
+impeccable audit (a ticket that changes what ผู้ชม see, docs/agents/impeccable.md):
+the pages audited, then each finding fixed (with the commit) and each finding
+left out of the ticket's scope or contradicting SPEC or an ADR (with the
+section).
 
 code review:
 
