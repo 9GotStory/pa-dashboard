@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { PressA } from "./Press";
+import HeroPm25 from "./pm25/HeroPm25";
 
 /**
  * The Hero of the home page after V7.6 (SPEC §9.2): the page's <h1>, one
@@ -12,11 +13,21 @@ import { PressA } from "./Press";
  * screen reader reads, at its bottom left. Its letter spacing is looser than
  * V7.6's -.09em, which is set for a narrower font: in Prompt the letters of
  * "สอง." run into each other at -.09em.
+ * With pm25.json, HeroPm25 gives the ค่าชั่วโมงล่าสุด of PM2.5 in the art: in
+ * place of the tagline from lg, and as a short line in the strip, the art's
+ * only text, below it; without pm25.json the page reads nothing from GISTDA.
  * While the Hero is on the page, <html> scrolls smoothly unless the person
  * asks for reduced motion: scroll-behavior works only on the element that
  * scrolls, and set here it leaves the other pages and PA as they are.
  */
-export default function Hero({ hasComparison }: { hasComparison: boolean }) {
+export default function Hero({ hasComparison, hasPm25 }: { hasComparison: boolean; hasPm25: boolean }) {
+  const tagline = (
+    <p className="mt-4 hidden max-w-[300px] text-[13px] leading-[1.85] text-dc-highlight-soft/75 lg:block">
+      ข้อมูลท้องถิ่นที่เข้าถึงได้
+      <br />
+      เพื่อสร้างภาพอนาคตสุขภาพที่ชัดเจน
+    </p>
+  );
   return (
     <section
       aria-labelledby="hero-title"
@@ -30,7 +41,7 @@ export default function Hero({ hasComparison }: { hasComparison: boolean }) {
           มองเห็นพื้นที่ <span className="block text-dc-brand-accent">เข้าใจสุขภาพ.</span>
         </h1>
         <p className="mt-4 max-w-[490px] text-sm leading-[1.9] text-dc-text-secondary sm:mt-5 sm:text-[15px]">
-          ศูนย์รวมข้อมูลประชากร โครงสร้างช่วงวัย และรายงานสาธารณสุขอำเภอสอง เพื่อให้ทุกการตัดสินใจเริ่มต้นจากบริบทของพื้นที่จริง
+          ศูนย์รวมข้อมูลประชากร โครงสร้างช่วงวัย คุณภาพอากาศ และรายงานสาธารณสุขอำเภอสอง เพื่อให้ทุกการตัดสินใจเริ่มต้นจากบริบทของพื้นที่จริง
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
           <PressA
@@ -95,19 +106,14 @@ export default function Hero({ hasComparison }: { hasComparison: boolean }) {
           <circle cx="295" cy="135" r="14" fill="none" className="stroke-dc-highlight-soft/40" />
           <circle cx="438" cy="139" r="4" className="fill-dc-highlight-soft" />
         </svg>
-        <div className="absolute bottom-0 left-0 hidden px-12 py-10 lg:block">
-          <p
-            aria-hidden="true"
-            className="font-prompt text-[128px] leading-[1.15] font-bold tracking-[-.04em] text-dc-highlight-soft"
-          >
-            สอง<span className="text-dc-highlight-soft/75">.</span>
-          </p>
-          <div aria-hidden="true" className="mt-4 h-px w-25 bg-dc-highlight-soft/75" />
-          <p className="mt-4 max-w-[300px] text-[13px] leading-[1.85] text-dc-highlight-soft/75">
-            ข้อมูลท้องถิ่นที่เข้าถึงได้
-            <br />
-            เพื่อสร้างภาพอนาคตสุขภาพที่ชัดเจน
-          </p>
+        <div className="absolute bottom-0 left-0 px-5 py-2 sm:px-12 sm:py-6 lg:py-10">
+          <div aria-hidden="true" className="hidden lg:block">
+            <p className="font-prompt text-[128px] leading-[1.15] font-bold tracking-[-.04em] text-dc-highlight-soft">
+              สอง<span className="text-dc-highlight-soft/75">.</span>
+            </p>
+            <div className="mt-4 h-px w-25 bg-dc-highlight-soft/75" />
+          </div>
+          {hasPm25 ? <HeroPm25 fallback={tagline} /> : tagline}
         </div>
       </div>
     </section>

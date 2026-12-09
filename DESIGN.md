@@ -215,7 +215,7 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 - **Mist** (`dc-surface-muted`): alternating sections, icon chips, loading skeletons, the tracks of the pyramid's bars.
 - **Hairline** (`dc-border-subtle`): every border and divider, kept to the ones needed.
 - **Sage Text** (`dc-text-secondary`): descriptions, metadata, the Footer, inactive menu links. Darker than `docs/reference/v7-6/design.md`'s value so it passes on every ground (SPEC §9.1).
-- **Selection Mint** (`dc-highlight-soft`): the picked ตำบล or row, table heads, the hover of a secondary button, the flash behind a line that changed (F93), and the strokes of the Hero art.
+- **Selection Mint** (`dc-highlight-soft`): the picked ตำบล or row, table heads, the hover of a secondary button, the flash behind a line that changed (F93), and the strokes and text of the Hero art.
 
 ### Named Rules
 **The Token-Only Rule.** Data Center code colours with `dc-*` tokens and `white` only: no `brand-*`, no Tailwind palette colours, no hex, no `color-mix(`, no arbitrary colour values (CODING_STANDARDS §4, ESLint). The one arbitrary value is `HATCH` in `src/components/dc/pm25/Pm25Calendar.tsx`, and its colours are `var(--color-dc-*)`.
@@ -290,6 +290,7 @@ A white group with a hairline border (6px) holding 44px options (4px); the picke
 - **Summary tile:** Paper at 40%, 8px, hairline border, 12px by 16px inside.
 - **Fold:** a white 8px `<details>` whose 44px summary row reads Prompt 13px semibold and takes Paper on hover; it opens and closes smoothly (F92) and reads open without JavaScript.
 - **Report hero:** white, 10px, with the 4px Leaf Accent rule on its left.
+- **ค่าชั่วโมงล่าสุด in the Hero** (F112): the one figure of the Hero, on the Hero Forest art with no frame of its own. From `lg` it takes the tagline's place under "สอง." and its rule: "PM2.5 ชั่วโมงล่าสุด" at 13px, the value in Prompt bold 40px with "µg/m³", "ณ 14:00 น. · 5 ธ.ค. 2569" at 13px, then the bold link "ดูคุณภาพอากาศ ›", 44px tall, whose focus ring is Selection Mint (Leaf Accent's ring is 1.8:1 on Hero Forest). Below `lg` it is a short note at the strip's bottom left, all at 13px: the label and the bold value on one line, the time under them, the link beside them or, on the narrowest screens, under them. Selection Mint text, the labels at 75%, on the art's own ground so no dot of the pattern lies under a letter. No level, level colour or advice: the คุณภาพอากาศ section gives those. The figure stays smaller than the headline, which stays the page's LCP.
 
 ### Navigation
 - **Masthead:** one white sticky bar with a hairline under it: the 44px Forest logo tile "S+", the name "Song Health Data Center" (Prompt bold, "Data Center" in Leaf Accent) over "ศูนย์ข้อมูลสุขภาพอำเภอสอง จังหวัดแพร่" in Sage Text, and three menu links. No hamburger, no anchor menu.
@@ -310,6 +311,8 @@ Calendar cells, bars and swatches take the air-level grounds; a day with no data
 "กำลังโหลด…" followed by Mist skeleton blocks (9px) that fade and return until the data arrives. Status sits at the control or the section that waits; there are no toasts in the Data Center.
 
 The home page's ค่าล่าสุด of PM2.5 keeps its place while GISTDA answers: Mist blocks (4px corners for a line, 9px for the chart, as F91's) in the rough shape of its lines and hourly chart, over the same lines left blank, so the column is as tall with values and nothing moves when they come. No "กำลังโหลด…" line: the blocks stand for one column, not a report. With reduced motion the blocks stay still. When a read fails, the column holds one line of `body` text in secondary, "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้ · ดูที่ pm25.gistda.or.th", the site name an underlined primary link; the trend beside it keeps its width.
+
+The Hero's ค่าชั่วโมงล่าสุด waits the same way on the dark ground: Selection Mint blocks at 20% (4px corners), still with reduced motion, over its lines left blank. When a read fails, or the build has no PM2.5, the Hero is as it was: the tagline from `lg`, no text in the strip below it, no error line.
 
 ## Do's and Don'ts
 
