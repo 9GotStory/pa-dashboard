@@ -10,7 +10,11 @@
 // words after it are sections of that doc, each the start of a heading: its
 // number (9.4.2, not 9.4), a ticket (F103), or its first words ("Track P").
 // "intro:" before one stops at the section's first sub-heading: a Track's
-// preamble without its tickets.
+// preamble without its tickets. "grep:<text>" prints instead each line of the
+// doc holding text, under the heading it is in, cut to a window around the
+// first match: SPEC's bullets and CODING_STANDARDS §5's rows run to 1–7 KB on
+// one line, so rg printed whole paragraphs (Track R retro).
+//        npm run doc -- CODING_STANDARDS grep:pm25-live SPEC grep:PyramidRows
 import fs from "node:fs";
 import path from "node:path";
 
@@ -49,6 +53,35 @@ export function section(markdown, id, { intro = false } = {}) {
   return { line: all[at].line, text };
 }
 
+// The lines of markdown outside code fences that hold word (ASCII case
+// ignored): { line, heading, text } with text cut to the before chars ahead
+// of the first match and after chars from its start, "…" where cut, and the
+// count when the line holds more than one.
+export function grepLines(markdown, word, { before = 150, after = 350 } = {}) {
+  const needle = word.toLowerCase();
+  const out = [];
+  let fenced = false;
+  let heading = "";
+  markdown.split("\n").forEach((text, i) => {
+    if (/^\s*```/.test(text)) {
+      fenced = !fenced;
+      return;
+    }
+    if (fenced) return;
+    const h = /^(#{1,6})\s+(.*)$/.exec(text);
+    if (h) heading = h[2].trim();
+    const lower = text.toLowerCase();
+    const at = lower.indexOf(needle);
+    if (at < 0) return;
+    const count = lower.split(needle).length - 1;
+    const from = Math.max(0, at - before);
+    const to = Math.min(text.length, at + after);
+    const cut = `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
+    out.push({ line: i + 1, heading, text: count > 1 ? `${cut} (${count} matches)` : cut });
+  });
+  return out;
+}
+
 function main(args) {
   const root = path.resolve(import.meta.dirname, "../..");
   const fileOf = (arg) => {
@@ -75,6 +108,14 @@ function main(args) {
       );
     }
     for (const asked of ids) {
+      if (asked.startsWith("grep:")) {
+        const word = asked.slice(5);
+        const found = grepLines(markdown, word);
+        out.push(`── ${name} grep "${word}": ${found.length} line${found.length === 1 ? "" : "s"}`);
+        for (const { line, heading, text } of found) out.push(`${String(line).padStart(5)} [${heading}] ${text}`);
+        out.push("");
+        continue;
+      }
       const intro = asked.startsWith("intro:");
       const id = intro ? asked.slice(6) : asked;
       const found = section(markdown, id, { intro });

@@ -6,7 +6,8 @@
 // /reports, /reports/population (and at a ตำบล and a หมู่บ้าน), /reports/pm25 and a report of each source table with a page
 // of its own (src/lib/dc/tables/index.ts) are opened at V7.6's review widths
 // as well, and the check exits 1, naming the width, when one scrolls sideways
-// at one (SPEC §9.1). A report that loads the chunk of another table's page
+// at one (SPEC §9.1), measured again after a second to rule out a page still
+// settling, and naming the outermost elements past the edge. A report that loads the chunk of another table's page
 // exits 1, naming the report and the page (SPEC §9.4, §9.6); รายงานประชากร
 // and รายงาน PM2.5 have no table page, so they have no such check. On every page at 360 px, and
 // on those reports, the same compared by ตำบล and AGED9's ด้าน 1 at the
@@ -180,9 +181,6 @@ function domRules() {
       found.push(`svg without aria-hidden="true" or role="${role}" + aria-label: ${snippet(svg)}`);
     }
   }
-  // A wide table scrolls inside its own box (SPEC §9.1), never the page.
-  const { scrollWidth, clientWidth } = document.documentElement;
-  if (scrollWidth > clientWidth) found.push(`page scrolls sideways: ${scrollWidth}px wide at ${clientWidth}px`);
   // Every number comes from HDC (SPEC §9.1), so no wording of R6's mock data,
   // in any text of the page, shown at 360 px or not, or in the attributes a
   // screen reader reads.
@@ -329,7 +327,9 @@ async function checkPage(browser, url, scripts) {
       },
     );
     await page.goto(url, { waitUntil: "networkidle" });
+    const wide = await page.evaluate(sideways);
     problems.push(
+      ...(wide ? [`page scrolls sideways: ${wide}`] : []),
       ...(await page.evaluate(domRules)),
       ...(await unitChartProblems(page)),
       ...(await smallTextProblems(page, WIDTH)),
@@ -358,6 +358,35 @@ async function unitChartProblems(page) {
   return problems;
 }
 
+// A wide table scrolls inside its own box (SPEC §9.1), never the page. Runs
+// inside the page: null when the page does not scroll sideways, or how wide
+// it is and the outermost elements past the edge. A page found wide is
+// measured again once its fonts, a second and two frames have passed:
+// /reports once measured 441px at 360 under load 15 and passed when run again
+// (F116, Track R retro).
+async function sideways() {
+  const root = document.documentElement;
+  if (root.scrollWidth <= root.clientWidth) return null;
+  await document.fonts.ready;
+  await new Promise((settle) => setTimeout(settle, 1000));
+  await new Promise((settle) => requestAnimationFrame(() => requestAnimationFrame(settle)));
+  if (root.scrollWidth <= root.clientWidth) return null;
+  const past = [...document.querySelectorAll("body *")].filter(
+    (el) => el.getBoundingClientRect().right > root.clientWidth + 0.5,
+  );
+  const outermost = past
+    .filter((el) => !past.includes(el.parentElement))
+    .slice(0, 3)
+    .map((el) => {
+      const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.classList]
+        .slice(0, 3)
+        .map((c) => `.${c}`)
+        .join("")}`;
+      return `${name} to ${Math.round(el.getBoundingClientRect().right)}px`;
+    });
+  return `${root.scrollWidth}px wide at ${root.clientWidth}px${outermost.length ? `; past the edge: ${outermost.join(", ")}` : ""}`;
+}
+
 // smallTextRule's problems on the page as shown at width px, each naming it
 async function smallTextProblems(page, width) {
   return (await page.evaluate(smallTextRule, MIN_TEXT)).map((problem) => `at ${width}px wide: ${problem}`);
@@ -375,12 +404,8 @@ async function overflowProblems(browser, url) {
     for (const width of REVIEW_WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(url, { waitUntil: "networkidle" });
-      const { scrollWidth, clientWidth } = await page.evaluate(() => {
-        const { scrollWidth, clientWidth } = document.documentElement;
-        return { scrollWidth, clientWidth };
-      });
-      if (scrollWidth > clientWidth)
-        problems.push(`page scrolls sideways at ${width}px wide: ${scrollWidth}px wide at ${clientWidth}px`);
+      const wide = await page.evaluate(sideways);
+      if (wide) problems.push(`page scrolls sideways at ${width}px wide: ${wide}`);
       for (const problem of await unitChartProblems(page)) problems.push(`at ${width}px wide: ${problem}`);
       problems.push(...(await smallTextProblems(page, width)));
       if (width === CONTRAST_WIDE) await measureContrast(page, `${pathOf(url)} ${width}px`);

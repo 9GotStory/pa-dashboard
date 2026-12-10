@@ -245,6 +245,11 @@ test("fileName keeps a URL's query, so two URLs that differ only in it get two n
   for (const name of names) assert.match(name, /^[\w.=%-]+$/);
 });
 
+test("fileName names the home page index, so its files are not dotfiles that ls hides", () => {
+  assert.equal(fileName("/"), "index");
+  assert.equal(fileName("/?x=1"), "%3Fx=1");
+});
+
 test("compareFiles gives main's lines and the branch's of each part that differs, every line, and the name of their diff", () => {
   const rows = ["บ้านหนุน", "บ้านกลาง", "ห้วยหม้าย", "เตาปูน", "หัวเมือง", "สะเอียบ", "แดนชุมพล"];
   const name = "SHDC-s_kpi_food-4164a7c4-2569.csv";

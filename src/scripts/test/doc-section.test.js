@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { headings, section } from "../doc-section.mjs";
+import { grepLines, headings, section } from "../doc-section.mjs";
 
 // A doc in the shape of SPEC and FEATURES: numbered headings of four levels,
 // a Track with its tickets, and a "#" line inside a code fence.
@@ -53,4 +53,25 @@ test("an id is the whole start of a heading: 9.4 is not 9.4.2, F10 is not F103, 
 test("intro stops at the first sub-heading: a Track's preamble without its tickets", () => {
   assert.equal(section(DOC, "Track P", { intro: true }).text, "## Track P: PM2.5 จาก GISTDA\nลำดับของ Track P");
   assert.ok(section(DOC, "Track P").text.endsWith("เนื้อหา F103"));
+});
+
+test("grep finds a word's lines across the doc, under the heading each is in, and not inside a code fence", () => {
+  const found = grepLines(DOC, "PM2.5");
+  assert.deepEqual(
+    found.map(({ line, heading }) => [line, heading]),
+    [
+      [11, "9.4.2 รายงาน PM2.5"],
+      [17, "Track P: PM2.5 จาก GISTDA"],
+      [21, "F103 รายงาน PM2.5 รายวัน"],
+    ],
+  );
+  assert.deepEqual(grepLines(DOC, "ไม่ใช่หัวข้อ"), []);
+});
+
+test("grep cuts a long line to a window around its first match, saying how many matches it has", () => {
+  // A row of CODING_STANDARDS §5 runs to 7 KB on one line
+  const row = `| \`a.ts\` | ${"ก".repeat(400)} pm25-live ${"ข".repeat(600)} pm25-live |`;
+  const [hit] = grepLines(["## 5. เทสต์", row].join("\n"), "pm25-live", { before: 20, after: 40 });
+  assert.equal(hit.line, 2);
+  assert.equal(hit.text, `…${"ก".repeat(19)} pm25-live ${"ข".repeat(30)}… (2 matches)`);
 });

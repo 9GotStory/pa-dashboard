@@ -6,7 +6,7 @@ Done when every acceptance check of the ticket has its own line of evidence, eve
 
 ## Collect the evidence as it happens
 
-Keep a file in the scratchpad and append what Evidence will quote when it happens: `npm test` counts and `dc:budget` before and after, the build, each acceptance check, each `impeccable audit` finding and each review finding and what became of it. A compaction drops these from context.
+Keep a file in the scratchpad and append what Evidence will quote when it happens, each with the SHA it ran on (`git rev-parse --short HEAD`, plus `with uncommitted changes` when there were): `npm test` counts and `dc:budget` before and after, the build, each acceptance check, each `impeccable audit` finding and each review finding and what became of it. A compaction drops these from context.
 
 ## Skeleton
 
@@ -21,12 +21,15 @@ files with one comment each.
 ต่างจาก issue #n: what differs and why, or "ไม่ต่างจาก issue #n".
 
 ส่วนเล็กที่ไม่อยู่ใน SPEC: the small decisions the docs leave open, each with
-its reason.
+its reason. A decision of the user's that goes against SPEC's wording edits
+SPEC in this PR (FEATURES "กติกา"), and this part names the section.
 
 ## Evidence
 
 - **Before (`main` <sha>):** behaviour, `npm test` counts, `dc:budget`.
-  **After:** the same measures, plus lint, typecheck and build.
+  **After (<sha>):** the same measures, plus lint, typecheck and build. Each
+  check quoted below names its SHA; `dc:check` and `dc:lcp` ran on the PR's
+  head.
 
 The new tests as pseudocode in a text block, and where their expected values
 come from (CODING_STANDARDS §5).
@@ -63,6 +66,10 @@ Closes #n
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
+
+## Show the body
+
+Print the whole body in the reply, not a summary of it, before asking to open the PR: in F110 the user ran `/pr` again to see it.
 
 ## After `gh pr create`
 
