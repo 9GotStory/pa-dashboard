@@ -140,8 +140,11 @@ export function comparePage(url, branch, main) {
 // A page's URL as the start of a file's name: the / it begins with dropped,
 // and every other character but a letter, a digit, _, -, . and = written as
 // % and the hex of its UTF-8 bytes, % among them, so the query stays and two
-// URLs never share a name.
+// URLs never share a name. The home page is index, as out/ has it, not "",
+// whose files .HTML.main.txt and the like ls hides (F114); out/ has no page
+// /index.
 export function fileName(url) {
+  if (url === "/") return "index";
   return url
     .slice(1)
     .replace(/[^\w.=-]/g, (char) =>

@@ -22,6 +22,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 - A spec issue (the parent of a Track's tickets) is the history of why the Track exists. The Track's docs ticket moves its content into SPEC.md, SCHEMA.md and FEATURES.md, which then go further than the issue, so implement a ticket from its own body, its FEATURES entry and the sections they name.
 - A ticket's body names its FEATURES.md entry ("F## <title>") for the acceptance checks instead of copying them: F87 edited 10 bodies (#353–#364) whose copies FEATURES had moved past.
 - Write titles and bodies with GLOSSARY.md terms.
+- A Track's docs ticket (F30, F38, …, F110) carries the checklist in FEATURES.md "กติกา" (`npm run doc -- FEATURES กติกา`, the bullet that starts "ใบเอกสารของ Track"): `/to-tickets` copies it into that ticket's body. #431 (F110) went without it.
 
 ## Pull requests as a triage surface
 

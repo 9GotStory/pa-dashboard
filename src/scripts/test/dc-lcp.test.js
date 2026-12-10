@@ -6,6 +6,7 @@ import {
   exitCode,
   medianRun,
   overLiveBudget,
+  overloaded,
   readLcp,
   roundOrder,
   targetsFrom,
@@ -124,4 +125,18 @@ test("exitCode is 0 for a pair over 10% slower than main's page, and 1 for a pag
   const [pair, page] = targetsFrom(["/reports/pm25=/reports/population", "/"]);
   assert.equal(exitCode([verdict(pair, 2256.53, 2051.382), verdict(page, 2000, 2000)]), 0);
   assert.equal(exitCode([verdict(pair, 2256.53, 2051.382), verdict(page, 2256.53, 2051.382)]), 1);
+});
+
+test("overloaded is true when the 1-minute load before or after is over the core count", () => {
+  // F118's three --live runs on 8 cores: 7.27 then 9.33, 8.44 then 8.73, 3.53 then 6.20
+  assert.equal(overloaded([7.27, 9.33], 8), true);
+  assert.equal(overloaded([8.44, 8.73], 8), true);
+  assert.equal(overloaded([3.53, 6.2], 8), false);
+  assert.equal(overloaded([8, 8], 8), false);
+});
+
+test("exitCode turns a FAIL on an overloaded machine into 3, INCONCLUSIVE, and leaves a pass at 0", () => {
+  assert.equal(exitCode(["pass", "FAIL"], true), 3);
+  assert.equal(exitCode(["pass", "pass"], true), 0);
+  assert.equal(exitCode(["pass", "FAIL"], false), 1);
 });

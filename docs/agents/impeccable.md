@@ -38,10 +38,14 @@ A ticket that changes what ผู้ชม or ผู้ดูแล see in `src/
 - Fix the findings that fall inside the ticket's scope, in the same ticket.
 - Record every finding in the scratchpad file that the PR body quotes: the PR's Evidence lists the findings fixed and the findings left out of scope (pr-body.md).
 - A detector finding that contradicts SPEC or an ADR is a false positive: note it with the section it contradicts.
+- `audit` ends with `audit-storage write <target>`, which takes the page's file, not its route: `src/app/(dc)/page.tsx` for `/`. Given `/`, it errored in each of F112–F117.
+- Detector findings already measured as no problem; an audit notes them by this line, without measuring again:
+  - The Hero's tagline (`Hero.tsx`) at 1.1:1: the detector does not see the SVG behind it; `dc:contrast` measured 5.56:1 (critique of 9 Dec 2569).
+  - Leaflet's two attribution links on the map of `/`: `dc:contrast` measured 4.89:1, and SPEC §9.1 leaves Leaflet's text out of its rules.
 
 ## Outside a ticket
 
-- `critique` runs when the user asks for it. Its findings go to `/grill-with-docs`, then `/to-tickets`.
+- `critique` runs when the user asks for it. Its findings go to `/grill-with-docs`, then `/to-tickets`. The grill ends on a table with a row for every finding ID of the critique and what became of it (a ticket, kept as it is, or dropped, each with why): the grill of 9 Dec 2569 ended without asking about the critique's finding F15.
 - `shape` runs during the grill of a new page, before its tickets exist.
 
 ## Page modes
@@ -59,6 +63,6 @@ The design detector hook stays off: `impeccable hooks on` is not run. Reconsider
 
 ## Cautions
 
-- JavaScript budget: 200 KB on every Data Center page since F110 (Track R, ADR-0018 amended 9 Dec 2569); the home page used 169.9 KB at `main` ccfb9fd. The LCP gates of SPEC §9.6 did not change, so a fix that adds JavaScript still runs `npm run dc:lcp`.
+- JavaScript budget: `JS_BUDGET` in `src/scripts/dc-budget.mjs` (SPEC §9.6, ADR-0018); `npm run dc:budget` prints each page's figure against it. The LCP gates of SPEC §9.6 did not change, so a fix that adds JavaScript still runs `npm run dc:lcp`.
 - `impeccable context` prints each kind of `CONTEXT_STALE` once per project, then stays quiet about it (seen in F109, 9 Dec 2569), keeping the time in `~/.impeccable/staleness-check.json`. To check again after editing DESIGN.md, write `.impeccable/design.json` again too (else it reports `design-sidecar-stale`), and delete this repo's entry in that file.
 - Contrast is measured with `npm run dc:contrast` and `npm run dc:check` (SPEC §9.1). `impeccable`'s contrast reads are a hint; those two are the evidence.

@@ -110,6 +110,17 @@ const plainBar = {
   message:
     'A bar is Bar or BarRect of src/components/dc/charts/Bar.tsx, one fixed at build too (CODING_STANDARDS §4 "motion").',
 };
+// A link that stands as a control is PressA or PressLink of Press.tsx, which
+// shrinks while pressed (SPEC §9.1 "สถานะของ control", F90): F113's review
+// found a bare one (Track R retro). A link within
+// a sentence is underlined, its class has underline or is a page's link
+// constant, and stays a plain <a>.
+const bareLink = {
+  selector:
+    "JSXOpeningElement[name.name=/^(a|Link)$/]:not(:has(JSXAttribute[name.name='className'] :matches(Literal, TemplateElement)[value.raw=/\\bunderline\\b/], JSXAttribute[name.name='className'] Literal[value=/\\bunderline\\b/], JSXAttribute[name.name='className'] Identifier[name='link']))",
+  message:
+    'A link that stands as a control is PressA or PressLink of src/components/dc/Press.tsx (SPEC §9.1 "สถานะของ control"); a link within a sentence has the class underline.',
+};
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -124,15 +135,20 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/app/(dc)/**", "src/components/dc/**"],
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar, bareLink] },
+  },
+  // The frame PA renders too, which runs no Motion (noMotion below)
+  {
+    files: ["src/components/dc/{Masthead,MainNav,Footer,SkipLink}.tsx"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar] },
   },
   {
     files: ["src/components/dc/charts/Bar.tsx"],
-    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType] },
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, bareLink] },
   },
   {
     files: ["src/components/dc/pm25/Pm25Calendar.tsx"],
-    rules: { "no-restricted-syntax": ["error", ...r6Colours, exportedType, plainBar] },
+    rules: { "no-restricted-syntax": ["error", ...r6Colours, exportedType, plainBar, bareLink] },
   },
   {
     files: ["src/lib/dc/snapshot.ts"],

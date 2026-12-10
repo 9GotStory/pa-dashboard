@@ -9,7 +9,8 @@
 // and prints both outputs in the summary; they do not change the exit code,
 // as CI checks dc:budget. The Lighthouse JSON of the last run is in
 // .dc-lcp/local/. Exits 1 when a branch median is over 10% slower than
-// main's. Ends on the branch it started from, with out/ and .next/ from the
+// main's, or 3, INCONCLUSIVE, when it is and the 1-minute load average before
+// or after was over the core count; the LCP block comes last in the output. Ends on the branch it started from, with out/ and .next/ from the
 // branch's build, so dc:check and dc:budget can follow. Not for CI, whose
 // runners are too noisy. Lighthouse and serve run through npx; neither is a
 // dependency.
@@ -23,7 +24,8 @@
 // it runs Lighthouse 3 rounds on the live site, each round every page, their
 // order swapped round by round, and prints each page's runs, median and LCP
 // elements, with built_at of the live meta.json before and after. The JSON is
-// in .dc-lcp/live/. Exits 1 when a median is not under 2.5 s, or when
+// in .dc-lcp/live/. Exits 1 when a median is not under 2.5 s (3,
+// INCONCLUSIVE, on a machine busier than its cores, as above), or when
 // built_at changed, as a deploy landed mid-measurement. Without a page it
 // measures / and /pa (F84).
 // Usage: npm run dc:lcp [-- [--live] <page> ...]   (default /, --live / /pa)
@@ -82,9 +84,21 @@ export function verdict(target, branchMs, mainMs) {
   return tooSlow(branchMs, mainMs) ? "FAIL" : "pass";
 }
 
-export function exitCode(verdicts) {
-  return verdicts.includes("FAIL") ? 1 : 0;
+// A FAIL on a machine busier than its cores says more about the machine than
+// the page (F114 at load 11, F118 at load 7–9 on 8 cores, each passing when
+// run again): with busy it reads INCONCLUSIVE and exits 3, to run again when
+// the machine is quieter. A pass stands, as load only slows a run.
+export function exitCode(verdicts, busy = false) {
+  if (!verdicts.includes("FAIL")) return 0;
+  return busy ? 3 : 1;
 }
+
+/** The 1-minute load average before or after a measurement is over the core count */
+export function overloaded(loads, cores) {
+  return loads.some((load) => load > cores);
+}
+const CORES = os.cpus().length;
+const busyText = (loads) => `load average ${loads.map((load) => load.toFixed(2)).join(" then ")} on ${CORES} cores`;
 
 // SPEC §9.6: a page's median on the live site must be under 2.5 s (#295).
 const LIVE_BUDGET_MS = 2500;
@@ -217,22 +231,25 @@ async function measureLive(pages) {
     console.log(
       `\nLCP on ${LIVE_SITE}, ${ROUNDS} rounds · built_at ${builtBefore} before, ${builtAfter} after · load average ${loadAverage(loadBefore)} before, ${loadAverage(loadAfter)} after`,
     );
-    let fail = false;
+    const loads = [loadBefore[0], loadAfter[0]];
+    const busy = overloaded(loads, CORES);
+    const verdicts = [];
     for (const page of pages) {
       const median = medianRun(runs[page]).ms;
       const over = overLiveBudget(median);
-      fail ||= over;
+      verdicts.push(over ? "FAIL" : "pass");
       const rounds = runs[page].map(({ ms }) => Math.round(ms)).join(" · ");
-      console.log(
-        `${page}: ${rounds} ms · median ${Math.round(median)} ms · ${over ? "FAIL: not under" : "pass: under"} ${LIVE_BUDGET_MS} ms`,
-      );
+      const said = !over ? "pass: under" : busy ? `INCONCLUSIVE (${busyText(loads)}): not under` : "FAIL: not under";
+      console.log(`${page}: ${rounds} ms · median ${Math.round(median)} ms · ${said} ${LIVE_BUDGET_MS} ms`);
       runs[page].forEach(({ element }, i) => console.log(`  round ${i + 1} LCP element: ${element}`));
     }
+    process.exitCode = exitCode(verdicts, busy);
+    if (process.exitCode === 3)
+      console.error("dc-lcp: INCONCLUSIVE: the machine was busier than its cores: run again when it is quieter");
     if (builtAfter !== builtBefore) {
       console.error("dc-lcp: built_at changed while measuring, as a deploy landed: run again");
-      fail = true;
+      process.exitCode = 1;
     }
-    if (fail) process.exitCode = 1;
   } catch (error) {
     console.error(`dc-lcp: ${error.message}`);
     process.exitCode = 1;
@@ -314,12 +331,17 @@ if (import.meta.main && process.argv[2] === "--live") {
       results.push({ target, main, branch, verdict: verdict(target, branch.ms, main.ms) });
     }
 
+    const loadAfter = os.loadavg();
+    const loads = [loadBefore[0], loadAfter[0]];
+    const busy = overloaded(loads, CORES);
+    // The budgets first, so the LCP block is the output's tail (Track R retro)
+    for (const [label, output] of budgets) console.log(`dc:budget ${label}\n${output.replace(/^/gm, "  ")}`);
     console.log(
-      `\nLCP, median of ${ROUNDS}: main ${mainSha} vs ${start} ${headSha} · load average ${loadAverage(loadBefore)} before, ${loadAverage(os.loadavg())} after`,
+      `\nLCP, median of ${ROUNDS}: main ${mainSha} vs ${start} ${headSha} · load average ${loadAverage(loadBefore)} before, ${loadAverage(loadAfter)} after`,
     );
     const verdictText = {
       pass: "pass",
-      FAIL: "FAIL: over 10% slower than main",
+      FAIL: busy ? `INCONCLUSIVE (${busyText(loads)}): over 10% slower than main` : "FAIL: over 10% slower than main",
       recorded: "recorded only, not judged: SPEC §9.6 has a page main lacks recorded against another page of main",
     };
     for (const { target, main, branch, verdict: said } of results) {
@@ -331,8 +353,12 @@ if (import.meta.main && process.argv[2] === "--live") {
       console.log(`  main LCP element: ${main.element}`);
       console.log(`  branch LCP element: ${branch.element}`);
     }
-    for (const [label, output] of budgets) console.log(`dc:budget ${label}\n${output.replace(/^/gm, "  ")}`);
-    process.exitCode = exitCode(results.map(({ verdict }) => verdict));
+    process.exitCode = exitCode(
+      results.map(({ verdict }) => verdict),
+      busy,
+    );
+    if (process.exitCode === 3)
+      console.error("dc-lcp: INCONCLUSIVE: the machine was busier than its cores: run again when it is quieter");
   } catch (error) {
     console.error(`dc-lcp: ${error.message}`);
     process.exitCode = 1;
