@@ -80,29 +80,33 @@ export default function DistrictExplorer({
           สำรวจข้อมูลในพื้นที่
         </h2>
         <p className="text-sm text-dc-text-secondary">เลือกตำบลจากแผนที่หรือรายการ เพื่อดูประชากรและหน่วยบริการที่ตั้งอยู่ในตำบลนั้น</p>
-        <div className="mt-3 grid overflow-hidden rounded-[10px] border border-dc-border-subtle bg-dc-surface lg:grid-cols-[minmax(0,1.48fr)_minmax(300px,0.83fr)]">
-          <div className="relative h-[345px] min-w-0 border-b border-dc-border-subtle sm:h-[410px] lg:h-[500px] lg:border-r lg:border-b-0">
-            <DistrictMap
-              areas={areas}
-              tileServer={TILE_SERVER}
-              selected={selected}
-              onSelect={setSelected}
-              onLoad={(ok) => {
-                setMapStatus(ok ? "ready" : "failed");
-                if (ok && !motionReady) setCoverGone(true);
-              }}
-            />
-            {!coverGone && (
-              <m.p
-                role="status"
-                initial={false}
-                animate={mapLoaded ? FADED : STILL_SHOWN}
-                onAnimationComplete={() => mapLoaded && setCoverGone(true)}
-                className={`absolute inset-0 z-10 flex items-center justify-center bg-dc-canvas px-5 text-center text-dc-text-secondary ${mapLoaded ? "pointer-events-none" : ""}`}
-              >
-                {mapStatus === "failed" ? "โหลดขอบเขตตำบลไม่สำเร็จ เลือกตำบลจากรายการได้" : "กำลังโหลดแผนที่…"}
-              </m.p>
-            )}
+        {/* overflow-clip, not hidden: a scroll container would stop the map sticking */}
+        <div className="mt-3 grid overflow-clip rounded-[10px] border border-dc-border-subtle bg-dc-surface lg:grid-cols-[minmax(0,1.48fr)_minmax(300px,0.83fr)]">
+          {/* From 1024px the map sticks under the Masthead while a longer panel scrolls by (F115) */}
+          <div className="min-w-0 border-b border-dc-border-subtle lg:border-r lg:border-b-0">
+            <div className="relative h-[345px] sm:h-[410px] lg:sticky lg:top-24 lg:h-[500px]">
+              <DistrictMap
+                areas={areas}
+                tileServer={TILE_SERVER}
+                selected={selected}
+                onSelect={setSelected}
+                onLoad={(ok) => {
+                  setMapStatus(ok ? "ready" : "failed");
+                  if (ok && !motionReady) setCoverGone(true);
+                }}
+              />
+              {!coverGone && (
+                <m.p
+                  role="status"
+                  initial={false}
+                  animate={mapLoaded ? FADED : STILL_SHOWN}
+                  onAnimationComplete={() => mapLoaded && setCoverGone(true)}
+                  className={`absolute inset-0 z-10 flex items-center justify-center bg-dc-canvas px-5 text-center text-dc-text-secondary ${mapLoaded ? "pointer-events-none" : ""}`}
+                >
+                  {mapStatus === "failed" ? "โหลดขอบเขตตำบลไม่สำเร็จ เลือกตำบลจากรายการได้" : "กำลังโหลดแผนที่…"}
+                </m.p>
+              )}
+            </div>
           </div>
 
           <div className="flex min-w-0 flex-col px-4 py-4 sm:px-5">
