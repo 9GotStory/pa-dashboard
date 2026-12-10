@@ -4,7 +4,7 @@ import { AGE_6812, AGE_6812_LINES } from "./fixtures/age-6812cc54-20261106";
 import { STAT_M68, STAT_M68_LINES } from "./fixtures/stat-m68-20261111";
 import { formatPct } from "./format";
 import { ageRowsTotals, homePopulation, readRegistryFiles, villageCount } from "./population";
-import { populationTotals, registryAsOf, registryYear, yearAsOf } from "./population-totals";
+import { areasByPopulation, populationTotals, registryAsOf, registryYear, yearAsOf } from "./population-totals";
 import type { AgeBand, PopulationSnapshot, RegistryPopulationRow } from "./types";
 
 // FEATURES F24, F44: reading and checking stat_m files in the /sync upload
@@ -388,6 +388,42 @@ test("ตำบล of 2568 → the 8 of areas by code, each adding up every ส�
       villages: null,
     },
   ]);
+});
+
+test("ตำบล of 2568 by population (F116, the comparison's first order) → เตาปูน 7,992, ห้วยหม้าย 7,467, บ้านหนุน 7,399, บ้านกลาง 6,686, หัวเมือง 6,037, สะเอียบ 5,335, ทุ่งน้าว 3,200, แดนชุมพล 2,411", () => {
+  const home = homePopulation(snapshotOf(ROWS_6812), AREAS);
+  assert.ok(home);
+
+  assert.deepEqual(
+    areasByPopulation(home.areas).map((a) => [a.name, a.totals.total]),
+    [
+      ["เตาปูน", 7992],
+      ["ห้วยหม้าย", 7467],
+      ["บ้านหนุน", 7399],
+      ["บ้านกลาง", 6686],
+      ["หัวเมือง", 6037],
+      ["สะเอียบ", 5335],
+      ["ทุ่งน้าว", 3200],
+      ["แดนชุมพล", 2411],
+    ],
+  );
+  // The order by code is left as it was
+  assert.equal(home.areas[0].name, "บ้านหนุน");
+});
+
+test("two ตำบล of the same รวม → by population they go in the order of the ตำบล, by code, whichever order they come in", () => {
+  const area = (key: string, total: number) => ({
+    key,
+    name: key,
+    totals: { male: 0, female: 0, total, house: 0 },
+    age: null,
+    villages: null,
+  });
+
+  assert.deepEqual(
+    areasByPopulation([area("540608", 500), area("540603", 900), area("540602", 500)]).map((a) => a.key),
+    ["540603", "540602", "540608"],
+  );
 });
 
 test("the อำเภอ of 2568 → 46,527 คน (ชาย 22,475 หญิง 24,052) and 20,101 บ้าน, the figures the province announced", () => {

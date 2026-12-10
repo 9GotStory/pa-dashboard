@@ -1,0 +1,40 @@
+import { useState, type FocusEvent, type KeyboardEvent } from "react";
+import { arrowGroupMove, arrowGroupStop } from "@/lib/dc/arrow-group";
+
+const KEY = "data-group-key";
+
+const keyOf = (target: EventTarget | null) =>
+  (target as Element | null)?.closest<HTMLElement>(`[${KEY}]`)?.getAttribute(KEY) ?? null;
+
+/**
+ * A group of one Tab stop (SPEC §9.1, F116): keys are its items in their
+ * order, those that can be chosen; picked is the one chosen, if any. Spread
+ * group on the element around the items and item(key) on each item, a
+ * <button> whose Enter and Space choose it. Tab enters at picked, else the
+ * first; the arrow keys, Home and End move the focus (arrowGroupMove). While
+ * the focus is in the group the Tab stop follows it, so the next Tab leaves
+ * the group from where it is.
+ */
+export function useArrowGroup(keys: string[], picked: string | null) {
+  // The item focused while the focus is in the group
+  const [focused, setFocused] = useState<string | null>(null);
+  const stop = arrowGroupStop(keys, focused ?? picked);
+  return {
+    group: {
+      onKeyDown(e: KeyboardEvent<HTMLElement>) {
+        const from = keyOf(e.target);
+        const next = from === null ? null : arrowGroupMove(keys, from, e.key);
+        if (next === null) return;
+        e.preventDefault();
+        e.currentTarget.querySelector<HTMLElement>(`[${KEY}="${next}"]`)?.focus();
+      },
+      onFocus(e: FocusEvent<HTMLElement>) {
+        setFocused(keyOf(e.target));
+      },
+      onBlur(e: FocusEvent<HTMLElement>) {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null);
+      },
+    },
+    item: (key: string) => ({ [KEY]: key, tabIndex: key === stop ? 0 : -1 }),
+  };
+}
