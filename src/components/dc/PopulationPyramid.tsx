@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { bandName, formatCount, formatPct } from "@/lib/dc/format";
 import type { AgeProfile, PopulationAgeReport, UnsplitGroup } from "@/lib/dc/types";
 import ChangeFlash from "./ChangeFlash";
@@ -181,49 +181,46 @@ export function PyramidRows({
           const was = firstOf(b.label);
           const pressed = b.label === shown;
           return (
-            <Fragment key={b.label}>
-              <PressButton
-                wide
-                type="button"
-                aria-pressed={pressed}
-                aria-label={
-                  `ช่วงอายุ ${bandName(b.label)} ชาย ${formatCount(b.male)} คน หญิง ${formatCount(b.female)} คน · ${scope}` +
-                  (first && was
-                    ? ` · ปี ${first.year} ชาย ${formatCount(was.male)} คน หญิง ${formatCount(was.female)} คน`
-                    : "")
-                }
-                onClick={() => setShown(b.label)}
-                onFocus={() => setShown(b.label)}
-                {...rows.item(b.label)}
-                className={`${ROW_GRID} min-h-7 rounded-md px-1 text-xs tabular-nums transition-colors sm:px-2 pointer-coarse:min-h-11 ${
-                  pressed ? "rounded-b-none bg-dc-highlight-soft" : "hover:bg-dc-canvas"
-                }`}
+            <PressButton
+              key={b.label}
+              wide
+              type="button"
+              aria-pressed={pressed}
+              aria-label={
+                `ช่วงอายุ ${bandName(b.label)} ชาย ${formatCount(b.male)} คน หญิง ${formatCount(b.female)} คน · ${scope}` +
+                (first && was
+                  ? ` · ปี ${first.year} ชาย ${formatCount(was.male)} คน หญิง ${formatCount(was.female)} คน`
+                  : "")
+              }
+              onClick={() => setShown(b.label)}
+              onFocus={() => setShown(b.label)}
+              {...rows.item(b.label)}
+              className={`${ROW_GRID} min-h-7 grid-rows-[minmax(1.75rem,auto)] rounded-md px-1 text-xs tabular-nums transition-colors sm:px-2 pointer-coarse:min-h-11 pointer-coarse:grid-rows-[minmax(2.75rem,auto)] ${
+                pressed ? "bg-dc-highlight-soft" : "hover:bg-dc-canvas"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="relative flex h-3.5 justify-end overflow-hidden rounded-sm bg-dc-surface-muted"
               >
-                <span
-                  aria-hidden="true"
-                  className="relative flex h-3.5 justify-end overflow-hidden rounded-sm bg-dc-surface-muted"
-                >
-                  <Bar width={barWidth(b.male)} className="block h-full bg-dc-pyramid-male" />
-                  {was && <Bar width={barWidth(was.male)} className={`${OUTLINE} right-0`} />}
-                </span>
-                <span className="text-right font-semibold text-dc-brand-deep">{formatCount(b.male)}</span>
-                <span className="text-center text-dc-text-secondary">{b.label}</span>
-                <span className="text-left font-semibold text-dc-brand-deep">{formatCount(b.female)}</span>
-                <span aria-hidden="true" className="relative flex h-3.5 overflow-hidden rounded-sm bg-dc-surface-muted">
-                  <Bar width={barWidth(b.female)} className="block h-full bg-dc-pyramid-female" />
-                  {was && <Bar width={barWidth(was.female)} className={`${OUTLINE} left-0`} />}
-                </span>
-              </PressButton>
-              {/* Joined to the row above it (-mt-px over the group's gap); the live line below says it aloud */}
+                <Bar width={barWidth(b.male)} className="block h-full bg-dc-pyramid-male" />
+                {was && <Bar width={barWidth(was.male)} className={`${OUTLINE} right-0`} />}
+              </span>
+              <span className="text-right font-semibold text-dc-brand-deep">{formatCount(b.male)}</span>
+              <span className="text-center text-dc-text-secondary">{b.label}</span>
+              <span className="text-left font-semibold text-dc-brand-deep">{formatCount(b.female)}</span>
+              <span aria-hidden="true" className="relative flex h-3.5 overflow-hidden rounded-sm bg-dc-surface-muted">
+                <Bar width={barWidth(b.female)} className="block h-full bg-dc-pyramid-female" />
+                {was && <Bar width={barWidth(was.female)} className={`${OUTLINE} left-0`} />}
+              </span>
+              {/* A line of its own across the row, inside the button so its highlight and focus ring
+                    hold both; the button's name is its aria-label, and the live line below says it aloud */}
               {pressed && (
-                <p
-                  aria-hidden="true"
-                  className="-mt-px rounded-b-md bg-dc-highlight-soft px-3 pt-0.5 pb-2 text-center text-sm text-dc-brand-deep tabular-nums"
-                >
+                <span aria-hidden="true" className="col-span-full pb-1 text-center text-sm text-dc-brand-deep">
                   รวม {formatCount(bandTotal)} คน · ร้อยละ {bandPct} ของผู้ที่แยกอายุได้
-                </p>
+                </span>
               )}
-            </Fragment>
+            </PressButton>
           );
         })}
       </div>
