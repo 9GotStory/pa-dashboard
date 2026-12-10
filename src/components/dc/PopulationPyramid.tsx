@@ -7,6 +7,7 @@ import ChangeFlash from "./ChangeFlash";
 import ClearPick from "./ClearPick";
 import { Bar } from "./charts/Bar";
 import { PressButton } from "./Press";
+import { useArrowGroup } from "./useArrowGroup";
 
 // The columns of a ช่วงอายุ row and of the header above the rows: ชาย bar,
 // ชาย figure, ช่วงอายุ, หญิง figure, หญิง bar. The figures keep their width
@@ -52,7 +53,11 @@ export default function PopulationPyramid({
       <h2 id="pyramid-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
         โครงสร้างประชากร
       </h2>
-      <p className="text-sm text-dc-text-secondary">ช่วงอายุ 5 ปี ชายและหญิง · {source}</p>
+      {/* text-pretty alone leaves กรมการปกครอง by itself at 390px, being several words to Chrome: the source
+          moves to the next line whole while it fits one (inline-block), and wraps inside it when it does not */}
+      <p className="text-sm text-pretty text-dc-text-secondary">
+        ช่วงอายุ 5 ปี ชายและหญิง · <span className="inline-block">{source}</span>
+      </p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
         <p className="relative text-sm font-semibold text-dc-brand-deep">
           <ChangeFlash text={scope} />
@@ -65,7 +70,8 @@ export default function PopulationPyramid({
           <PyramidRows scope={scope} age={age} source={source} />
         </div>
 
-        <div className="min-w-0 rounded-[10px] border border-dc-border-subtle bg-dc-surface px-4 py-4 sm:px-5">
+        {/* As tall as its content beside the pyramid, not stretched to its height */}
+        <div className="min-w-0 self-start rounded-[10px] border border-dc-border-subtle bg-dc-surface px-4 py-4 sm:px-5">
           <dl>
             <dt className="text-xs font-semibold text-dc-text-secondary">อายุ 60 ปีขึ้นไป</dt>
             <dd className="mt-1 font-prompt text-[28px] leading-tight font-bold text-dc-brand-deep tabular-nums">
@@ -114,10 +120,12 @@ const OUTLINE = "absolute inset-y-0 rounded-sm border-2 border-dc-brand-deep";
 /**
  * The pyramid itself, of the home page's โครงสร้างประชากร and of รายงานประชากร's
  * โครงสร้างอายุ: a button per ช่วงอายุ of age, the oldest at the top, ชาย to
- * the left and หญิง to the right on one scale, each figure by its bar, and
- * under the rows the รวม and ร้อยละ of those split by age of the row pressed
- * or focused. With first, each bar has the outline of that year's ช่วงอายุ on
- * the same scale, which a line of text explains.
+ * the left and หญิง to the right on one scale, each figure by its bar. The
+ * rows are a group of one Tab stop (SPEC §9.1, useArrowGroup). Under the row
+ * pressed or focused, its รวม and ร้อยละ of those split by age (F117); a
+ * screen reader hears the same in one live line under the rows, which shows
+ * the hint until a row is pressed. With first, each bar has the outline of
+ * that year's ช่วงอายุ on the same scale, which a line of text explains.
  */
 export function PyramidRows({
   scope,
@@ -134,6 +142,12 @@ export function PyramidRows({
   const [shown, setShown] = useState<string | null>(null);
   const band = age.bands.find((b) => b.label === shown);
   const bandTotal = band ? band.male + band.female : 0;
+  const bandPct = formatPct((bandTotal / age.age_total) * 100);
+  const oldestFirst = [...age.bands].reverse();
+  const rows = useArrowGroup(
+    oldestFirst.map((b) => b.label),
+    shown,
+  );
   const firstOf = (label: string) => first?.bands.find((b) => b.label === label);
   const top = Math.max(...[...age.bands, ...(first?.bands ?? [])].flatMap((b) => [b.male, b.female]));
   // A bar's width as a percentage of its half: the largest count fills it.
@@ -161,15 +175,17 @@ export function PyramidRows({
         role="group"
         aria-label={`พีระมิดประชากร ${scope} · ${source}${first ? ` · เส้นขอบคือปี ${first.year}` : ""}`}
         className="mt-1 grid gap-px"
+        {...rows.group}
       >
-        {[...age.bands].reverse().map((b) => {
+        {oldestFirst.map((b) => {
           const was = firstOf(b.label);
+          const pressed = b.label === shown;
           return (
             <PressButton
               key={b.label}
               wide
               type="button"
-              aria-pressed={b.label === shown}
+              aria-pressed={pressed}
               aria-label={
                 `ช่วงอายุ ${bandName(b.label)} ชาย ${formatCount(b.male)} คน หญิง ${formatCount(b.female)} คน · ${scope}` +
                 (first && was
@@ -178,8 +194,9 @@ export function PyramidRows({
               }
               onClick={() => setShown(b.label)}
               onFocus={() => setShown(b.label)}
-              className={`${ROW_GRID} min-h-7 rounded-md px-1 text-xs tabular-nums transition-colors sm:px-2 pointer-coarse:min-h-11 ${
-                b.label === shown ? "bg-dc-highlight-soft" : "hover:bg-dc-canvas"
+              {...rows.item(b.label)}
+              className={`${ROW_GRID} min-h-7 grid-rows-[minmax(1.75rem,auto)] rounded-md px-1 text-xs tabular-nums transition-colors sm:px-2 pointer-coarse:min-h-11 pointer-coarse:grid-rows-[minmax(2.75rem,auto)] ${
+                pressed ? "bg-dc-highlight-soft" : "hover:bg-dc-canvas"
               }`}
             >
               <span
@@ -196,6 +213,13 @@ export function PyramidRows({
                 <Bar width={barWidth(b.female)} className="block h-full bg-dc-pyramid-female" />
                 {was && <Bar width={barWidth(was.female)} className={`${OUTLINE} left-0`} />}
               </span>
+              {/* A line of its own across the row, inside the button so its highlight and focus ring
+                    hold both; the button's name is its aria-label, and the live line below says it aloud */}
+              {pressed && (
+                <span aria-hidden="true" className="col-span-full pb-1 text-center text-sm text-dc-brand-deep">
+                  รวม {formatCount(bandTotal)} คน · ร้อยละ {bandPct} ของผู้ที่แยกอายุได้
+                </span>
+              )}
             </PressButton>
           );
         })}
@@ -208,10 +232,12 @@ export function PyramidRows({
       )}
       <p
         aria-live="polite"
-        className="mt-3 rounded-md bg-dc-surface-muted px-3 py-2 text-sm text-dc-brand-deep tabular-nums"
+        className={
+          band ? "sr-only" : "mt-3 rounded-md bg-dc-surface-muted px-3 py-2 text-sm text-dc-brand-deep tabular-nums"
+        }
       >
         {band
-          ? `${scope} · ช่วงอายุ ${bandName(band.label)} รวม ${formatCount(bandTotal)} คน ร้อยละ ${formatPct((bandTotal / age.age_total) * 100)} ของผู้ที่แยกอายุได้`
+          ? `${scope} · ช่วงอายุ ${bandName(band.label)} รวม ${formatCount(bandTotal)} คน ร้อยละ ${bandPct} ของผู้ที่แยกอายุได้`
           : "เลือกช่วงอายุเพื่อดูยอดรวมและร้อยละ"}
       </p>
     </div>
