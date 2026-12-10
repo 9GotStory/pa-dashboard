@@ -1,6 +1,7 @@
 "use client";
 
 import * as m from "motion/react-m";
+import type { ReactNode } from "react";
 import { useChangeTransition, useMotionReady } from "../MotionRoot";
 
 // The bars of the report pages slide from their old value to a new one when
@@ -9,12 +10,21 @@ import { useChangeTransition, useMotionReady } from "../MotionRoot";
 // Before Motion's features load it is a plain element: an m component would
 // keep the value of its first render.
 
-/** A bar as a <span> of width, a CSS width such as "40%" */
-export function Bar({ width, className }: { width: string; className: string }) {
+/** A bar as a <span> of width, a CSS width such as "40%" · children ride along at its end, such as its figure */
+export function Bar({ width, className, children }: { width: string; className: string; children?: ReactNode }) {
   const ready = useMotionReady();
   const transition = useChangeTransition();
-  if (!ready) return <span className={className} style={{ width }} />;
-  return <m.span initial={false} animate={{ width }} transition={transition} className={className} />;
+  if (!ready)
+    return (
+      <span className={className} style={{ width }}>
+        {children}
+      </span>
+    );
+  return (
+    <m.span initial={false} animate={{ width }} transition={transition} className={className}>
+      {children}
+    </m.span>
+  );
 }
 
 /** A bar as an SVG <rect>: x and the width across, y and the height down, each an SVG length such as "40%" */

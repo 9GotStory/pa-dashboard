@@ -1,5 +1,6 @@
 import type {
   AgeProfile,
+  AreaPopulation,
   PopulationTotals,
   RegistryPopulationAgeRow,
   RegistryPopulationRow,
@@ -38,6 +39,11 @@ export function populationTotals(rows: RegistryPopulationRow[]): PopulationTotal
     }),
     { male: 0, female: 0, total: 0, house: 0 },
   );
+}
+
+/** ตำบล by รวม, most first, those of the same รวม by code: the comparison's first order (SPEC §9.2, F116) */
+export function areasByPopulation(areas: AreaPopulation[]): AreaPopulation[] {
+  return areas.toSorted((a, b) => b.totals.total - a.totals.total || a.key.localeCompare(b.key));
 }
 
 /** The kinds of ประชากรที่ไม่แยกอายุ, as the age file's columns name them (SCHEMA §2.7) */
