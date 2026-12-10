@@ -11,7 +11,8 @@ const keyOf = (target: EventTarget | null) =>
  * order, those that can be chosen; picked is the one chosen, if any. Spread
  * group on the element around the items and item(key) on each item, a
  * <button> whose Enter and Space choose it. Tab enters at picked, else the
- * first; the arrow keys, Home and End move the focus (arrowGroupMove). While
+ * first; ↑ ↓ Home and End move the focus (arrowGroupMove), but not with Alt,
+ * Ctrl or ⌘, which keep the browser's own keys (Alt+← is Back). While
  * the focus is in the group the Tab stop follows it, so the next Tab leaves
  * the group from where it is.
  */
@@ -22,6 +23,7 @@ export function useArrowGroup(keys: string[], picked: string | null) {
   return {
     group: {
       onKeyDown(e: KeyboardEvent<HTMLElement>) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         const from = keyOf(e.target);
         const next = from === null ? null : arrowGroupMove(keys, from, e.key);
         if (next === null) return;

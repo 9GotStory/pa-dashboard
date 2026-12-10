@@ -304,7 +304,7 @@ A white group with a hairline border (6px) holding 44px options (4px); the picke
 A white panel (9px) with a Prompt caption, a mint head in Forest Deep, right-aligned tabular figures, and a `ScrollBox` when wide. Tight controls inside (a vaccine's name button) are at least 24×24px and 44px on touch.
 
 ### Charts
-Hand-written SVG or HTML, no chart library. Every bar is `Bar` or `BarRect` from `src/components/dc/charts/Bar.tsx`, drawn at its real value in the built HTML, sliding from the old value to the new one (300ms) when the result changes. A chart is `role="img"` with an `aria-label`; a clickable chart is made of buttons whose names carry the values.
+Hand-written SVG or HTML, no chart library. Every bar is `Bar` or `BarRect` from `src/components/dc/charts/Bar.tsx`, drawn at its real value in the built HTML, sliding from the old value to the new one (300ms) when the result changes. A chart is `role="img"` with an `aria-label`; a clickable chart is made of buttons whose names carry the values. The home page's comparison of ตำบล (F116): below `sm` each bar sits on a Mist track with its figure right-aligned in a column of its own; from `sm` there is no track and the figure follows the bar's end by 8px, sliding with it.
 
 ### PM2.5 levels
 Calendar cells, bars and swatches take the air-level grounds; a day with no data takes the `HATCH` stripes; the key names each level and its range. Hourly values and forecasts take one Data Center colour instead.

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { formatCount } from "@/lib/dc/format";
 import { areasByPopulation } from "@/lib/dc/population-totals";
 import type { AreaPopulation, HomePopulation } from "@/lib/dc/types";
-import { useArrowGroup } from "./ArrowGroup";
+import { useArrowGroup } from "./useArrowGroup";
 import { Bar } from "./charts/Bar";
 import { PressButton, usePress } from "./Press";
 import ScrollBox from "./ScrollBox";
@@ -33,15 +33,16 @@ const DISABLED = "cursor-not-allowed opacity-50";
  * หญิง รวม and บ้าน of each ตำบล, every สำนักทะเบียน added up, labelled with
  * source as the summary is. A bar chart of รวม with the figure by each bar,
  * or a table with the อำเภอ's total, one at a time: both are on the page and
- * the one not shown is hidden. The ตำบล go by population with ties by code,
- * as the page opens (F116), or by code. A sort keeps the chart's rows in place and slides each bar
- * from its old length to the new one's (F93): a row is keyed by its place,
- * not by its ตำบล, as rows that move are layout animation (SPEC §9.1). A
- * bar or a row picks its ตำบล through onPick, for the ตำบล that are
- * pickable: one that catalog.json's areas lacks has no map area to pick.
- * The bars, and the table's rows, are a group of one Tab stop (SPEC §9.1).
- * On a wide screen a bar's figure follows its end. selected marks the ตำบล picked anywhere. DistrictExplorer renders it,
- * holding the ตำบล picked.
+ * the one not shown is hidden. The ตำบล go by population with ties by
+ * code, as the page opens (F116), or by code. A sort keeps the chart's rows
+ * in place and slides each bar from its old length to the new one's (F93):
+ * a row is keyed by its place, not by its ตำบล, as rows that move are
+ * layout animation (SPEC §9.1). A bar or a row picks its ตำบล through
+ * onPick, for the ตำบล that are pickable: one that catalog.json's areas
+ * lacks has no map area to pick. The bars, and the table's rows, are each a
+ * group of one Tab stop (SPEC §9.1). On a wide screen a bar's figure
+ * follows its end. selected marks the ตำบล picked anywhere.
+ * DistrictExplorer renders it, holding the ตำบล picked.
  */
 export default function PopulationComparison({
   population,
@@ -106,8 +107,10 @@ export default function PopulationComparison({
                   }`}
                 >
                   <span className="truncate text-dc-brand-deep">{a.name}</span>
-                  {/* The track, with the figure as its only text. Narrow: the figure in the last column. Wide: the
-                      track leaves room on its right, and the figure rides at the bar's end as the bar slides */}
+                  {/* The track, with the figure as its only text. Narrow: the figure is placed against the button
+                      (relative) in the empty last column, so the track itself must stay unpositioned, or its
+                      overflow-hidden would clip it. Wide: the track leaves room on its right, and the figure is
+                      placed against the bar (sm:relative), riding at its end as the bar slides */}
                   <span className="block h-3.5 overflow-hidden rounded-full bg-dc-surface-muted sm:mr-16 sm:overflow-visible sm:bg-transparent">
                     <Bar
                       width={`${(a.totals.total / top) * 100}%`}
@@ -156,7 +159,16 @@ export default function PopulationComparison({
                     // A click anywhere on the row picks it; the ตำบล's button is the row for a keyboard.
                     <m.tr
                       key={a.key}
-                      onClick={canPick ? () => onPick(a.key) : undefined}
+                      onClick={
+                        canPick
+                          ? (e) => {
+                              onPick(a.key);
+                              // A click on a cell focuses the row: hand the focus to the ตำบล's button, the
+                              // group's item, so the next Tab leaves the group
+                              e.currentTarget.querySelector("button")?.focus({ preventScroll: true });
+                            }
+                          : undefined
+                      }
                       whileTap={canPick ? pressRow : undefined}
                       // Out of the Tab order that Motion's whileTap would put it in: the ตำบล's button is there
                       tabIndex={-1}

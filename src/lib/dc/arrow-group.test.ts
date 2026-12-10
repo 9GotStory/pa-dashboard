@@ -18,11 +18,9 @@ test("an empty group has no Tab stop", () => {
   assert.equal(arrowGroupStop([], null), null);
 });
 
-test("↓ and → go to the next, ↑ and ← to the one before", () => {
+test("↓ goes to the next, ↑ to the one before", () => {
   assert.equal(arrowGroupMove(TAMBON, "540603", "ArrowDown"), "540601");
-  assert.equal(arrowGroupMove(TAMBON, "540603", "ArrowRight"), "540601");
   assert.equal(arrowGroupMove(TAMBON, "540603", "ArrowUp"), "540604");
-  assert.equal(arrowGroupMove(TAMBON, "540603", "ArrowLeft"), "540604");
 });
 
 test("Home goes to the first, End to the last", () => {
@@ -32,13 +30,12 @@ test("Home goes to the first, End to the last", () => {
 
 test("at either end an arrow stays put: no wrapping round", () => {
   assert.equal(arrowGroupMove(TAMBON, "540602", "ArrowDown"), "540602");
-  assert.equal(arrowGroupMove(TAMBON, "540602", "ArrowRight"), "540602");
   assert.equal(arrowGroupMove(TAMBON, "540604", "ArrowUp"), "540604");
-  assert.equal(arrowGroupMove(TAMBON, "540604", "ArrowLeft"), "540604");
 });
 
-test("Tab, Enter, Space and other keys are not the group's → null, so the page keeps them", () => {
-  for (const key of ["Tab", "Enter", " ", "a", "PageDown"]) assert.equal(arrowGroupMove(TAMBON, "540603", key), null);
+test("← and →, which scroll a table sideways, Tab, Enter, Space and other keys are not the group's → null, so the page keeps them", () => {
+  for (const key of ["ArrowLeft", "ArrowRight", "Tab", "Enter", " ", "a", "PageDown"])
+    assert.equal(arrowGroupMove(TAMBON, "540603", key), null);
 });
 
 test("from a key not in the group → null", () => {
