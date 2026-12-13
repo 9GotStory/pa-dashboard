@@ -54,7 +54,7 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
             <div className="mt-3">
               <Pm25LevelKey />
             </div>
-            <p className="mt-2 text-xs text-pretty text-dc-text-secondary">
+            <p className="mt-2 text-sm text-pretty text-dc-text-secondary">
               มาตรฐาน {PM25_STANDARD} µg/m³ (ไมโครกรัมต่อลูกบาศก์เมตร) คือค่ามาตรฐานเฉลี่ย 24 ชั่วโมงของกรมควบคุมมลพิษ
             </p>
             <p className="mt-4 border-t border-dc-border-subtle pt-3 text-sm text-dc-text-secondary tabular-nums">
