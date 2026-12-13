@@ -1,14 +1,17 @@
 "use client";
 
+import { RotateCw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
 import { PM25_LEVELS } from "@/lib/dc/pm25-level";
 import { isPm25Stale, pm25At, pm25When } from "@/lib/dc/pm25-live";
+import type { Pm25Live, Pm25Stale } from "@/lib/dc/types";
+import { PressButton } from "../Press";
 import { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
-import usePm25Live from "./usePm25Live";
+import usePm25Live, { retryPm25Live } from "./usePm25Live";
 
 // The hourly chart's plot height, which ChartSpace keeps before it shows
 const PLOT_HEIGHT = "h-28 sm:h-32";
@@ -35,18 +38,74 @@ const Pm25HourChart = dynamic(() => import("./Pm25HourChart"), { loading: () => 
  * it comes (F111); when a read fails, one line in its place says so and
  * points to GISTDA, and when it finds a ค่าค้าง, one line says since when
  * GISTDA has had no new value and points to GISTDA (F120), no figure, until a
- * later read answers with a value.
+ * later read answers with a value. Either line ends in ลองอีกครั้ง (F121),
+ * which reads at once for every part of the page: the line stays while it
+ * waits, the button says กำลังโหลด… and a press does nothing, then the
+ * result takes the line's place, a screen reader hears it, and focus, lost
+ * with the button when a value comes, goes to the ค่าล่าสุด's heading.
  */
 export default function Pm25Latest() {
   const live = usePm25Live();
-  if (live === null) return <GistdaLine>ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้</GistdaLine>;
-  if (live && isPm25Stale(live)) return <GistdaLine>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</GistdaLine>;
+  const [waiting, setWaiting] = useState(false);
+  // What a screen reader hears of the result of the last ลองอีกครั้ง
+  const [told, setTold] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  // A ลองอีกครั้ง has answered, so focus may need a place now its button is gone
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current || waiting) return;
+    refocus.current = false;
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, [live, waiting]);
+  const retry = async () => {
+    setWaiting(true);
+    // Emptied first, so a result the same as the last is heard again
+    setTold("");
+    const result = await retryPm25Live();
+    refocus.current = true;
+    setTold(said(result));
+    setWaiting(false);
+  };
+  const line = (children: ReactNode) => (
+    <GistdaLine waiting={waiting} onRetry={retry}>
+      {children}
+    </GistdaLine>
+  );
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {told}
+      </span>
+      {live === null ? (
+        line("ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้")
+      ) : live && isPm25Stale(live) ? (
+        line(<>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</>)
+      ) : (
+        <Values live={live} heading={heading} />
+      )}
+    </>
+  );
+}
+
+/** What a screen reader hears of the result of ลองอีกครั้ง: the value, or the line in its place */
+function said(result: Pm25Live | Pm25Stale | null | undefined): string {
+  if (!result) return "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้";
+  if (isPm25Stale(result)) return `GISTDA ยังไม่มีค่าใหม่ตั้งแต่ ${pm25When(result.at)}`;
+  return `โหลดค่าล่าสุดแล้ว: ค่าเฉลี่ย 24 ชั่วโมง ${result.avg24.toFixed(1)} µg/m³ ${PM25_LEVELS[result.level - 1].name}`;
+}
+
+/** The ค่าล่าสุด with its values, or, before the first read answers, its lines left blank under the skeleton */
+function Values({ live, heading }: { live: Pm25Live | undefined; heading: RefObject<HTMLHeadingElement | null> }) {
   return (
     <div aria-hidden={live ? undefined : true} className={`relative ${COLUMN}`}>
       {!live && <Skeleton />}
       <div className={live ? undefined : "invisible"}>
         {/* Each line keeps to one line, so the blank lines before the first read are as tall as the lines after it */}
-        <h3 className="flex flex-col font-prompt text-base font-semibold text-dc-brand-deep sm:flex-row sm:items-baseline sm:gap-2">
+        <h3
+          ref={heading}
+          tabIndex={-1}
+          className="flex flex-col font-prompt text-base font-semibold text-dc-brand-deep sm:flex-row sm:items-baseline sm:gap-2"
+        >
           ค่าเฉลี่ย 24 ชั่วโมง
           <span className="font-dc text-xs font-normal whitespace-nowrap text-dc-text-secondary">
             {live ? pm25At(live.at) : BLANK}
@@ -78,11 +137,16 @@ export default function Pm25Latest() {
   );
 }
 
-/** The one line in the ค่าล่าสุด's place when there is no value to show, saying why, then a link to GISTDA's site */
-function GistdaLine({ children }: { children: ReactNode }) {
+/**
+ * The one line in the ค่าล่าสุด's place when there is no value to show,
+ * saying why, then a link to GISTDA's site, then ลองอีกครั้ง (F121): while
+ * waiting it says กำลังโหลด…, as wide, and a press does nothing;
+ * aria-disabled, not disabled, so focus stays on it
+ */
+function GistdaLine({ children, waiting, onRetry }: { children: ReactNode; waiting: boolean; onRetry: () => void }) {
   return (
-    <div className={COLUMN}>
-      <p className="text-sm text-dc-text-secondary">
+    <div className={`text-sm ${COLUMN}`}>
+      <p className="inline text-dc-text-secondary">
         {children} · ดูที่{" "}
         <a
           href="https://pm25.gistda.or.th/"
@@ -90,7 +154,21 @@ function GistdaLine({ children }: { children: ReactNode }) {
         >
           pm25.gistda.or.th
         </a>
-      </p>
+      </p>{" "}
+      {/* Not a link in a sentence, so it takes SPEC §9.1's targets, 24px and 44px on touch; set off from the link, so its focus ring clears it */}
+      <PressButton
+        type="button"
+        aria-disabled={waiting}
+        onClick={waiting ? undefined : onRetry}
+        className={`ml-1.5 inline-flex min-h-6 items-center gap-1 font-bold whitespace-nowrap pointer-coarse:min-h-11 ${waiting ? "cursor-progress text-dc-text-secondary" : "text-dc-brand-primary transition-colors hover:text-dc-brand-accent hover:underline active:text-dc-brand-deep"}`}
+      >
+        <RotateCw aria-hidden="true" className="size-3.5 shrink-0" />
+        {/* Both labels in one cell, so the button is as wide as the longer one whichever shows */}
+        <span className="grid">
+          <span className={`col-start-1 row-start-1 ${waiting ? "invisible" : ""}`}>ลองอีกครั้ง</span>
+          <span className={`col-start-1 row-start-1 ${waiting ? "" : "invisible"}`}>กำลังโหลด…</span>
+        </span>
+      </PressButton>
     </div>
   );
 }
