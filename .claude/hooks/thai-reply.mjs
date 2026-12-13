@@ -9,7 +9,7 @@
 // The last reply comes from last_assistant_message, since the transcript may
 // not have it yet.
 import { readFileSync } from "node:fs";
-import { markQuoted, mostlyEnglish, quote, quotedIds, turnNotes } from "./thai-text.mjs";
+import { englishNotes, mostlyEnglish, readTurn, takeEnglish } from "./thai-text.mjs";
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 if (input.stop_hook_active) process.exit(0);
@@ -20,26 +20,18 @@ function block(reason) {
 }
 
 const last = String(input.last_assistant_message ?? "");
-const done = quotedIds(input.session_id);
-const english = turnNotes(input.transcript_path).filter(
-  ({ id, text }) => text !== last.trim() && !done.has(id) && mostlyEnglish(text),
-);
-markQuoted(
+const english = takeEnglish(
   input.session_id,
-  english.map(({ id }) => id),
+  readTurn(input.transcript_path).notes.filter(({ text }) => text !== last.trim()),
 );
-const notes =
-  english.length > 0
-    ? `${english.length} note(s) of this turn were mostly English: ${quote(english)}. Write the next ones in Thai`
-    : "";
 
 if (mostlyEnglish(last)) {
   block(
-    `CLAUDE.md: write to the user in Thai. Your last reply was mostly English: send the same reply again in Thai, with the same content.${notes ? ` Also, ${notes}, without resending them.` : ""}`,
+    `CLAUDE.md: write to the user in Thai. Your last reply was mostly English: send the same reply again in Thai, with the same content.${english.length > 0 ? ` Also, ${englishNotes(english)}: write the next ones in Thai, without resending them.` : ""}`,
   );
 }
-if (notes) {
+if (english.length > 0) {
   block(
-    `CLAUDE.md: write to the user in Thai, the notes between tool calls included. ${notes}; answer this in one Thai line, without resending them.`,
+    `CLAUDE.md: write to the user in Thai, the notes between tool calls included. ${englishNotes(english)}. Write the next ones in Thai; answer this in one Thai line, without resending them.`,
   );
 }

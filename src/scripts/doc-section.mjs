@@ -107,16 +107,18 @@ function main(args) {
     if (ids.length === 0) {
       out.push(
         `${name}: headings`,
-        // No line numbers: they invited a sed line range in place of a section (Track S retro).
+        // No line numbers: they invited a sed line range in place of a section (Track S retro)
         ...headings(markdown).map((h) => `${"  ".repeat(h.level - 1)}${h.text}`),
       );
     }
     for (const asked of ids) {
-      if (asked.startsWith("grep:") || asked.startsWith("line:")) {
-        const [mode, word] = [asked.slice(0, 4), asked.slice(5)];
+      const match = /^(grep|line):(.*)$/s.exec(asked);
+      if (match) {
+        const [, mode, word] = match;
         const found = grepLines(markdown, word, mode === "line" ? { before: Infinity, after: Infinity } : {});
         out.push(`── ${name} ${mode} "${word}": ${found.length} line${found.length === 1 ? "" : "s"}`);
-        for (const { line, heading, text } of found) out.push(`${String(line).padStart(5)} [${heading}] ${text}`);
+        // The heading, not the line number, which invited a sed line range (Track S retro)
+        for (const { heading, text } of found) out.push(`[${heading}] ${text}`);
         out.push("");
         continue;
       }
