@@ -108,8 +108,8 @@ export function pm25LiveFeed(
   let reads = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
-  // The retries waiting for the next answer the listeners are told of
-  let waiting: (() => void)[] = [];
+  // The resolves of the retries waiting for the next answer the listeners are told of
+  let retries: (() => void)[] = [];
   const visible = () => page.visibilityState === "visible";
   // A read due in 60 minutes happens if the tab shows then; a hidden tab reads on its return
   const due = () => visible() && read();
@@ -122,8 +122,8 @@ export function pm25LiveFeed(
       if (mine !== reads) return;
       state = answer;
       for (const listener of listeners) listener();
-      const answered = waiting;
-      waiting = [];
+      const answered = retries;
+      retries = [];
       for (const resolve of answered) resolve();
     });
   };
@@ -134,7 +134,7 @@ export function pm25LiveFeed(
     get: () => state,
     retry: () =>
       new Promise<void>((resolve) => {
-        waiting.push(resolve);
+        retries.push(resolve);
         read();
       }),
     subscribe(listener: () => void) {

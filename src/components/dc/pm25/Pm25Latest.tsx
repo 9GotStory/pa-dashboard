@@ -47,39 +47,32 @@ const Pm25HourChart = dynamic(() => import("./Pm25HourChart"), { loading: () => 
 export default function Pm25Latest() {
   const live = usePm25Live();
   const [waiting, setWaiting] = useState(false);
-  // What a screen reader hears of the result of the last ลองอีกครั้ง
-  const [told, setTold] = useState("");
+  // The result the last ลองอีกครั้ง answered with, which the status region announces while it is still the one shown
+  const [answered, setAnswered] = useState<{ result: Pm25Live | Pm25Stale | null | undefined }>();
   const heading = useRef<HTMLHeadingElement>(null);
-  // A ลองอีกครั้ง has answered, so focus may need a place now its button is gone
-  const refocus = useRef(false);
+  // Once a ลองอีกครั้ง answers with a value its button is gone, so focus, unless the viewer moved it, goes to the heading
   useEffect(() => {
-    if (!refocus.current || waiting) return;
-    refocus.current = false;
-    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
-  }, [live, waiting]);
+    const result = answered?.result;
+    if (result && !isPm25Stale(result) && document.activeElement === document.body)
+      heading.current?.focus({ preventScroll: true });
+  }, [answered]);
   const retry = async () => {
     setWaiting(true);
     // Emptied first, so a result the same as the last is heard again
-    setTold("");
+    setAnswered(undefined);
     const result = await retryPm25Live();
-    refocus.current = true;
-    setTold(said(result));
+    setAnswered({ result });
     setWaiting(false);
   };
-  const line = (children: ReactNode) => (
-    <GistdaLine waiting={waiting} onRetry={retry}>
-      {children}
-    </GistdaLine>
-  );
   return (
     <>
       <span role="status" className="sr-only">
-        {told}
+        {answered && answered.result === live ? announcement(live) : ""}
       </span>
-      {live === null ? (
-        line("ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้")
-      ) : live && isPm25Stale(live) ? (
-        line(<>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</>)
+      {live === null || (live && isPm25Stale(live)) ? (
+        <GistdaLine waiting={waiting} onRetry={retry}>
+          {gistdaLineText(live)}
+        </GistdaLine>
       ) : (
         <Values live={live} heading={heading} />
       )}
@@ -87,11 +80,16 @@ export default function Pm25Latest() {
   );
 }
 
+/** Why there is no value, as the line in the ค่าล่าสุด's place says it: ดึงไม่สำเร็จ, or a ค่าค้าง since its time */
+function gistdaLineText(result: Pm25Stale | null): string {
+  return result ? `GISTDA ยังไม่มีค่าใหม่ตั้งแต่ ${pm25When(result.at)}` : "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้";
+}
+
 /** What a screen reader hears of the result of ลองอีกครั้ง: the value, or the line in its place */
-function said(result: Pm25Live | Pm25Stale | null | undefined): string {
-  if (!result) return "ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้";
-  if (isPm25Stale(result)) return `GISTDA ยังไม่มีค่าใหม่ตั้งแต่ ${pm25When(result.at)}`;
-  return `โหลดค่าล่าสุดแล้ว: ค่าเฉลี่ย 24 ชั่วโมง ${result.avg24.toFixed(1)} µg/m³ ${PM25_LEVELS[result.level - 1].name}`;
+function announcement(result: Pm25Live | Pm25Stale | null | undefined): string {
+  if (result && !isPm25Stale(result))
+    return `โหลดค่าล่าสุดแล้ว: ค่าเฉลี่ย 24 ชั่วโมง ${result.avg24.toFixed(1)} µg/m³ ${PM25_LEVELS[result.level - 1].name}`;
+  return gistdaLineText(result ?? null);
 }
 
 /** The ค่าล่าสุด with its values, or, before the first read answers, its lines left blank under the skeleton */
