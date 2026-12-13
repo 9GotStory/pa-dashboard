@@ -133,7 +133,7 @@ export default function Home() {
       <section aria-labelledby="topics-title" className="mt-8 sm:mt-10">
         <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="topics-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
+            <h2 id="topics-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
               รายงานตามหัวข้อ
             </h2>
             <p className="text-sm text-dc-text-secondary">เลือกหัวข้อเพื่อดูรายงานในหน้ารายงานสุขภาพ</p>
@@ -186,7 +186,9 @@ export default function Home() {
         aria-labelledby="sources-title"
         className="mt-8 flex flex-col gap-1 border-t border-dc-border-subtle pt-5 text-xs text-dc-brand-deep sm:mt-10 sm:flex-row sm:gap-4"
       >
-        <h2 id="sources-title" className="font-prompt font-semibold whitespace-nowrap text-dc-brand-deep">
+        {/* The one small heading of the page, on one line: nowrap is !important, as the layout's text-balance
+            on every heading is the more specific rule and sets text-wrap-mode back to wrap (F125) */}
+        <h2 id="sources-title" className="font-prompt font-semibold whitespace-nowrap! text-dc-brand-deep">
           ที่มาของข้อมูล
         </h2>
         <p>
