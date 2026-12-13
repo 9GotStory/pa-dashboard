@@ -5,7 +5,7 @@ import { arrowGroupMove, arrowGroupStop } from "@/lib/dc/arrow-group";
 export const GROUP_KEY = "data-group-key";
 
 const keyOf = (target: EventTarget | null) =>
-  (target as Element | null)?.closest<HTMLElement>(`[${GROUP_KEY}]`)?.getAttribute(GROUP_KEY) ?? null;
+  (target as Element | null)?.closest(`[${GROUP_KEY}]`)?.getAttribute(GROUP_KEY) ?? null;
 
 /**
  * A group of one Tab stop (SPEC §9.1, F116): keys are its items in their
@@ -32,7 +32,7 @@ export function useArrowGroup(keys: string[], picked: string | null) {
         const next = from === null ? null : arrowGroupMove(keys, from, e.key);
         if (next === null) return;
         e.preventDefault();
-        e.currentTarget.querySelector<HTMLElement>(`[${GROUP_KEY}="${next}"]`)?.focus();
+        e.currentTarget.querySelector<HTMLElement | SVGElement>(`[${GROUP_KEY}="${next}"]`)?.focus();
       },
       onFocus(e: FocusEvent<HTMLElement>) {
         setFocused(keyOf(e.target));

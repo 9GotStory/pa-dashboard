@@ -42,8 +42,9 @@ function look(id: string, selected: string | null, el: Element) {
  * public/geo/song-tambon.geojson over OpenStreetMap tiles from tileServer,
  * named from catalog.json's areas. Each ตำบล is a button named for it that
  * Enter or Space picks as a click does (design.md §8), and the ตำบล are a
- * group of one Tab stop (SPEC §9.1, F123) whose arrows follow the order of
- * the <select>, areas', not the map's; arrows on the map's frame still pan. A
+ * group of one Tab stop (SPEC §9.1, F123) whose arrows go in areas' order,
+ * the <select>'s, not by place on the map; arrows on the map's frame still
+ * pan it. A
  * pick on the map leaves the view where it is; a pick from elsewhere moves
  * the map to that ตำบล, or to the whole อำเภอ when none is picked, as in R6,
  * and the map ends at the latest pick however fast it changes. On a touch
@@ -210,8 +211,9 @@ export default function DistrictMap({
     }
   }, [drawn, selected]);
 
-  // Leaflet pans on the arrows only while its frame has the focus, so the
-  // group's arrows on a ตำบล leave the view as it is.
+  // The group's Tab stop: the one ตำบล in the tab order. Leaflet pans on the
+  // arrows only while its frame has the focus, so an arrow on a ตำบล moves
+  // the focus, not the view, unless the ตำบล it reaches is out of view (above).
   useEffect(() => {
     if (!drawn) return;
     for (const [id, path] of drawn.paths) path.getElement()!.setAttribute("tabindex", id === stop ? "0" : "-1");
