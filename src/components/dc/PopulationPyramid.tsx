@@ -50,7 +50,7 @@ export default function PopulationPyramid({
 }) {
   return (
     <section aria-labelledby="pyramid-title" className="min-w-0">
-      <h2 id="pyramid-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
+      <h2 id="pyramid-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
         โครงสร้างประชากร
       </h2>
       {/* text-pretty alone leaves กรมการปกครอง by itself at 390px, being several words to Chrome: the source

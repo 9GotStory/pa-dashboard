@@ -54,8 +54,9 @@ export default function Pm25Advice() {
           )
         </span>
       </h3>
+      {/* text-pretty: without it, at 390px, มีผลต่อสุขภาพ's second line ends with PM2.5 alone on a line (F125) */}
       <div
-        className={`mt-2 grid gap-x-6 gap-y-3 text-sm text-dc-text-secondary ${groups.length > 1 ? "sm:grid-cols-2" : ""}`}
+        className={`mt-2 grid gap-x-6 gap-y-3 text-sm text-pretty text-dc-text-secondary ${groups.length > 1 ? "sm:grid-cols-2" : ""}`}
       >
         {groups.map((group) => (
           <div key={group.who ?? ""}>

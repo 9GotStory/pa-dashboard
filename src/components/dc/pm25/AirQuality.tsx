@@ -32,7 +32,7 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
   const figure = "font-semibold text-dc-brand-deep";
   return (
     <section aria-labelledby="air-title" className="mt-8 sm:mt-10">
-      <h2 id="air-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
+      <h2 id="air-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
         คุณภาพอากาศ อำเภอสอง
       </h2>
       <p className="text-sm text-pretty text-dc-text-secondary">

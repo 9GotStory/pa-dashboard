@@ -72,7 +72,7 @@ export default function PopulationComparison({
     <section id="comparison" aria-labelledby="comparison-title" className="min-w-0">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 id="comparison-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
+          <h2 id="comparison-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
             เปรียบเทียบประชากรรายตำบล
           </h2>
           <p className="text-sm text-pretty text-dc-text-secondary">รวมส่วนที่อยู่ในเขตเทศบาลแล้ว · {source}</p>

@@ -76,7 +76,7 @@ export default function DistrictExplorer({
   return (
     <div className="flex flex-col gap-5">
       <section id="area" aria-labelledby="area-title" className="min-w-0">
-        <h2 id="area-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
+        <h2 id="area-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
           สำรวจข้อมูลในพื้นที่
         </h2>
         <p className="text-sm text-dc-text-secondary">เลือกตำบลจากแผนที่หรือรายการ เพื่อดูประชากรและหน่วยบริการที่ตั้งอยู่ในตำบลนั้น</p>
