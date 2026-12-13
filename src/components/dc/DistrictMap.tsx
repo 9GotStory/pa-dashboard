@@ -11,6 +11,7 @@ type Drawn = {
   paths: Map<string, L.Polygon>;
   bounds: L.LatLngBounds;
   show: (bounds: L.LatLngBounds, maxZoom: number) => void;
+  showNames: () => void;
 };
 
 // V7.6's map: every ตำบล in dc-brand-accent and the selected one in
@@ -28,6 +29,15 @@ const FADED: L.PathOptions = { weight: 1.9, opacity: 0.7, fillOpacity: 0.1 };
 const HOVER: L.PathOptions = { weight: 2.7, opacity: 1, fillOpacity: 0.42 };
 const SELECTED: L.PathOptions = { weight: 3.5, opacity: 1, fillOpacity: 0.55 };
 const SELECTED_LIT: L.PathOptions = { ...SELECTED, weight: 4.5 };
+
+// A ตำบล's name on the map (F124): Sarabun 13px 600 in dc-brand-deep with a
+// white halo, centred on a point inside its ตำบล. The ตำบล's button already
+// carries the name, so screen readers skip it; a marker that is not
+// interactive takes no click, so a click on it goes to the ตำบล beneath.
+const NAME =
+  "block w-max -translate-1/2 text-[13px] font-semibold text-dc-brand-deep [text-shadow:-1px_-1px_0_white,1px_-1px_0_white,-1px_1px_0_white,1px_1px_0_white,0_0_3px_white]";
+// Every name shows from this zoom; below it only the picked ตำบล's (SPEC §9.2).
+const ALL_NAMES_ZOOM = 10;
 
 // The look of a ตำบล: picked, lit (under the pointer or focused), faded beside a pick, or plain.
 function look(id: string, selected: string | null, el: Element) {
@@ -49,6 +59,8 @@ function look(id: string, selected: string | null, el: Element) {
  * the map to that ตำบล, or to the whole อำเภอ when none is picked, as in R6,
  * and the map ends at the latest pick however fast it changes. On a touch
  * screen one finger scrolls the page, not the map; +/− and a pinch zoom it.
+ * The ตำบล's names show by zoom, not by the screen's width: all from zoom
+ * 10, below it the picked one's alone.
  * onLoad says whether the boundaries loaded. Leaflet needs the browser, so
  * DistrictExplorer loads this file on its own, after the page.
  */
@@ -78,6 +90,13 @@ export default function DistrictMap({
     path.setStyle(look(id, selected, path.getElement()!));
   });
   const loaded = useEffectEvent(onLoad);
+  const nameShown = useEffectEvent((map: L.Map, names: Map<string, L.Marker>) => {
+    const all = map.getZoom() >= ALL_NAMES_ZOOM;
+    for (const [id, name] of names) {
+      if (all || id === selected) name.addTo(map);
+      else name.remove();
+    }
+  });
   const keys = drawn ? areas.map((a) => a.id).filter((id) => drawn.paths.has(id)) : [];
   const { stop, group } = useArrowGroup(keys, selected);
 
@@ -183,7 +202,20 @@ export default function DistrictMap({
           }).addTo(map);
           // The first view at once: the paths have elements to mark only once the map has one.
           fit(map, boundaries.getBounds(), 11);
-          setDrawn({ paths, bounds: boundaries.getBounds(), show });
+          // Each ตำบล's name at its centroid, which lies inside each of the 8 shapes.
+          const labels = new Map<string, L.Marker>();
+          for (const [id, path] of paths) {
+            const html = document.createElement("span");
+            html.className = NAME;
+            html.textContent = names.get(id)!;
+            html.setAttribute("aria-hidden", "true");
+            // No icon size or class: the name sizes itself, without Leaflet's white box.
+            const icon = L.divIcon({ html, className: "", iconSize: undefined });
+            labels.set(id, L.marker(path.getCenter(), { icon, interactive: false, keyboard: false }));
+          }
+          const showNames = () => nameShown(map, labels);
+          map.on("zoomend", showNames);
+          setDrawn({ paths, bounds: boundaries.getBounds(), show, showNames });
           loaded(true);
         },
         () => {
@@ -201,6 +233,7 @@ export default function DistrictMap({
     const area = selected ? drawn.paths.get(selected) : undefined;
     if (fromMap.current) fromMap.current = false;
     else drawn.show(area?.getBounds() ?? drawn.bounds, area ? 12 : 11);
+    drawn.showNames();
     // Marked in place, not brought to front: that would move the element, so
     // it would lose focus and the tab order would change with every pick.
     for (const [id, path] of drawn.paths) {
