@@ -174,7 +174,7 @@ export default function DistrictExplorer({
               )}
               <p role="status" className="sr-only">
                 {area ? `เลือก${title}` : title}
-                {panelPopulation && ` ประชากร ${formatCount(panelPopulation.totals.total)} คน`}
+                {area && panelPopulation && ` ประชากร ${formatCount(panelPopulation.totals.total)} คน`}
                 {area && ` หน่วยบริการที่ตั้งอยู่ในตำบล ${areaHospitals.length} แห่ง`}
               </p>
             </div>

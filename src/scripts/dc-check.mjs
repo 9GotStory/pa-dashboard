@@ -659,7 +659,10 @@ function chartProblems({ figures, tambonNames, bars }) {
 function pyramidProblems(area, { bands, unsplit, panel, figures }) {
   if (bands.length !== AGE_BANDS * 2) return [`${area}: the pyramid shows ${bands.length / 2} of ${AGE_BANDS} ช่วงอายุ`];
   const counted = unsplit === null || bands.includes(null) ? null : bands.reduce((a, b) => a + b) + unsplit;
-  const [where, total] = area === DISTRICT ? ["the ภาพรวมประชากร", figures[0].overview] : ["the panel", panel];
+  const [where, total] =
+    area === DISTRICT
+      ? ["the ภาพรวมประชากร", figures.find((f) => f.label === "ประชากรทั้งหมด").overview]
+      : ["the panel", panel];
   return mismatchProblems(area, "pyramid + ประชากรที่ไม่แยกอายุ", counted, `ประชากรทั้งหมด in ${where}`, total);
 }
 

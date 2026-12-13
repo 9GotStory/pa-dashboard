@@ -30,7 +30,8 @@ const DISABLED = "cursor-not-allowed opacity-50";
 
 /**
  * The เปรียบเทียบประชากรรายตำบล section of the home page (SPEC §9.2): รวม
- * ชาย หญิง and บ้าน of each ตำบล, รวม first as the ตำบล go by it (F126), every สำนักทะเบียน added up, labelled with
+ * ชาย หญิง and บ้าน of each ตำบล, รวม first so a phone shows it without
+ * scrolling the table (F126), every สำนักทะเบียน added up, labelled with
  * source as the summary is. A bar chart of รวม with the figure by each bar,
  * or a table with the อำเภอ's total, one at a time: both are on the page and
  * the one not shown is hidden. The ตำบล go by population with ties by
