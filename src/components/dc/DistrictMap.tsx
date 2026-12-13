@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { AreaBoundary, DcCatalog } from "@/lib/dc/types";
+import { GROUP_KEY, useArrowGroup } from "./useArrowGroup";
 
 type Area = DcCatalog["areas"][number];
 type Drawn = {
@@ -39,8 +40,10 @@ function look(id: string, selected: string | null, el: Element) {
 /**
  * The map of the home page (SPEC §9.2): the ตำบล of
  * public/geo/song-tambon.geojson over OpenStreetMap tiles from tileServer,
- * named from catalog.json's areas. Each ตำบล is a button named for it, in
- * the tab order, that Enter or Space picks as a click does (design.md §8). A
+ * named from catalog.json's areas. Each ตำบล is a button named for it that
+ * Enter or Space picks as a click does (design.md §8), and the ตำบล are a
+ * group of one Tab stop (SPEC §9.1, F123) whose arrows follow the order of
+ * the <select>, areas', not the map's; arrows on the map's frame still pan. A
  * pick on the map leaves the view where it is; a pick from elsewhere moves
  * the map to that ตำบล, or to the whole อำเภอ when none is picked, as in R6,
  * and the map ends at the latest pick however fast it changes. On a touch
@@ -74,6 +77,8 @@ export default function DistrictMap({
     path.setStyle(look(id, selected, path.getElement()!));
   });
   const loaded = useEffectEvent(onLoad);
+  const keys = drawn ? areas.map((a) => a.id).filter((id) => drawn.paths.has(id)) : [];
+  const { stop, group } = useArrowGroup(keys, selected);
 
   useEffect(() => {
     // A one-finger drag that pans the map would trap a swipe that starts on
@@ -151,7 +156,9 @@ export default function DistrictMap({
                 // The path's element exists once the map has a view, after this.
                 add: () => {
                   const el = path.getElement() as SVGPathElement;
-                  el.setAttribute("tabindex", "0");
+                  // Out of the tab order until the group's stop is known (below)
+                  el.setAttribute("tabindex", "-1");
+                  el.setAttribute(GROUP_KEY, id);
                   el.setAttribute("role", "button");
                   el.setAttribute("aria-label", name);
                   // The svg holds the ตำบล buttons, so it is a named group, not a picture.
@@ -203,11 +210,19 @@ export default function DistrictMap({
     }
   }, [drawn, selected]);
 
+  // Leaflet pans on the arrows only while its frame has the focus, so the
+  // group's arrows on a ตำบล leave the view as it is.
+  useEffect(() => {
+    if (!drawn) return;
+    for (const [id, path] of drawn.paths) path.getElement()!.setAttribute("tabindex", id === stop ? "0" : "-1");
+  }, [drawn, stop]);
+
   // Leaflet's own stylesheet is not in a cascade layer, so it beats the
   // utilities its classes clash with unless they are marked important (!).
   return (
     <div
       ref={box}
+      {...group}
       role="region"
       aria-label="แผนที่ขอบเขตตำบลอำเภอสอง"
       className="isolate h-full bg-dc-canvas! font-dc!"

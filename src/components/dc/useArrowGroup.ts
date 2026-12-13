@@ -1,10 +1,11 @@
 import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import { arrowGroupMove, arrowGroupStop } from "@/lib/dc/arrow-group";
 
-const KEY = "data-group-key";
+/** The attribute that names an item of the group: item() sets it, or the code that draws the item */
+export const GROUP_KEY = "data-group-key";
 
 const keyOf = (target: EventTarget | null) =>
-  (target as Element | null)?.closest<HTMLElement>(`[${KEY}]`)?.getAttribute(KEY) ?? null;
+  (target as Element | null)?.closest<HTMLElement>(`[${GROUP_KEY}]`)?.getAttribute(GROUP_KEY) ?? null;
 
 /**
  * A group of one Tab stop (SPEC §9.1, F116): keys are its items in their
@@ -14,13 +15,16 @@ const keyOf = (target: EventTarget | null) =>
  * first; ↑ ↓ Home and End move the focus (arrowGroupMove), but not with Alt,
  * Ctrl or ⌘, which keep the browser's own keys (Alt+← is Back). While
  * the focus is in the group the Tab stop follows it, so the next Tab leaves
- * the group from where it is.
+ * the group from where it is. Items another library draws, such as the
+ * map's ตำบล (F123), carry GROUP_KEY and take tabindex 0 when they are
+ * stop, -1 otherwise.
  */
 export function useArrowGroup(keys: string[], picked: string | null) {
   // The item focused while the focus is in the group
   const [focused, setFocused] = useState<string | null>(null);
   const stop = arrowGroupStop(keys, focused ?? picked);
   return {
+    stop,
     group: {
       onKeyDown(e: KeyboardEvent<HTMLElement>) {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -28,7 +32,7 @@ export function useArrowGroup(keys: string[], picked: string | null) {
         const next = from === null ? null : arrowGroupMove(keys, from, e.key);
         if (next === null) return;
         e.preventDefault();
-        e.currentTarget.querySelector<HTMLElement>(`[${KEY}="${next}"]`)?.focus();
+        e.currentTarget.querySelector<HTMLElement>(`[${GROUP_KEY}="${next}"]`)?.focus();
       },
       onFocus(e: FocusEvent<HTMLElement>) {
         setFocused(keyOf(e.target));
@@ -37,6 +41,6 @@ export function useArrowGroup(keys: string[], picked: string | null) {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null);
       },
     },
-    item: (key: string) => ({ [KEY]: key, tabIndex: key === stop ? 0 : -1 }),
+    item: (key: string) => ({ [GROUP_KEY]: key, tabIndex: key === stop ? 0 : -1 }),
   };
 }
