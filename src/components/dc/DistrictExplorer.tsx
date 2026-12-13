@@ -31,13 +31,13 @@ const TILE_SERVER = "https://tile.openstreetmap.org";
  * a row of the เปรียบเทียบประชากรรายตำบล section, and back to null with
  * ล้างการเลือก.
  * เลือกตำบล works without the map, as when its tiles or boundaries cannot
- * load. The panel shows the population of what is picked and, for a ตำบล,
- * the หน่วยบริการ located in it (its ตำบลที่ตั้ง, hospitals.tambon_id in
- * catalog.json), then its หมู่บ้าน when the year has village rows; for the
- * อำเภอ, only how many there are of each. With population,
- * the comparison, labelled with source, comes next, then the โครงสร้างประชากร
- * of what is picked when the year has age rows. Without population, the
- * panel has no population rows and neither follows. A pick from the
+ * load. For a ตำบล, the panel shows its population and the หน่วยบริการ
+ * located in it (its ตำบลที่ตั้ง, hospitals.tambon_id in catalog.json), then
+ * its หมู่บ้าน when the year has village rows; for the อำเภอ, only how many
+ * there are of each, as the ภาพรวมประชากร holds its population (F126).
+ * With population, the comparison, labelled with source, comes next, then the
+ * โครงสร้างประชากร of what is picked when the year has age rows. Without
+ * population, the panel has no population rows and neither follows. A pick from the
  * comparison stays where it is: its bar or row shows the pick. The panel's
  * title flashes at each pick (F93), and the cover over the map fades out
  * once the map has loaded.
@@ -169,7 +169,6 @@ export default function DistrictExplorer({
                     {panelPopulation?.villages && ` · ${formatCount(panelPopulation.villages.count)} หมู่บ้าน`}
                     {` · หน่วยบริการ ${hospitals.length} แห่ง`}
                   </p>
-                  {panelPopulation && <PopulationRows totals={panelPopulation.totals} />}
                   <p className="mt-4 text-sm text-dc-text-secondary">เลือกตำบลเพื่อดูหน่วยบริการที่ตั้งอยู่ในตำบลนั้น</p>
                 </>
               )}
@@ -199,7 +198,7 @@ export default function DistrictExplorer({
   );
 }
 
-// ประชากรทั้งหมด, ชาย / หญิง and จำนวนบ้าน of the area the panel shows, as R6's panel has them.
+// ประชากรทั้งหมด, ชาย / หญิง and จำนวนบ้าน of the ตำบล the panel shows, as R6's panel has them.
 function PopulationRows({ totals }: { totals: PopulationTotals }) {
   const rows = [
     ["ประชากรทั้งหมด", `${formatCount(totals.total)} คน`],
