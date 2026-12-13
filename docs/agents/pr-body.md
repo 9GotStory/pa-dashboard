@@ -1,12 +1,12 @@
 # PR body
 
-The `pr` skill gives the headings: Summary, Evidence, Merge Danger. This file is how far each one goes here, because the merge is decided from the PR alone. Write from this skeleton; it replaces reading earlier PR bodies. The body is in Thai with GLOSSARY.md terms; code, commands and file names stay as they are.
+The `pr` skill gives the headings: Summary, Evidence, Merge Danger. This file is how far each one goes here, because the merge is decided from the PR alone. Write from this skeleton; it replaces reading earlier PR bodies, whose one figure used here is `dc:budget` (below). The body is in Thai with GLOSSARY.md terms; code, commands and file names stay as they are.
 
 Done when every acceptance check of the ticket has its own line of evidence, every review finding and every `impeccable audit` finding is marked fixed or kept, and `node src/scripts/check-glossary.mjs --file <body>` passes.
 
 ## Collect the evidence as it happens
 
-Keep a file in the scratchpad and append what Evidence will quote when it happens, each with the SHA it ran on (`git rev-parse --short HEAD`, plus `with uncommitted changes` when there were): `npm test` counts and `dc:budget` before and after, the build, each acceptance check, each `impeccable audit` finding and each review finding and what became of it. A compaction drops these from context.
+Keep a file in the scratchpad and append what Evidence will quote when it happens, each with the SHA it ran on (`git rev-parse --short HEAD`, plus `with uncommitted changes` when there were): `npm test` counts before and after (Before: run on `main`'s SHA right after branching, before the first edit; F121 checked `main` out again mid-PR for it), `dc:budget` before and after (Before: page-checks.md, the paragraph on `dc:budget`), the build, each acceptance check, each `impeccable audit` finding and each review finding and what became of it. A compaction drops these from context.
 
 ## Skeleton
 
@@ -21,8 +21,9 @@ files with one comment each.
 ต่างจาก issue #n: what differs and why, or "ไม่ต่างจาก issue #n".
 
 ส่วนเล็กที่ไม่อยู่ใน SPEC: the small decisions the docs leave open, each with
-its reason. A decision of the user's that goes against SPEC's wording edits
-SPEC in this PR (FEATURES "กติกา"), and this part names the section.
+its reason. A decision of the user's that goes against SPEC's wording, and a
+fact of SPEC or FEATURES that the build disproves, edits that doc in this PR
+(FEATURES "กติกา"), and this part names the section.
 
 ## Evidence
 
@@ -69,7 +70,7 @@ Closes #n
 
 ## Show the body
 
-Print the whole body in the reply, not a summary of it, before asking to open the PR: in F110 the user ran `/pr` again to see it.
+Write the body while `dc:check` and `dc:lcp` run in the background, then print the whole body in the reply, not a summary of it, and ask once to push and open the PR: in F110 the user ran `/pr` again to see it, and in F125 the user answered twice, once to write the body and once to open the PR.
 
 ## After `gh pr create`
 

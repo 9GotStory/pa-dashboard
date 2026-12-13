@@ -606,6 +606,10 @@ function shownPopulation(picker) {
     })),
     pickable: [...(select?.options ?? [])].filter((option) => option.value).map((option) => option.textContent.trim()),
     panel: listedCount('section[aria-labelledby="area-title"]', "ประชากรทั้งหมด"),
+    // What a screen reader hears of the panel: F126's review found the district's total there after the dt was gone.
+    panelStatus: [...document.querySelectorAll('section[aria-labelledby="area-title"] [role="status"]')]
+      .map((status) => status.textContent.trim())
+      .join(" · "),
     bands: [...(pyramid?.querySelectorAll("button") ?? [])].flatMap((row) => [
       parseCount(row.children[1]?.textContent),
       parseCount(row.children[3]?.textContent),
@@ -666,10 +670,16 @@ function pyramidProblems(area, { bands, unsplit, panel, figures }) {
   return mismatchProblems(area, "pyramid + ประชากรที่ไม่แยกอายุ", counted, `ประชากรทั้งหมด in ${where}`, total);
 }
 
-// The panel rule: before a ตำบล is picked, the panel shows no population,
-// as the ภาพรวมประชากร is the one place of the อำเภอ's total (F126).
-function panelProblems({ panel }) {
-  return panel === null ? [] : [`${DISTRICT}: the panel shows ประชากรทั้งหมด ${panel} before a ตำบล is picked`];
+// The panel rule: before a ตำบล is picked, the panel shows no population and
+// its status says none, as the ภาพรวมประชากร is the one place of the อำเภอ's
+// total (F126).
+function panelProblems({ panel, panelStatus }) {
+  return [
+    ...(panel === null ? [] : [`${DISTRICT}: the panel shows ประชากรทั้งหมด ${panel} before a ตำบล is picked`]),
+    ...(panelStatus.includes("ประชากร")
+      ? [`${DISTRICT}: the panel's status says "${panelStatus}" before a ตำบล is picked`]
+      : []),
+  ];
 }
 
 // Picks a ตำบล by its name in เลือกตำบล and waits for the pyramid to name

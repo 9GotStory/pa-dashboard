@@ -11,6 +11,7 @@
     "start": "npx serve@latest out",
     "lint": "eslint --max-warnings 0 && prettier --check . && node src/scripts/check-glossary.mjs && node src/scripts/check-seams.mjs && node src/scripts/check-steering.mjs",
     "doc": "node src/scripts/doc-section.mjs",
+    "test:one": "tsx --test --test-timeout=30000",
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/scripts/test/**/*.test.js\" && tsx --test --test-timeout=30000 src/lib/dc/*.test.ts src/lib/dc/tables/*.test.ts src/lib/pa/*.test.ts",

@@ -75,3 +75,9 @@ test("grep cuts a long line to a window around its first match, saying how many 
   assert.equal(hit.line, 2);
   assert.equal(hit.text, `…${"ก".repeat(19)} pm25-live ${"ข".repeat(30)}… (2 matches)`);
 });
+
+test("line: is grep without the window: each line whole, for a bullet longer than the window", () => {
+  const row = `- ${"ก".repeat(400)} F124 ${"ข".repeat(1600)}`;
+  const [hit] = grepLines(["## 9.2 หน้าแรก", row].join("\n"), "F124", { before: Infinity, after: Infinity });
+  assert.equal(hit.text, row);
+});

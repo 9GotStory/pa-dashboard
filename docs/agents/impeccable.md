@@ -42,6 +42,9 @@ A ticket that changes what ผู้ชม or ผู้ดูแล see in `src/
 - Detector findings already measured as no problem; an audit notes them by this line, without measuring again:
   - The Hero's tagline (`Hero.tsx`) at 1.1:1: the detector does not see the SVG behind it; `dc:contrast` measured 5.56:1 (critique of 9 Dec 2569).
   - Leaflet's two attribution links on the map of `/`: `dc:contrast` measured 4.89:1, and SPEC §9.1 leaves Leaflet's text out of its rules.
+  - `low-contrast` 2.3:1 on the numbers at the end of the comparison bars of `/` (`button.relative.grid…`, #153d32 on #177a5f): the detector reads the bar's colour behind them; `dc:contrast` measured 12.03:1 (Track S).
+  - `cramped-padding` on the Hero's PM2.5 bar (`div.flex.flex-wrap` under `div.relative.lg:mt-4`): its padding is SPEC §9.2 and ADR-0020's (Track S).
+  - `design-system-font-size` on the 28–56px steps of the figures: the stat steps of SPEC §9.1 (Track S). F121 served `main`'s build to show these three were there before it.
 
 ## Outside a ticket
 

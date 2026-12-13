@@ -4,7 +4,7 @@
 // in F100, F103, F104 and F105 (Track P retro).
 //
 // Usage: npm run doc -- SPEC 9.4.2 SCHEMA 12.3 12.4 FEATURES "intro:Track P" F103
-//        npm run doc -- SPEC            (the headings of a doc, with their lines)
+//        npm run doc -- SPEC            (the headings of a doc, each as its argument)
 //
 // A doc is a name at the repo root without .md, or a path ending in .md; the
 // words after it are sections of that doc, each the start of a heading: its
@@ -13,8 +13,11 @@
 // preamble without its tickets. "grep:<text>" prints instead each line of the
 // doc holding text, under the heading it is in, cut to a window around the
 // first match: SPEC's bullets and CODING_STANDARDS §5's rows run to 1–7 KB on
-// one line, so rg printed whole paragraphs (Track R retro).
-//        npm run doc -- CODING_STANDARDS grep:pm25-live SPEC grep:PyramidRows
+// one line, so rg printed whole paragraphs (Track R retro). "line:<text>"
+// prints those lines whole, to read or edit one bullet: a SPEC bullet ran past
+// grep's window in F119, F120, F124 and F125, and the fallbacks were a sed
+// line range and a grep -o that hung for 2 minutes (Track S retro).
+//        npm run doc -- CODING_STANDARDS grep:pm25-live SPEC grep:PyramidRows SPEC line:F124
 import fs from "node:fs";
 import path from "node:path";
 
@@ -104,14 +107,15 @@ function main(args) {
     if (ids.length === 0) {
       out.push(
         `${name}: headings`,
-        ...headings(markdown).map((h) => `${String(h.line).padStart(5)} ${"  ".repeat(h.level - 1)}${h.text}`),
+        // No line numbers: they invited a sed line range in place of a section (Track S retro).
+        ...headings(markdown).map((h) => `${"  ".repeat(h.level - 1)}${h.text}`),
       );
     }
     for (const asked of ids) {
-      if (asked.startsWith("grep:")) {
-        const word = asked.slice(5);
-        const found = grepLines(markdown, word);
-        out.push(`── ${name} grep "${word}": ${found.length} line${found.length === 1 ? "" : "s"}`);
+      if (asked.startsWith("grep:") || asked.startsWith("line:")) {
+        const [mode, word] = [asked.slice(0, 4), asked.slice(5)];
+        const found = grepLines(markdown, word, mode === "line" ? { before: Infinity, after: Infinity } : {});
+        out.push(`── ${name} ${mode} "${word}": ${found.length} line${found.length === 1 ? "" : "s"}`);
         for (const { line, heading, text } of found) out.push(`${String(line).padStart(5)} [${heading}] ${text}`);
         out.push("");
         continue;
