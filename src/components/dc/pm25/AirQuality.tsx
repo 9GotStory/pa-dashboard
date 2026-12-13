@@ -17,10 +17,12 @@ const LEVEL_FILL = ["fill-dc-air-1", "fill-dc-air-2", "fill-dc-air-3", "fill-dc-
 /**
  * The คุณภาพอากาศ section of the home page (SPEC §9.2, ADR-0020), rendered at
  * build time from HomePm25, the whole อำเภอ always: the heading and the line
- * that says the values are GISTDA's satellite estimate, the ค่าล่าสุด that
+ * that says the values are GISTDA's satellite estimate and that the levels
+ * and the standard go by the 24-hour average (F122), the ค่าล่าสุด that
  * Pm25Latest reads from GISTDA in the browser, then the trend of
  * PM2.5 รายวัน over the 30 days ending on the snapshot's last day, as bars
- * coloured by level with the standard line and the key, the days over in
+ * coloured by level with the standard line, the key and the line that says
+ * what the standard and µg/m³ are (F122), the days over in
  * those 30 days and in the ปีงบประมาณ so far against the same span of the
  * year before, and the link to รายงาน PM2.5; under both, the คำแนะนำสุขภาพ of
  * the ค่าล่าสุด's level that Pm25Advice shows (F113).
@@ -33,8 +35,9 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
       <h2 id="air-title" className="font-prompt text-lg font-semibold text-dc-brand-deep">
         คุณภาพอากาศ อำเภอสอง
       </h2>
-      <p className="text-sm text-dc-text-secondary">
-        ค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) เป็นค่าประมาณของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ
+      <p className="text-sm text-pretty text-dc-text-secondary">
+        ค่าประมาณ PM2.5 จากดาวเทียม (GISTDA) เป็นค่าประมาณของทั้งพื้นที่ ไม่ใช่ค่าจากเครื่องวัดในอำเภอ ระดับและค่ามาตรฐานคิดจากค่าเฉลี่ย 24
+        ชั่วโมง ไม่ใช่ค่าของชั่วโมงเดียว
       </p>
       <div className="mt-3 rounded-[10px] border border-dc-border-subtle bg-dc-surface">
         {/* The ค่าล่าสุด before the trend: to its left from lg, above it on a phone; one line when its read fails, the trend as wide */}
@@ -51,6 +54,9 @@ export default function AirQuality({ home }: { home: HomePm25 }) {
             <div className="mt-3">
               <Pm25LevelKey />
             </div>
+            <p className="mt-2 text-sm text-pretty text-dc-text-secondary">
+              มาตรฐาน {PM25_STANDARD} µg/m³ (ไมโครกรัมต่อลูกบาศก์เมตร) คือค่ามาตรฐานเฉลี่ย 24 ชั่วโมงของกรมควบคุมมลพิษ
+            </p>
             <p className="mt-4 border-t border-dc-border-subtle pt-3 text-sm text-dc-text-secondary tabular-nums">
               ปีงบประมาณ {home.year} ตั้งแต่ 1 ต.ค. {Number(home.year) - 1}: เกินมาตรฐาน{" "}
               <b className={figure}>{home.year_to_date.over}</b> วัน จาก {home.year_to_date.days} วันที่มีข้อมูล
