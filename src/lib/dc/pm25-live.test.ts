@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PM25_LIVE_20261203 } from "./fixtures/pm25-live-20261203";
 import { PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
-import { pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, readPm25Live } from "./pm25-live";
+import { pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, pm25When, readPm25Live } from "./pm25-live";
 
 // FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
 // §12.1), with a fetch stub that answers GISTDA's three endpoints from the
@@ -10,6 +10,9 @@ import { pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, readPm25Live } from "./p
 // read off those answers by hand and rounded as SCHEMA §12.3 says. Since F111
 // (Track R), the one result the parts of the page share (pm25LiveFeed): one
 // set of requests for all, and ดึงไม่สำเร็จ, null, in place of an old value.
+// Since F120 (Track S), the reader takes the viewer's clock, and a value more
+// than 3 hours older than it is a ค่าค้าง (SCHEMA §12.1): each test passes a
+// clock set to the time its fixture was read, or to the edge it tests.
 
 // The browser of a viewer in Thailand, where new Date("2026-12-03T13:00:00.000Z") reads 20:00
 process.env.TZ = "Asia/Bangkok";
@@ -18,6 +21,12 @@ const REST = "https://pm25.gistda.or.th/rest/";
 const AMPHOE = `${REST}getPm25byAmphoe?pv_idn=54`;
 const HISTORY = `${REST}getPM25byAmphoe24hrs?ap_idn=5406`;
 const FORECAST = `${REST}pred/getPM25byAmphoe?ap_idn=5406`;
+
+/** A clock, as Date.now, set to a Thai time "YYYY-MM-DDTHH:MM" */
+const clockAt = (thai: string) => () => Date.parse(`${thai}:00+07:00`);
+// When GISTDA sent the fixtures' answers: 5 Dec 2569 14:51 (dt 14:00) and 3 Dec 2569 13:00's hour
+const READ_1205 = clockAt("2026-12-05T14:51");
+const READ_1203 = clockAt("2026-12-03T13:40");
 
 type Answers = { amphoe: unknown; history: unknown; forecast: unknown };
 const ENDPOINTS = { amphoe: AMPHOE, history: HISTORY, forecast: FORECAST };
@@ -54,7 +63,7 @@ function stub(answers: Answers, instead: Partial<Record<keyof Answers, Instead>>
 
 test("GISTDA's answers of 5 Dec 2569 14:00 give the values the home page shows, an hour it lacks a gap", async () => {
   const { fetch, urls } = stub(PM25_LIVE_20261205);
-  const live = await readPm25Live(fetch);
+  const live = await readPm25Live(fetch, READ_1205);
   assert.deepEqual([...urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
   assert.deepEqual(live, {
     at: "2026-12-05T14:00",
@@ -97,8 +106,8 @@ test("GISTDA's answers of 5 Dec 2569 14:00 give the values the home page shows, 
 });
 
 test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTDA lacks are gaps in their places", async () => {
-  const live = await readPm25Live(stub(PM25_LIVE_20261203).fetch);
-  assert.ok(live);
+  const live = await readPm25Live(stub(PM25_LIVE_20261203).fetch, READ_1203);
+  assert.ok(live && !("stale" in live));
   assert.equal(live.at, "2026-12-03T13:00");
   assert.equal(pm25Hour(live.at), "13:00 น.");
   // The time the Hero and the ค่าล่าสุด give their values, a Thai date (SPEC §9.2)
@@ -151,14 +160,18 @@ test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTD
 for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
   test(`${name} answering HTTP 500 or 404, or not reached, is ดึงไม่สำเร็จ`, async () => {
     for (const instead of [{ status: 500 }, { status: 404 }, "network error"] as const) {
-      assert.equal(await readPm25Live(stub(PM25_LIVE_20261205, { [name]: instead }).fetch), null, String(instead));
+      assert.equal(
+        await readPm25Live(stub(PM25_LIVE_20261205, { [name]: instead }).fetch, READ_1205),
+        null,
+        String(instead),
+      );
     }
   });
 
   test(`${name} not answering for 10 seconds is ดึงไม่สำเร็จ: its request is aborted then`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { fetch, signals } = stub(PM25_LIVE_20261205, { [name]: "no answer" });
-    const pending = readPm25Live(fetch);
+    const pending = readPm25Live(fetch, READ_1205);
     assert.equal(signals.length, 3);
     t.mock.timers.tick(9_999);
     assert.ok(signals.every((s) => !s.aborted));
@@ -182,13 +195,13 @@ test("without the row of 5406 in getPm25byAmphoe, the read is ดึงไม่
   const answers = changed((a) => {
     a.amphoe.data = a.amphoe.data.filter((r) => r.ap_idn !== 5406);
   });
-  assert.equal(await readPm25Live(stub(answers).fetch), null);
+  assert.equal(await readPm25Live(stub(answers).fetch, READ_1205), null);
 });
 
 test("an answer not as SCHEMA §12.1 says is ดึงไม่สำเร็จ", async () => {
   for (const name of Object.keys(ENDPOINTS) as (keyof Answers)[]) {
     const notJson = stub(PM25_LIVE_20261205, { [name]: { status: 200, text: "<html>blocked</html>" } });
-    assert.equal(await readPm25Live(notJson.fetch), null, `${name} not JSON`);
+    assert.equal(await readPm25Live(notJson.fetch, READ_1205), null, `${name} not JSON`);
   }
   const cases: [string, Answers][] = [
     ["amphoe status 500", changed((a) => (a.amphoe.status = 500))],
@@ -211,13 +224,55 @@ test("an answer not as SCHEMA §12.1 says is ดึงไม่สำเร็�
     ["graphPredictByHrs an object", changed((a) => Object.assign(a.forecast, { graphPredictByHrs: {} }))],
     ["a forecast below 0", changed((a) => (a.forecast.graphPredictByHrs[0][0] = -0.5))],
   ];
-  for (const [what, answers] of cases) assert.equal(await readPm25Live(stub(answers).fetch), null, what);
+  for (const [what, answers] of cases) assert.equal(await readPm25Live(stub(answers).fetch, READ_1205), null, what);
+});
+
+test("a value exactly 3 hours old is not a ค่าค้าง; a millisecond more is, given by its time alone", async () => {
+  const { fetch } = stub(PM25_LIVE_20261205);
+  // dt 14:00 of 5 Dec 2569, Thai time though it ends in Z (SCHEMA §12.1)
+  const atThree = await readPm25Live(fetch, clockAt("2026-12-05T17:00"));
+  assert.ok(atThree && !("stale" in atThree));
+  assert.equal(atThree.avg24, 28.0);
+  const past = await readPm25Live(fetch, () => Date.parse("2026-12-05T17:00:00.001+07:00"));
+  assert.deepEqual(past, { stale: true, at: "2026-12-05T14:00" });
+  // As the line of a ค่าค้าง gives its time (SPEC §9.2)
+  assert.equal(pm25When(past.at), "14:00 น. · 5 ธ.ค. 2569");
+});
+
+test("a value whose time is after the viewer's clock, a clock that runs slow, is not a ค่าค้าง", async () => {
+  const live = await readPm25Live(stub(PM25_LIVE_20261205).fetch, clockAt("2026-12-05T09:00"));
+  assert.ok(live && !("stale" in live));
+  assert.equal(live.at, "2026-12-05T14:00");
+});
+
+test("the ค่าค้าง is the same whatever time zone the viewer's machine is set to: GISTDA's Z is Thai time", async () => {
+  // 17:30 Thai time is 3.5 hours after dt; read as UTC, dt would be 21:00 Thai time, after the clock
+  const clock = clockAt("2026-12-05T17:30");
+  const zone = process.env.TZ;
+  try {
+    for (const tz of ["Asia/Bangkok", "UTC", "America/Los_Angeles"]) {
+      process.env.TZ = tz;
+      assert.deepEqual(
+        await readPm25Live(stub(PM25_LIVE_20261205).fetch, clock),
+        { stale: true, at: "2026-12-05T14:00" },
+        tz,
+      );
+    }
+  } finally {
+    process.env.TZ = zone;
+  }
 });
 
 /** A page for pm25LiveFeed, its tab shown unless set otherwise */
 function tab() {
   return Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
 }
+
+/** The ค่าเฉลี่ย 24 ชั่วโมง of the feed's result, undefined unless it is a Pm25Live */
+const avg24 = (feed: ReturnType<typeof pm25LiveFeed>) => {
+  const live = feed.get();
+  return live && !("stale" in live) ? live.avg24 : undefined;
+};
 
 /** The next change pm25LiveFeed tells a listener of */
 const nextChange = (feed: ReturnType<typeof pm25LiveFeed>) =>
@@ -230,7 +285,7 @@ const nextChange = (feed: ReturnType<typeof pm25LiveFeed>) =>
 
 test("two parts of the page that show the ค่าล่าสุด get one result, from one set of GISTDA's three requests", async () => {
   const { fetch, urls } = stub(PM25_LIVE_20261205);
-  const feed = pm25LiveFeed(fetch, tab());
+  const feed = pm25LiveFeed(fetch, tab(), READ_1205);
   const told = { hero: 0, section: 0 };
   const hero = feed.subscribe(() => told.hero++);
   const section = feed.subscribe(() => told.section++);
@@ -238,7 +293,7 @@ test("two parts of the page that show the ค่าล่าสุด get one re
     assert.equal(feed.get(), undefined, "nothing before the first read answers");
     await nextChange(feed);
     assert.deepEqual([...urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
-    assert.equal(feed.get()?.avg24, 28.0);
+    assert.equal(avg24(feed), 28.0);
     assert.deepEqual(told, { hero: 1, section: 1 });
   } finally {
     hero();
@@ -247,16 +302,16 @@ test("two parts of the page that show the ค่าล่าสุด get one re
 });
 
 test("a read 60 minutes later that GISTDA does not answer leaves ดึงไม่สำเร็จ, not the old value; the next that it answers brings the value back", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: READ_1205() });
   let down = false;
   const answering = stub(PM25_LIVE_20261205).fetch;
   const failing = stub(PM25_LIVE_20261205, { amphoe: "network error" }).fetch;
   const fetch: typeof globalThis.fetch = (input, init) => (down ? failing : answering)(input, init);
-  const feed = pm25LiveFeed(fetch, tab());
+  const feed = pm25LiveFeed(fetch, tab(), () => Date.now());
   const section = feed.subscribe(() => {});
   try {
     await nextChange(feed);
-    assert.equal(feed.get()?.avg24, 28.0);
+    assert.equal(avg24(feed), 28.0);
     down = true;
     const failed = nextChange(feed);
     t.mock.timers.tick(60 * 60 * 1000);
@@ -266,29 +321,61 @@ test("a read 60 minutes later that GISTDA does not answer leaves ดึงไม
     const answered = nextChange(feed);
     t.mock.timers.tick(60 * 60 * 1000);
     await answered;
-    assert.equal(feed.get()?.avg24, 28.0);
+    assert.equal(avg24(feed), 28.0);
   } finally {
     section();
   }
 });
 
 test("the page opened again, all its parts gone and back within 60 minutes, reads at once; the earlier read answering last does not replace the new value", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: READ_1205() });
   // The first read's requests never answer, so its 10-second deadline makes it ดึงไม่สำเร็จ; every later read answers
   const silent = stub(PM25_LIVE_20261205, { amphoe: "no answer" }).fetch;
   const answering = stub(PM25_LIVE_20261205);
   let sent = 0;
   const fetch: typeof globalThis.fetch = (input, init) => (sent++ < 3 ? silent : answering.fetch)(input, init);
-  const feed = pm25LiveFeed(fetch, tab());
+  const feed = pm25LiveFeed(fetch, tab(), () => Date.now());
   feed.subscribe(() => {})();
   const section = feed.subscribe(() => {});
   try {
     assert.equal(answering.urls.length, 3, "a second set of requests on opening again");
     await nextChange(feed);
-    assert.equal(feed.get()?.avg24, 28.0);
+    assert.equal(avg24(feed), 28.0);
     t.mock.timers.tick(10_000);
     await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(feed.get()?.avg24, 28.0, "the first read's failure came after the second read's value");
+    assert.equal(avg24(feed), 28.0, "the first read's failure came after the second read's value");
+  } finally {
+    section();
+  }
+});
+
+test("a read whose value has gone over 3 hours old replaces the value with the ค่าค้าง; a later read of a new value brings values back", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: READ_1205() });
+  let answers = PM25_LIVE_20261205;
+  const fetch: typeof globalThis.fetch = (input, init) => stub(answers).fetch(input, init);
+  const feed = pm25LiveFeed(fetch, tab(), () => Date.now());
+  const section = feed.subscribe(() => {});
+  try {
+    await nextChange(feed);
+    assert.equal(avg24(feed), 28.0);
+    // Reads at 15:51 and 16:51 still give 14:00's value; the one at 17:51 finds it 3 hours 51 minutes old
+    for (let i = 0; i < 2; i++) {
+      const read = nextChange(feed);
+      t.mock.timers.tick(60 * 60 * 1000);
+      await read;
+      assert.equal(avg24(feed), 28.0, `read ${i + 2}`);
+    }
+    const stale = nextChange(feed);
+    t.mock.timers.tick(60 * 60 * 1000);
+    await stale;
+    assert.deepEqual(feed.get(), { stale: true, at: "2026-12-05T14:00" });
+    // GISTDA has 18:00's value by 18:51
+    answers = changed((a) => Object.assign(songRow(a), { dt: "2026-12-05T18:00:00.000Z" }));
+    const fresh = nextChange(feed);
+    t.mock.timers.tick(60 * 60 * 1000);
+    await fresh;
+    assert.equal(avg24(feed), 28.0);
+    assert.equal((feed.get() as { at: string }).at, "2026-12-05T18:00");
   } finally {
     section();
   }

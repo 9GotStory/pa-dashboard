@@ -3,9 +3,10 @@
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
 import { PM25_LEVELS } from "@/lib/dc/pm25-level";
-import { pm25At } from "@/lib/dc/pm25-live";
+import { pm25At, pm25When } from "@/lib/dc/pm25-live";
 import { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
 import usePm25Live from "./usePm25Live";
 
@@ -32,24 +33,14 @@ const Pm25HourChart = dynamic(() => import("./Pm25HourChart"), { loading: () => 
  * the same lines left blank under grey blocks that dim and come back (still
  * for a viewer who asks for reduced motion), so the trend does not move when
  * it comes (F111); when a read fails, one line in its place says so and
- * points to GISTDA, until a later read answers.
+ * points to GISTDA, and when it finds a ค่าค้าง, one line says since when
+ * GISTDA has had no new value and points to GISTDA (F120), no figure, until a
+ * later read answers with a value.
  */
 export default function Pm25Latest() {
   const live = usePm25Live();
-  if (live === null)
-    return (
-      <div className={COLUMN}>
-        <p className="text-sm text-dc-text-secondary">
-          ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้ · ดูที่{" "}
-          <a
-            href="https://pm25.gistda.or.th/"
-            className="text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep"
-          >
-            pm25.gistda.or.th
-          </a>
-        </p>
-      </div>
-    );
+  if (live === null) return <GistdaLine>ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้</GistdaLine>;
+  if (live && "stale" in live) return <GistdaLine>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</GistdaLine>;
   return (
     <div aria-hidden={live ? undefined : true} className={`relative ${COLUMN}`}>
       {!live && <Skeleton />}
@@ -83,6 +74,23 @@ export default function Pm25Latest() {
         </h4>
         {live ? <Pm25HourChart live={live} plotHeight={PLOT_HEIGHT} /> : <ChartSpace />}
       </div>
+    </div>
+  );
+}
+
+/** The one line in the ค่าล่าสุด's place when there is no value to show, saying why, then a link to GISTDA's site */
+function GistdaLine({ children }: { children: ReactNode }) {
+  return (
+    <div className={COLUMN}>
+      <p className="text-sm text-dc-text-secondary">
+        {children} · ดูที่{" "}
+        <a
+          href="https://pm25.gistda.or.th/"
+          className="text-dc-brand-primary underline underline-offset-2 transition-colors hover:text-dc-brand-accent active:text-dc-brand-deep"
+        >
+          pm25.gistda.or.th
+        </a>
+      </p>
     </div>
   );
 }

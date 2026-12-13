@@ -20,12 +20,12 @@ const BONE = "h-4 rounded bg-dc-surface-muted";
  * changes when the value changes level; ประชาชนทั่วไป's, then ประชาชนกลุ่มเสี่ยง's,
  * side by side from sm. The level keeps GISTDA's name. Two grey lines until
  * the first read answers (still for a viewer who asks for reduced motion);
- * no row when a read fails.
+ * no row when a read fails or finds a ค่าค้าง (F120).
  */
 export default function Pm25Advice() {
   const live = usePm25Live();
   const reduce = useReducedMotion();
-  if (live === null) return null;
+  if (live === null || (live && "stale" in live)) return null;
   if (live === undefined)
     return (
       <div aria-hidden="true" className={ROW}>

@@ -519,7 +519,7 @@ export interface HomePm25 {
   previous: Pm25Previous | null; // the same span of the year before (SCHEMA §12.4)
 }
 
-/** The ค่าล่าสุด from GISTDA that pm25-live.ts returns (SPEC §9.2, SCHEMA §12.1) · the reader returns null = ดึงไม่สำเร็จ (SPEC §9.2: one line pointing to GISTDA since Track R, hidden before) */
+/** The ค่าล่าสุด from GISTDA that pm25-live.ts returns (SPEC §9.2, SCHEMA §12.1) · the reader returns null = ดึงไม่สำเร็จ (SPEC §9.2: one line pointing to GISTDA since Track R, hidden before) · a ค่าค้าง comes back as Pm25Stale instead (Track S) */
 export interface Pm25Live {
   at: string; // "YYYY-MM-DDTHH:MM", the Thai time of dt (its "Z" and milliseconds cut off, no time zone applied)
   avg24: number; // pm25Avg24hr, rounded
@@ -528,6 +528,12 @@ export interface Pm25Live {
   last_hour: number; // pm25 of the latest hour (the hour of at), rounded
   hours: { at: string; value: number | null }[]; // 24 slots, the last the hour of at, back an hour each · null = GISTDA has no value
   forecast: { at: string; value: number }[]; // 3 slots in time order
+}
+
+/** A ค่าค้าง (GLOSSARY) that pm25-live.ts returns in place of Pm25Live when the value's time is more than 3 hours older than the viewer's clock (SCHEMA §12.1, SPEC §9.2, Track S F120) · its time alone, since the page shows no figure of a ค่าค้าง */
+export interface Pm25Stale {
+  stale: true;
+  at: string; // the value's time, as Pm25Live.at (the line of a ค่าค้าง, SPEC §9.2)
 }
 
 /** One group's part of the คำแนะนำสุขภาพ of a ระดับคุณภาพอากาศ that pm25-advice.ts returns (SPEC §9.2, F113): กรมควบคุมมลพิษ's words */
