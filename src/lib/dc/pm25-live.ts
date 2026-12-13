@@ -93,7 +93,9 @@ export async function readPm25Live(
  * counts.
  * get(): undefined until the first read answers, then the last read's
  * result. subscribe(): the first listener starts the reads, the last one's
- * removal stops them.
+ * removal stops them. retry(), while subscribed: ลองอีกครั้ง (F121), a read
+ * at once, from which the 60 minutes count again; resolves once the
+ * listeners are told of its answer, or of a later read's.
  */
 export function pm25LiveFeed(
   fetch: typeof globalThis.fetch,
@@ -106,6 +108,8 @@ export function pm25LiveFeed(
   let reads = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
+  // The resolves of the retries waiting for the next answer the listeners are told of
+  let retries: (() => void)[] = [];
   const visible = () => page.visibilityState === "visible";
   // A read due in 60 minutes happens if the tab shows then; a hidden tab reads on its return
   const due = () => visible() && read();
@@ -118,6 +122,9 @@ export function pm25LiveFeed(
       if (mine !== reads) return;
       state = answer;
       for (const listener of listeners) listener();
+      const answered = retries;
+      retries = [];
+      for (const resolve of answered) resolve();
     });
   };
   const onVisibility = () => {
@@ -125,6 +132,11 @@ export function pm25LiveFeed(
   };
   return {
     get: () => state,
+    retry: () =>
+      new Promise<void>((resolve) => {
+        retries.push(resolve);
+        read();
+      }),
     subscribe(listener: () => void) {
       listeners.add(listener);
       if (listeners.size === 1) {

@@ -380,3 +380,70 @@ test("a read whose value has gone over 3 hours old replaces the value with the �
     section();
   }
 });
+
+test("ลองอีกครั้ง after ดึงไม่สำเร็จ reads at once, one set of GISTDA's three requests for every part, and its value replaces the line", async () => {
+  let down = true;
+  const failing = stub(PM25_LIVE_20261205, { amphoe: "network error" });
+  const answering = stub(PM25_LIVE_20261205);
+  const fetch: typeof globalThis.fetch = (input, init) => (down ? failing : answering).fetch(input, init);
+  const feed = pm25LiveFeed(fetch, tab(), READ_1205);
+  const told = { hero: 0, section: 0 };
+  const hero = feed.subscribe(() => told.hero++);
+  const section = feed.subscribe(() => told.section++);
+  try {
+    await nextChange(feed);
+    assert.equal(feed.get(), null);
+    down = false;
+    await feed.retry();
+    assert.deepEqual([...answering.urls].sort(), [AMPHOE, HISTORY, FORECAST].sort());
+    assert.equal(avg24(feed), 28.0);
+    assert.deepEqual(told, { hero: 2, section: 2 });
+  } finally {
+    hero();
+    section();
+  }
+});
+
+test("the 60 minutes count again from ลองอีกครั้ง: no read 60 minutes after the opening, the next 60 minutes after the press", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: READ_1205() });
+  const { fetch, urls } = stub(PM25_LIVE_20261205, { amphoe: "network error" });
+  const feed = pm25LiveFeed(fetch, tab(), () => Date.now());
+  const section = feed.subscribe(() => {});
+  try {
+    await nextChange(feed);
+    t.mock.timers.tick(20 * 60 * 1000);
+    await feed.retry();
+    assert.equal(urls.length, 6, "the press sends one set of three requests");
+    t.mock.timers.tick(40 * 60 * 1000);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(urls.length, 6, "no read 60 minutes after the opening");
+    const read = nextChange(feed);
+    t.mock.timers.tick(20 * 60 * 1000);
+    await read;
+    assert.equal(urls.length, 9, "a read 60 minutes after the press");
+  } finally {
+    section();
+  }
+});
+
+test("ลองอีกครั้ง that GISTDA does not answer ends after 10 seconds with ดึงไม่สำเร็จ again, so the line and its button come back", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: READ_1205() });
+  const { fetch } = stub(PM25_LIVE_20261205, { amphoe: "no answer" });
+  const feed = pm25LiveFeed(fetch, tab(), () => Date.now());
+  const section = feed.subscribe(() => {});
+  try {
+    const first = nextChange(feed);
+    t.mock.timers.tick(10_000);
+    await first;
+    let ended = false;
+    const retried = feed.retry().then(() => (ended = true));
+    t.mock.timers.tick(9_999);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(ended, false, "still waiting before its 10 seconds");
+    t.mock.timers.tick(1);
+    await retried;
+    assert.equal(feed.get(), null);
+  } finally {
+    section();
+  }
+});
