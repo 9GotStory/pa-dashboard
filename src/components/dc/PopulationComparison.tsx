@@ -29,8 +29,9 @@ const PICKED = "bg-dc-highlight-soft font-bold";
 const DISABLED = "cursor-not-allowed opacity-50";
 
 /**
- * The เปรียบเทียบประชากรรายตำบล section of the home page (SPEC §9.2): ชาย
- * หญิง รวม and บ้าน of each ตำบล, every สำนักทะเบียน added up, labelled with
+ * The เปรียบเทียบประชากรรายตำบล section of the home page (SPEC §9.2): รวม
+ * ชาย หญิง and บ้าน of each ตำบล, รวม first so a phone shows it without
+ * scrolling the table (F126), every สำนักทะเบียน added up, labelled with
  * source as the summary is. A bar chart of รวม with the figure by each bar,
  * or a table with the อำเภอ's total, one at a time: both are on the page and
  * the one not shown is hidden. The ตำบล go by population with ties by
@@ -131,20 +132,20 @@ export default function PopulationComparison({
           {/* A keyboard scrolls it to the columns past the buttons. */}
           <ScrollBox label="ตารางประชากรรายตำบล" hintClassName="border-t border-dc-border-subtle px-4 py-2">
             <table className="w-full min-w-[30rem] border-collapse text-[13px] tabular-nums">
-              <caption className="sr-only">ประชากรรายตำบล ชาย หญิง รวม และบ้าน · {source}</caption>
+              <caption className="sr-only">ประชากรรายตำบล รวม ชาย หญิง และบ้าน · {source}</caption>
               <thead className="bg-dc-surface-muted text-xs text-dc-brand-deep">
                 <tr>
                   <th scope="col" className="py-2.5 pr-3 pl-4 text-left sm:pl-5">
                     ตำบล
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-right">
+                    รวม (คน)
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-right">
                     ชาย (คน)
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-right">
                     หญิง (คน)
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    รวม (คน)
                   </th>
                   <th scope="col" className="py-2.5 pr-4 pl-3 text-right sm:pr-5">
                     บ้าน
@@ -186,11 +187,11 @@ export default function PopulationComparison({
                           {a.name}
                         </button>
                       </th>
-                      <td className="px-3 py-1 text-right">{formatCount(a.totals.male)}</td>
-                      <td className="px-3 py-1 text-right">{formatCount(a.totals.female)}</td>
                       <td className="px-3 py-1 text-right font-bold text-dc-brand-deep">
                         {formatCount(a.totals.total)}
                       </td>
+                      <td className="px-3 py-1 text-right">{formatCount(a.totals.male)}</td>
+                      <td className="px-3 py-1 text-right">{formatCount(a.totals.female)}</td>
                       <td className="py-1 pr-4 pl-3 text-right sm:pr-5">{formatCount(a.totals.house)}</td>
                     </m.tr>
                   );
@@ -201,9 +202,9 @@ export default function PopulationComparison({
                   <th scope="row" className="py-2.5 pr-3 pl-4 text-left sm:pl-5">
                     รวมทั้งอำเภอ
                   </th>
+                  <td className="px-3 py-2.5 text-right">{formatCount(district.totals.total)}</td>
                   <td className="px-3 py-2.5 text-right">{formatCount(district.totals.male)}</td>
                   <td className="px-3 py-2.5 text-right">{formatCount(district.totals.female)}</td>
-                  <td className="px-3 py-2.5 text-right">{formatCount(district.totals.total)}</td>
                   <td className="py-2.5 pr-4 pl-3 text-right sm:pr-5">{formatCount(district.totals.house)}</td>
                 </tr>
               </tfoot>

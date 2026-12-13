@@ -654,11 +654,22 @@ function chartProblems({ figures, tambonNames, bars }) {
 }
 
 // The pyramid rule: ชาย and หญิง of every ช่วงอายุ on the pyramid, plus the
-// ประชากรที่ไม่แยกอายุ, are the area's ประชากรทั้งหมด in the panel.
-function pyramidProblems(area, { bands, unsplit, panel }) {
+// ประชากรที่ไม่แยกอายุ, are the area's ประชากรทั้งหมด: for a ตำบล in the
+// panel, for the อำเภอ in the ภาพรวมประชากร, the one place of its total (F126).
+function pyramidProblems(area, { bands, unsplit, panel, figures }) {
   if (bands.length !== AGE_BANDS * 2) return [`${area}: the pyramid shows ${bands.length / 2} of ${AGE_BANDS} ช่วงอายุ`];
   const counted = unsplit === null || bands.includes(null) ? null : bands.reduce((a, b) => a + b) + unsplit;
-  return mismatchProblems(area, "pyramid + ประชากรที่ไม่แยกอายุ", counted, "ประชากรทั้งหมด in the panel", panel);
+  const [where, total] =
+    area === DISTRICT
+      ? ["the ภาพรวมประชากร", figures.find((f) => f.label === "ประชากรทั้งหมด").overview]
+      : ["the panel", panel];
+  return mismatchProblems(area, "pyramid + ประชากรที่ไม่แยกอายุ", counted, `ประชากรทั้งหมด in ${where}`, total);
+}
+
+// The panel rule: before a ตำบล is picked, the panel shows no population,
+// as the ภาพรวมประชากร is the one place of the อำเภอ's total (F126).
+function panelProblems({ panel }) {
+  return panel === null ? [] : [`${DISTRICT}: the panel shows ประชากรทั้งหมด ${panel} before a ตำบล is picked`];
 }
 
 // Picks a ตำบล by its name in เลือกตำบล and waits for the pyramid to name
@@ -683,7 +694,7 @@ async function pickTambon(page, name) {
 }
 
 // The population rules of the home page (SPEC §9.2), on a wide page of its
-// own: the totals rule, and the pyramid rule when the year shown has age rows.
+// own: the totals, chart and panel rules, and the pyramid rule when the year shown has age rows.
 async function checkPopulation(browser, url, hasAge) {
   const problems = [];
   let area = DISTRICT;
@@ -699,7 +710,7 @@ async function checkPopulation(browser, url, hasAge) {
     await blockTiles(page);
     await page.goto(url, { waitUntil: "networkidle" });
     const district = await page.evaluate(shownPopulation, PICKER);
-    problems.push(...totalsProblems(district.figures), ...chartProblems(district));
+    problems.push(...totalsProblems(district.figures), ...chartProblems(district), ...panelProblems(district));
     if (hasAge) {
       problems.push(...pyramidProblems(area, district));
       if (district.pickable.length === 0) problems.push(`${area}: no ตำบล to pick in ${PICKER}`);
@@ -1005,8 +1016,8 @@ if (problems.length > 0) {
 const populationResult = !shownYear
   ? "no population data, so no population rules"
   : hasAge
-    ? "population totals, the ตำบล chart and pyramids agree"
-    : "population totals and the ตำบล chart agree";
+    ? "population totals, the ตำบล chart and pyramids agree, and the panel shows no population before a pick"
+    : "population totals and the ตำบล chart agree, and the panel shows no population before a pick";
 const latestResult = hasPm25
   ? `the home page's ค่าล่าสุด shows with GISTDA answered, is one line linking to GISTDA, with no error, with GISTDA blocked, and is the line of a ค่าค้าง, with no Hero value or advice, with a ค่าค้าง (${gistdaAnswered} request(s) to ${GISTDA_HOST} answered from the fixture)`
   : "no pm25.json, so no ค่าล่าสุด rule";

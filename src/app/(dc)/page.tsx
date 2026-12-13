@@ -69,7 +69,9 @@ export default function Home() {
     <>
       <Hero hasComparison={population !== null} hasPm25={pm25 !== null} />
 
-      {/* The อำเภอ's population and its เขตการปกครอง, read-only text in one strip; without population, the เขตการปกครอง alone as in phase 1 */}
+      {/* The อำเภอ's population and its เขตการปกครอง, read-only text in one strip; without population, the เขตการปกครอง alone as in phase 1.
+          From 360px to sm a 2×2 (F126): ชาย and หญิง go after เขตการปกครอง by order alone, so the DOM and a screen reader keep
+          theirs. Narrower, ประชากรทั้งหมด's figure would break inside the 2×2, so the four stay stacked */}
       <section aria-labelledby="overview-title" className="mb-8 sm:mb-10">
         <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <h2 id="overview-title" className="font-prompt text-2xl font-bold text-dc-brand-deep sm:text-[32px]">
@@ -83,11 +85,11 @@ export default function Home() {
           )}
         </div>
         <dl
-          className={`grid overflow-hidden rounded-[20px] bg-dc-surface ${population ? "sm:grid-cols-3 lg:grid-cols-[1.55fr_1fr_1fr_0.8fr]" : "sm:w-fit"}`}
+          className={`grid overflow-hidden rounded-[20px] bg-dc-surface ${population ? "min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.55fr_1fr_1fr_0.8fr]" : "sm:w-fit"}`}
         >
           {population && (
             <>
-              <div className="min-w-0 px-5 py-5 sm:col-span-3 sm:px-8 sm:py-7 lg:col-span-1">
+              <div className="min-w-0 px-5 py-5 min-[360px]:px-4 sm:col-span-3 sm:px-8 sm:py-7 lg:col-span-1">
                 <dt className="text-xs font-semibold text-dc-text-secondary">ประชากรทั้งหมด</dt>
                 <dd className="mt-2 font-prompt text-[40px] leading-none font-bold text-dc-brand-deep tabular-nums sm:text-[52px]">
                   {formatCount(population.district.totals.total)}{" "}
@@ -102,7 +104,7 @@ export default function Home() {
               ).map(([label, count, dot]) => (
                 <div
                   key={label}
-                  className="min-w-0 border-t border-dc-border-subtle px-5 py-5 sm:border-t-0 sm:px-7 sm:py-7"
+                  className="min-w-0 border-t border-dc-border-subtle px-5 py-5 min-[360px]:order-1 min-[360px]:px-4 sm:order-none sm:border-t-0 sm:px-7 sm:py-7"
                 >
                   <dt className="flex items-center gap-2 text-xs font-semibold text-dc-text-secondary">
                     <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />
@@ -115,7 +117,9 @@ export default function Home() {
               ))}
             </>
           )}
-          <div className="min-w-0 border-t border-dc-border-subtle px-5 py-5 first:border-t-0 sm:border-t-0 sm:px-7 sm:py-7">
+          <div
+            className={`min-w-0 border-t border-dc-border-subtle px-5 py-5 first:border-t-0 min-[360px]:border-t-0 sm:px-7 sm:py-7 ${population ? "min-[360px]:px-4" : ""}`}
+          >
             <dt className="text-xs font-semibold text-dc-text-secondary">เขตการปกครอง</dt>
             <dd className="mt-3 font-prompt text-[32px] leading-none font-bold text-dc-brand-deep tabular-nums sm:text-[38px]">
               {areas.length} <small className="text-xs font-medium text-dc-text-secondary">ตำบล</small>
