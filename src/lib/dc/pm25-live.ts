@@ -189,6 +189,11 @@ async function read(fetch: typeof globalThis.fetch): Promise<Pm25Live> {
   };
 }
 
+/** Whether a result of the reader is a ค่าค้าง, not a value (SCHEMA §12.1) */
+export function isPm25Stale(result: Pm25Live | Pm25Stale): result is Pm25Stale {
+  return "stale" in result;
+}
+
 /** The hour of a time of Pm25Live as the page writes it, "13:00 น." */
 export function pm25Hour(at: string): string {
   return `${at.slice(11, 16)} น.`;

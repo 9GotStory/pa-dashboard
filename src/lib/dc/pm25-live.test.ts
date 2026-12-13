@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PM25_LIVE_20261203 } from "./fixtures/pm25-live-20261203";
 import { PM25_LIVE_20261205 } from "./fixtures/pm25-live-20261205";
-import { pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, pm25When, readPm25Live } from "./pm25-live";
+import { isPm25Stale, pm25At, pm25Hour, pm25HourLabel, pm25LiveFeed, pm25When, readPm25Live } from "./pm25-live";
 
 // FEATURES F106: the reader of the home page's ค่าล่าสุด (SPEC §9.2, SCHEMA
 // §12.1), with a fetch stub that answers GISTDA's three endpoints from the
@@ -107,7 +107,7 @@ test("GISTDA's answers of 5 Dec 2569 14:00 give the values the home page shows, 
 
 test("3 Dec 2569 13:00: …T13:00:00.000Z shows as 13:00 น., the 3 hours GISTDA lacks are gaps in their places", async () => {
   const live = await readPm25Live(stub(PM25_LIVE_20261203).fetch, READ_1203);
-  assert.ok(live && !("stale" in live));
+  assert.ok(live && !isPm25Stale(live));
   assert.equal(live.at, "2026-12-03T13:00");
   assert.equal(pm25Hour(live.at), "13:00 น.");
   // The time the Hero and the ค่าล่าสุด give their values, a Thai date (SPEC §9.2)
@@ -231,7 +231,7 @@ test("a value exactly 3 hours old is not a ค่าค้าง; a millisecond 
   const { fetch } = stub(PM25_LIVE_20261205);
   // dt 14:00 of 5 Dec 2569, Thai time though it ends in Z (SCHEMA §12.1)
   const atThree = await readPm25Live(fetch, clockAt("2026-12-05T17:00"));
-  assert.ok(atThree && !("stale" in atThree));
+  assert.ok(atThree && !isPm25Stale(atThree));
   assert.equal(atThree.avg24, 28.0);
   const past = await readPm25Live(fetch, () => Date.parse("2026-12-05T17:00:00.001+07:00"));
   assert.deepEqual(past, { stale: true, at: "2026-12-05T14:00" });
@@ -241,7 +241,7 @@ test("a value exactly 3 hours old is not a ค่าค้าง; a millisecond 
 
 test("a value whose time is after the viewer's clock, a clock that runs slow, is not a ค่าค้าง", async () => {
   const live = await readPm25Live(stub(PM25_LIVE_20261205).fetch, clockAt("2026-12-05T09:00"));
-  assert.ok(live && !("stale" in live));
+  assert.ok(live && !isPm25Stale(live));
   assert.equal(live.at, "2026-12-05T14:00");
 });
 
@@ -271,7 +271,7 @@ function tab() {
 /** The ค่าเฉลี่ย 24 ชั่วโมง of the feed's result, undefined unless it is a Pm25Live */
 const avg24 = (feed: ReturnType<typeof pm25LiveFeed>) => {
   const live = feed.get();
-  return live && !("stale" in live) ? live.avg24 : undefined;
+  return live && !isPm25Stale(live) ? live.avg24 : undefined;
 };
 
 /** The next change pm25LiveFeed tells a listener of */
@@ -375,7 +375,7 @@ test("a read whose value has gone over 3 hours old replaces the value with the �
     t.mock.timers.tick(60 * 60 * 1000);
     await fresh;
     assert.equal(avg24(feed), 28.0);
-    assert.equal((feed.get() as { at: string }).at, "2026-12-05T18:00");
+    assert.equal(feed.get()?.at, "2026-12-05T18:00");
   } finally {
     section();
   }

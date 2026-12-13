@@ -41,8 +41,9 @@
 // than the browser's own line for an aborted request to GISTDA (SPEC §9.2,
 // F111); answered with the fixture's own times, a ค่าค้าง, when the ค่าล่าสุด,
 // its hourly chart, the คำแนะนำสุขภาพ or the Hero's ค่าชั่วโมงล่าสุด is on the
-// page, or the one line that says since when GISTDA has had no new value and
-// links to GISTDA is not (SPEC §9.2, F120).
+// page, the one line that says since when GISTDA has had no new value and
+// links to GISTDA is not, or a page error or console error comes up (SPEC
+// §9.2, F120).
 // It is opened once more with Playwright's fake clock, and the check exits 1,
 // naming the state, the reads of GISTDA and those expected, when the
 // ค่าล่าสุด is not read again every 60 minutes as SPEC §9.2 says: none at 59
@@ -333,7 +334,9 @@ async function newStubbedPage(browser, options, gistda = () => "answered") {
       const state = gistda();
       const path = new URL(route.request().url()).pathname;
       if (!GISTDA_ANSWERS[path] || state === "down") return route.abort();
-      const answers = state === "stale" ? GISTDA_ANSWERS : gistdaAnswersAt(await page.evaluate(() => Date.now()));
+      // The page's clock; this machine's when the page is going away mid-request
+      const now = await page.evaluate(() => Date.now()).catch(() => Date.now());
+      const answers = state === "stale" ? GISTDA_ANSWERS : gistdaAnswersAt(now);
       gistdaAnswered++;
       return route.fulfill({ json: answers[path], headers: { "access-control-allow-origin": "*" } });
     },
@@ -752,7 +755,8 @@ function latestOnPage(page) {
 // but the browser's own "Failed to load resource" for each aborted request to
 // GISTDA, which no page can keep from the console; answered with a ค่าค้าง,
 // the ค่าล่าสุด, its hourly chart, the Hero's ค่าชั่วโมงล่าสุด and the
-// คำแนะนำสุขภาพ are not on the page, and STALE_LINE is in its place (F120).
+// คำแนะนำสุขภาพ are not on the page, STALE_LINE is in its place, and no page
+// error or console error comes up (F120).
 async function latestProblems(browser, url) {
   const problems = [];
   const answered = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } });
@@ -787,6 +791,11 @@ async function latestProblems(browser, url) {
   }
   const stale = await newStubbedPage(browser, { viewport: { width: WIDTH, height: 800 } }, () => "stale");
   try {
+    stale.on("pageerror", (err) => problems.push(`with a ค่าค้าง: error: ${err.message}`));
+    stale.on("console", (msg) => {
+      if (msg.type() === "error" && !msg.location().url.includes("tile.openstreetmap.org"))
+        problems.push(`with a ค่าค้าง: error: ${msg.text()}`);
+    });
     await blockTiles(stale);
     await stale.goto(url, { waitUntil: "networkidle" });
     const latest = await latestOnPage(stale);

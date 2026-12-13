@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
 import { PM25_LEVELS } from "@/lib/dc/pm25-level";
-import { pm25At, pm25When } from "@/lib/dc/pm25-live";
+import { isPm25Stale, pm25At, pm25When } from "@/lib/dc/pm25-live";
 import { LEVEL_GROUND, SWATCH } from "./Pm25LevelKey";
 import usePm25Live from "./usePm25Live";
 
@@ -40,7 +40,7 @@ const Pm25HourChart = dynamic(() => import("./Pm25HourChart"), { loading: () => 
 export default function Pm25Latest() {
   const live = usePm25Live();
   if (live === null) return <GistdaLine>ค่าล่าสุดจาก GISTDA ยังโหลดไม่ได้</GistdaLine>;
-  if (live && "stale" in live) return <GistdaLine>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</GistdaLine>;
+  if (live && isPm25Stale(live)) return <GistdaLine>GISTDA ยังไม่มีค่าใหม่ตั้งแต่ {pm25When(live.at)}</GistdaLine>;
   return (
     <div aria-hidden={live ? undefined : true} className={`relative ${COLUMN}`}>
       {!live && <Skeleton />}

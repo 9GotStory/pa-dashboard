@@ -5,6 +5,7 @@ import * as m from "motion/react-m";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
 import { AIR4THAI_ADVICE, pm25Advice } from "@/lib/dc/pm25-advice";
 import { PM25_LEVELS } from "@/lib/dc/pm25-level";
+import { isPm25Stale } from "@/lib/dc/pm25-live";
 import { PressA } from "../Press";
 import usePm25Live from "./usePm25Live";
 
@@ -25,7 +26,7 @@ const BONE = "h-4 rounded bg-dc-surface-muted";
 export default function Pm25Advice() {
   const live = usePm25Live();
   const reduce = useReducedMotion();
-  if (live === null || (live && "stale" in live)) return null;
+  if (live === null || (live && isPm25Stale(live))) return null;
   if (live === undefined)
     return (
       <div aria-hidden="true" className={ROW}>
