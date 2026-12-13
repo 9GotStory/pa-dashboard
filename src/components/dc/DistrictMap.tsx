@@ -11,7 +11,7 @@ type Drawn = {
   paths: Map<string, L.Polygon>;
   bounds: L.LatLngBounds;
   show: (bounds: L.LatLngBounds, maxZoom: number) => void;
-  showNames: () => void;
+  showLabels: () => void;
 };
 
 // V7.6's map: every ตำบล in dc-brand-accent and the selected one in
@@ -90,11 +90,11 @@ export default function DistrictMap({
     path.setStyle(look(id, selected, path.getElement()!));
   });
   const loaded = useEffectEvent(onLoad);
-  const nameShown = useEffectEvent((map: L.Map, names: Map<string, L.Marker>) => {
+  const placeLabels = useEffectEvent((map: L.Map, labels: Map<string, L.Marker>) => {
     const all = map.getZoom() >= ALL_NAMES_ZOOM;
-    for (const [id, name] of names) {
-      if (all || id === selected) name.addTo(map);
-      else name.remove();
+    for (const [id, label] of labels) {
+      if (all || id === selected) label.addTo(map);
+      else label.remove();
     }
   });
   const keys = drawn ? areas.map((a) => a.id).filter((id) => drawn.paths.has(id)) : [];
@@ -202,20 +202,21 @@ export default function DistrictMap({
           }).addTo(map);
           // The first view at once: the paths have elements to mark only once the map has one.
           fit(map, boundaries.getBounds(), 11);
-          // Each ตำบล's name at its centroid, which lies inside each of the 8 shapes.
+          // Each ตำบล's name at its centroid. A centroid can fall outside a
+          // concave shape; it lies inside each of song-tambon.geojson's 8 (F124).
           const labels = new Map<string, L.Marker>();
           for (const [id, path] of paths) {
-            const html = document.createElement("span");
-            html.className = NAME;
-            html.textContent = names.get(id)!;
-            html.setAttribute("aria-hidden", "true");
+            const text = document.createElement("span");
+            text.className = NAME;
+            text.textContent = names.get(id)!;
+            text.setAttribute("aria-hidden", "true");
             // No icon size or class: the name sizes itself, without Leaflet's white box.
-            const icon = L.divIcon({ html, className: "", iconSize: undefined });
+            const icon = L.divIcon({ html: text, className: "", iconSize: undefined });
             labels.set(id, L.marker(path.getCenter(), { icon, interactive: false, keyboard: false }));
           }
-          const showNames = () => nameShown(map, labels);
-          map.on("zoomend", showNames);
-          setDrawn({ paths, bounds: boundaries.getBounds(), show, showNames });
+          const showLabels = () => placeLabels(map, labels);
+          map.on("zoomend", showLabels);
+          setDrawn({ paths, bounds: boundaries.getBounds(), show, showLabels });
           loaded(true);
         },
         () => {
@@ -233,7 +234,7 @@ export default function DistrictMap({
     const area = selected ? drawn.paths.get(selected) : undefined;
     if (fromMap.current) fromMap.current = false;
     else drawn.show(area?.getBounds() ?? drawn.bounds, area ? 12 : 11);
-    drawn.showNames();
+    drawn.showLabels();
     // Marked in place, not brought to front: that would move the element, so
     // it would lose focus and the tab order would change with every pick.
     for (const [id, path] of drawn.paths) {
