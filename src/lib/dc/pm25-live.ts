@@ -2,12 +2,13 @@
 // endpoints of GISTDA's open data list (SCHEMA §12.1), read straight from the
 // browser, as the values the page shows, and the one result of those reads
 // that every part of the page showing them shares. The one module of
-// src/lib/dc/ that fetches from another site (CODING_STANDARDS §4); fetch and
-// the page whose tab it watches come in from the caller, so tests pass stubs.
+// src/lib/dc/ that fetches from another site (CODING_STANDARDS §4); fetch,
+// the page whose tab it watches and the viewer's clock come in from the
+// caller, so tests pass stubs.
 // No React.
 
 import { pm25Date, pm25Level, pm25MonthName, pm25Over, pm25Round } from "./pm25-level";
-import type { Pm25Live } from "./types";
+import type { Pm25Live, Pm25Stale } from "./types";
 
 const REST = "https://pm25.gistda.or.th/rest/";
 // อำเภอสอง as GISTDA numbers it (ap_idn), and its จังหวัด แพร่ (pv_idn)
@@ -15,6 +16,8 @@ const DISTRICT = 5406;
 const PROVINCE = 54;
 // How long a request may take, answer included, before the reader gives up
 const TIMEOUT_MS = 10_000;
+// How much older than the viewer's clock a value may be before it is a ค่าค้าง (SCHEMA §12.1, ADR-0020)
+const STALE_MS = 3 * 60 * 60 * 1000;
 
 /** The hour before at, "YYYY-MM-DDTHH:MM", by date arithmetic in UTC, so no time zone moves it */
 const hourBefore = (at: string, hours: number) =>
@@ -58,16 +61,24 @@ const REFRESH_MS = 60 * 60 * 1000;
 
 /**
  * GISTDA's ค่าล่าสุด of อำเภอสอง: the ค่าเฉลี่ย 24 ชั่วโมง, the latest hour,
- * the 24 hours ending on it and the 3 hours of forecast; or null, ดึงไม่สำเร็จ,
- * when a request fails or an answer is not as SCHEMA §12.1 says. Never
- * throws.
+ * the 24 hours ending on it and the 3 hours of forecast; a ค่าค้าง, its time
+ * alone, when that time is more than 3 hours before now(), the viewer's clock
+ * as Date.now gives it (SCHEMA §12.1); or null, ดึงไม่สำเร็จ, when a request
+ * fails or an answer is not as SCHEMA §12.1 says. Never throws.
  */
-export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25Live | null> {
+export async function readPm25Live(
+  fetch: typeof globalThis.fetch,
+  now: () => number,
+): Promise<Pm25Live | Pm25Stale | null> {
+  let live: Pm25Live;
   try {
-    return await read(fetch);
+    live = await read(fetch);
   } catch {
     return null;
   }
+  // GISTDA's time is Thai time, UTC+7, so the two compare as instants whatever zone the machine is set to
+  const age = now() - Date.parse(`${live.at}:00+07:00`);
+  return age > STALE_MS ? { stale: true, at: live.at } : live;
 }
 
 /**
@@ -75,9 +86,11 @@ export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25
  * one opening of the page sends GISTDA one set of requests (SPEC §9.2): on
  * the first subscribe, again after the last listener went (the page opened
  * again), every 60 minutes while page's tab shows, and at once
- * on a return to the tab after 60 minutes. A read that fails puts null in
- * place of the value it had; the next that answers puts the value back. Only
- * the latest read's answer counts.
+ * on a return to the tab after 60 minutes, by now(), the viewer's clock as
+ * Date.now gives it. A read that fails puts null in place of the value it
+ * had, and one that finds a ค่าค้าง puts that in its place; the next that
+ * answers with a value puts the value back. Only the latest read's answer
+ * counts.
  * get(): undefined until the first read answers, then the last read's
  * result. subscribe(): the first listener starts the reads, the last one's
  * removal stops them.
@@ -85,8 +98,9 @@ export async function readPm25Live(fetch: typeof globalThis.fetch): Promise<Pm25
 export function pm25LiveFeed(
   fetch: typeof globalThis.fetch,
   page: EventTarget & { visibilityState: DocumentVisibilityState },
+  now: () => number,
 ) {
-  let state: Pm25Live | null | undefined;
+  let state: Pm25Live | Pm25Stale | null | undefined;
   let readAt = 0;
   // The reads started, so the answer of an earlier one that comes late is dropped
   let reads = 0;
@@ -96,18 +110,18 @@ export function pm25LiveFeed(
   // A read due in 60 minutes happens if the tab shows then; a hidden tab reads on its return
   const due = () => visible() && read();
   const read = () => {
-    readAt = Date.now();
+    readAt = now();
     clearTimeout(timer);
     timer = setTimeout(due, REFRESH_MS);
     const mine = ++reads;
-    void readPm25Live(fetch).then((answer) => {
+    void readPm25Live(fetch, now).then((answer) => {
       if (mine !== reads) return;
       state = answer;
       for (const listener of listeners) listener();
     });
   };
   const onVisibility = () => {
-    if (visible() && Date.now() - readAt >= REFRESH_MS) read();
+    if (visible() && now() - readAt >= REFRESH_MS) read();
   };
   return {
     get: () => state,
@@ -175,9 +189,19 @@ async function read(fetch: typeof globalThis.fetch): Promise<Pm25Live> {
   };
 }
 
+/** Whether a result of the reader is a ค่าค้าง, not a value (SCHEMA §12.1) */
+export function isPm25Stale(result: Pm25Live | Pm25Stale): result is Pm25Stale {
+  return "stale" in result;
+}
+
 /** The hour of a time of Pm25Live as the page writes it, "13:00 น." */
 export function pm25Hour(at: string): string {
   return `${at.slice(11, 16)} น.`;
+}
+
+/** The hour and Thai date of a time of Pm25Live, "13:00 น. · 3 ธ.ค. 2569", as the line of a ค่าค้าง gives it (SPEC §9.2) */
+export function pm25When(at: string): string {
+  return `${pm25Hour(at)} · ${pm25Date(at.slice(0, 10))}`;
 }
 
 /**
@@ -185,7 +209,7 @@ export function pm25Hour(at: string): string {
  * §9.2), "ณ 13:00 น. · 3 ธ.ค. 2569"
  */
 export function pm25At(at: string): string {
-  return `ณ ${pm25Hour(at)} · ${pm25Date(at.slice(0, 10))}`;
+  return `ณ ${pm25When(at)}`;
 }
 
 /**

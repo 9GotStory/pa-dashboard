@@ -5,7 +5,7 @@ import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 import { PULSE, PULSE_TRANSITION, STILL_SHOWN } from "@/lib/dc/motion";
-import { pm25At } from "@/lib/dc/pm25-live";
+import { isPm25Stale, pm25At } from "@/lib/dc/pm25-live";
 import { PressA } from "../Press";
 import usePm25Live from "./usePm25Live";
 
@@ -21,12 +21,13 @@ const BONE = "rounded bg-dc-highlight-soft/20";
  * short line in the strip of art below lg, a block in place of the tagline
  * (fallback) from lg. No level, colour or advice. Until the first read
  * answers, its place is kept with grey blocks that dim and come back (still
- * for a viewer who asks for reduced motion); when a read fails, the Hero is
- * as before: the tagline, and no text in the strip.
+ * for a viewer who asks for reduced motion); when a read fails or finds a
+ * ค่าค้าง (F120), the Hero is as before: the tagline, and no text in the
+ * strip.
  */
 export default function HeroPm25({ fallback }: { fallback: ReactNode }) {
   const live = usePm25Live();
-  if (live === null) return fallback;
+  if (live === null || (live && isPm25Stale(live))) return fallback;
   return (
     <div aria-hidden={live ? undefined : true} className="relative lg:mt-4">
       {!live && <Skeleton />}
