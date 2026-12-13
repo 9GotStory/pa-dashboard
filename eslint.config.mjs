@@ -98,7 +98,7 @@ const r6Colours = inStrings(
 // image, hex value or Tailwind palette name (F103's hatch mixed its own).
 const ownColours = inStrings(
   "/color-mix\\(|-\\[(#|rgb|hsl|oklch|oklab|image:)|#[0-9a-fA-F]{6}\\b|\\b(bg|text|border|ring|outline|fill|stroke|from|via|to|divide|decoration|accent|caret|shadow)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}\\b/",
-  "Colours are the dc-* tokens of globals.css and white (CODING_STANDARDS §4); the one arbitrary value is HATCH of pm25/Pm25Calendar.tsx.",
+  "Colours are the dc-* tokens of globals.css and white (CODING_STANDARDS §4); the one arbitrary colour is HATCH of pm25/Pm25Calendar.tsx.",
 );
 const exportedType = {
   selector: "ExportNamedDeclaration > :matches(TSTypeAliasDeclaration, TSInterfaceDeclaration)",

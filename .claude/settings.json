@@ -56,6 +56,17 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/thai-notes.mjs"]
+          }
+        ]
+      }
+    ],
     "UserPromptExpansion": [
       {
         "matcher": "implement|wizard",
@@ -64,6 +75,18 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/ticket-branch.mjs"]
+          }
+        ]
+      },
+      {
+        "matcher": "wizard",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo",
+            "args": [
+              "Wizard: the template's confirm() and pause() take an end of input as no and as go on, so a run without a terminal (Claude Code's !, a pipe) records every answer as no. Start the wizard's own part with: [[ -t 0 ]] || { warn \"run this in a terminal of its own, not through Claude Code's !\"; exit 1; }, and tell the user to run it in a terminal of its own. F99, #342 and F127 each added this by hand after a run went wrong (retro of Track S)."
+            ]
           }
         ]
       }

@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { grepLines, headings, section } from "../doc-section.mjs";
 
@@ -74,4 +78,28 @@ test("grep cuts a long line to a window around its first match, saying how many 
   const [hit] = grepLines(["## 5. เทสต์", row].join("\n"), "pm25-live", { before: 20, after: 40 });
   assert.equal(hit.line, 2);
   assert.equal(hit.text, `…${"ก".repeat(19)} pm25-live ${"ข".repeat(30)}… (2 matches)`);
+});
+
+test("line: is grep without the window: each line whole, for a bullet longer than the window", () => {
+  const row = `- ${"ก".repeat(400)} F124 ${"ข".repeat(1600)}`;
+  const [hit] = grepLines(["## 9.2 หน้าแรก", row].join("\n"), "F124", { before: Infinity, after: Infinity });
+  assert.equal(hit.text, row);
+});
+
+test("npm run doc with line: prints each line whole under its heading, with no line number", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "doc-section-"));
+  const doc = path.join(dir, "doc.md");
+  const row = `- ${"ก".repeat(400)} F124 ${"ข".repeat(1600)}`;
+  fs.writeFileSync(doc, ["## 9.2 หน้าแรก", row].join("\n"));
+  const out = execFileSync("node", [path.resolve(import.meta.dirname, "../doc-section.mjs"), doc, "line:F124"], {
+    encoding: "utf8",
+  });
+  fs.rmSync(dir, { recursive: true });
+  assert.equal(
+    out,
+    `── doc.md line "F124": 1 line\n[9.2 หน้าแรก] ${row}\n\n`.replace(
+      "doc.md",
+      path.relative(path.resolve(import.meta.dirname, "../../.."), doc),
+    ),
+  );
 });
