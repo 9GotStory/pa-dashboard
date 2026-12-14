@@ -543,7 +543,7 @@ async function groupProblems(page) {
   );
   for (const name of unclicked)
     problems.push(
-      `group "${name}" is in the DOM, but no item of it that is not its Tab stop could be clicked as the URL opens the page or after ${GROUP_OPENERS.map((o) => `"${o.button}"`).join(", ")}: add the button that shows it to GROUP_OPENERS`,
+      `group "${name}" is in the DOM, but no item of it that is not its Tab stop could be clicked as the URL opens the page${GROUP_OPENERS.map((o) => ` or after "${o.button}" of "${o.within}"`).join("")}: add the button that shows it to GROUP_OPENERS`,
     );
   return { problems, clicked };
 }
