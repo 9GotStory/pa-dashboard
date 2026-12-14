@@ -197,7 +197,7 @@ A restrained palette of one green family, one teal, one rose and one gold, plus 
 
 ### Primary
 - **Forest Deep** (`dc-brand-deep`): headings and body text across the Data Center, the ground of the PM2.5 tooltip, and the hover of the primary button.
-- **Forest** (`dc-brand-primary`): the primary button, the selected option of a segmented control, the logo tile, the active menu link's text.
+- **Forest** (`dc-brand-primary`): the primary button, the selected option of a segmented control, the active menu link's text.
 - **Leaf Accent** (`dc-brand-accent`): links, highlights, the underline of the active menu link, the left rule of a report's hero, and the focus ring. Darker than `docs/reference/v7-6/design.md`'s value so its pairs pass WCAG AA (SPEC §9.1).
 - **Hero Forest** (`dc-brand-dark-surface`): the one dark ground that is meant to stand out, the art of the home page's Hero.
 
@@ -263,7 +263,7 @@ A hover in the code changes a colour (a border to Forest, a ground to Paper or S
 
 ## Shapes
 
-Gently rounded rectangles throughout, the radius growing with the size of the thing: 3px for the PM2.5 key's swatches, calendar cells and bar tops; 4px for the pyramid's swatches and tracks and the segmented options; 6px for buttons, selects and the segmented group; 8px for summary tiles, folds, icon chips and the tooltip; 9px for panels and tables; 10px for a section's outer frame and a report's frame; 12px for the Hero's button and the mobile picker; 20px for the Hero itself. Dots and pills are fully round. The logo tile (14px), and on `/reports` the search field (17px), the side list (19px), the list of reports (22px) and the hero (25px) have radii of their own; a search match is marked at 3px, a report's status badge 5px, and the small calendars of PM2.5's years 2px. A report's hero carries a 4px left rule in Leaf Accent.
+Gently rounded rectangles throughout, the radius growing with the size of the thing: 3px for the PM2.5 key's swatches, calendar cells and bar tops; 4px for the pyramid's swatches and tracks and the segmented options; 6px for buttons, selects and the segmented group; 8px for summary tiles, folds, icon chips and the tooltip; 9px for panels and tables; 10px for a section's outer frame and a report's frame; 12px for the Hero's button and the mobile picker; 20px for the Hero itself. Dots and pills are fully round. On `/reports` the search field (17px), the side list (19px), the list of reports (22px) and the hero (25px) have radii of their own; a search match is marked at 3px, a report's status badge 5px, and the small calendars of PM2.5's years 2px. A report's hero carries a 4px left rule in Leaf Accent.
 
 ## Components
 
@@ -295,7 +295,7 @@ A white group with a hairline border (6px) holding 44px options (4px); the picke
 - **คำแนะนำสุขภาพ** (F113): the คุณภาพอากาศ frame's last row, its full width under the ค่าล่าสุด and the trend, a hairline above. A Prompt 16px semibold heading "คำแนะนำสุขภาพเมื่อคุณภาพอากาศ{level}", the level by GISTDA's name, then "(กรมควบคุมมลพิษ)" at 12px secondary, the name an underlined primary link to Air4Thai. กรมควบคุมมลพิษ's words in `body` secondary: each group's name in Forest Deep semibold over its sentence or its bulleted list, ประชาชนทั่วไป then ประชาชนกลุ่มเสี่ยง, side by side from `sm`; ดีมาก and มีผลต่อสุขภาพ have one group. No level colour on the text.
 
 ### Navigation
-- **Masthead:** one white sticky bar with a hairline under it: the 44px Forest logo tile "S+", the name "Song Health Data Center" (Prompt bold, "Data Center" in Leaf Accent) over "ศูนย์ข้อมูลสุขภาพอำเภอสอง จังหวัดแพร่" in Sage Text, and three menu links. No hamburger, no anchor menu.
+- **Masthead:** one white sticky bar with a hairline under it: the Ministry of Public Health's seal at 44px on the bar's white, with no tile or frame around it (#469, in place of V7.6's Forest "S+" tile), the name "Song Health Data Center" (Prompt bold, "Data Center" in Leaf Accent) over "ศูนย์ข้อมูลสุขภาพอำเภอสอง จังหวัดแพร่" in Sage Text, and three menu links. No hamburger, no anchor menu.
 - **Menu links:** 13px Sage Text, 44px tall, a transparent 2px underline; the current section's link is Forest bold over a Leaf Accent underline and sets `aria-current`.
 - **Footer:** white with a hairline above, one 12px Sage Text line: the site and the office.
 - **Breadcrumb:** 12px metadata links, at least 24×24px and 44px on touch.
