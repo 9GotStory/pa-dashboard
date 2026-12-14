@@ -16,7 +16,6 @@ export default function Masthead() {
               every page, /pa included. alt="" as the link already has a name. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/moph-logo-88.png" alt="" width={44} height={44} className="size-11 shrink-0" />
-
           <span className="min-w-0">
             <strong className="block font-prompt text-base leading-snug font-bold text-dc-brand-deep transition-colors group-hover:text-dc-brand-primary group-active:text-dc-brand-accent sm:text-lg">
               Song Health <span className="text-dc-brand-accent">Data Center</span>
