@@ -55,7 +55,7 @@ const pm25Data = {
 };
 
 // PA does not use Motion (ADR-0019), nor do the Masthead and Footer that /pa
-// shares (F97).
+// (F97) and /sync (#470) share.
 const noMotion = {
   "@typescript-eslint/no-restricted-imports": [
     "error",
@@ -63,7 +63,8 @@ const noMotion = {
       patterns: [
         {
           group: ["motion", "motion/*", "framer-motion", "framer-motion/*"],
-          message: "PA, and the Masthead and Footer it shares, do not use Motion (ADR-0019, CODING_STANDARDS §1).",
+          message:
+            "PA and /sync, and the Masthead and Footer they share, do not use Motion (ADR-0019, CODING_STANDARDS §1).",
         },
       ],
     },
@@ -137,7 +138,7 @@ const eslintConfig = defineConfig([
     files: ["src/app/(dc)/**", "src/components/dc/**"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar, bareLink] },
   },
-  // The frame PA renders too, which runs no Motion (noMotion below)
+  // The frame PA and /sync render too, which run no Motion (noMotion below)
   {
     files: ["src/components/dc/{Masthead,MainNav,Footer,SkipLink}.tsx"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar] },

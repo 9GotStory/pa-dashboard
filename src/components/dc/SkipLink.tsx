@@ -1,6 +1,6 @@
 // The link to the main content, first on every page under the Masthead: the
-// (dc) layout's and, since F97, PA's (SPEC §9.1). It targets the element with
-// id="main".
+// (dc) layout's, since F97 PA's and since #470 /sync's (SPEC §9.1). It targets
+// the element with id="main".
 export default function SkipLink() {
   return (
     <a
