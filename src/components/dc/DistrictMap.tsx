@@ -19,9 +19,12 @@ type Drawn = {
 // path, switched by data-selected; Leaflet sets the line widths and the
 // opacities. While a ตำบล is picked the others fade (F115). Hover and focus
 // thicken the line along the ตำบล, the picked one's too, so the frame's focus
-// ring, a box around it, is hidden; forced colours still draw it.
+// ring, a box around it, is hidden; forced colours still draw it. A click or
+// tap focuses a ตำบล with no ring at all (#467): Leaflet's preventOutline
+// hides the outline of a ตำบล that is the group's Tab stop only, as it skips
+// an element of tabIndex -1 to put it on the map's frame instead.
 const PATH =
-  "fill-dc-brand-accent stroke-dc-brand-primary focus-visible:outline-hidden data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
+  "fill-dc-brand-accent stroke-dc-brand-primary focus-visible:outline-hidden [&:focus:not(:focus-visible)]:outline-none data-selected:fill-dc-brand-primary data-selected:stroke-dc-brand-deep";
 const PLAIN: L.PathOptions = { weight: 1.9, opacity: 1, fillOpacity: 0.25 };
 // A faded ตำบล is still a button (WCAG 1.4.11): its outline keeps 3:1 on the
 // page and on OSM's land, though not on its woods or water.
