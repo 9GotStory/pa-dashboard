@@ -3,6 +3,8 @@ import { arrowGroupMove, arrowGroupStop } from "@/lib/dc/arrow-group";
 
 /** The attribute that names an item of the group: item() sets it, or the code that draws the item */
 export const GROUP_KEY = "data-group-key";
+/** The attribute that marks the element around the items, so dc:check finds every group on a page (#467) */
+const GROUP_MARK = "data-arrow-group";
 
 const keyOf = (target: EventTarget | null) =>
   (target as Element | null)?.closest(`[${GROUP_KEY}]`)?.getAttribute(GROUP_KEY) ?? null;
@@ -26,6 +28,7 @@ export function useArrowGroup(keys: string[], picked: string | null) {
   return {
     stop,
     group: {
+      [GROUP_MARK]: "",
       onKeyDown(e: KeyboardEvent<HTMLElement>) {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         const from = keyOf(e.target);

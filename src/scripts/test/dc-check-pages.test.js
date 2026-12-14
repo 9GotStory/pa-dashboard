@@ -45,7 +45,7 @@ test("fullPlan opens every built page and รายงานประชาก�
   assert.equal(FULL.home, true);
 });
 
-test("narrowPlan to / keeps the home page with its review widths, the population rules and the ค่าล่าสุด rule", () => {
+test("narrowPlan to / keeps the home page at 360 px, the group rule last there, its review widths, the population rules and the ค่าล่าสุด rule", () => {
   const plan = narrowPlan(FULL, ["/"]);
   assert.deepEqual(plan.pages, ["/"]);
   assert.deepEqual(
@@ -69,7 +69,7 @@ test("narrowPlan to /reports keeps the rule that it links every report", () => {
   assert.equal(plan.home, false);
 });
 
-test("narrowPlan to /pa keeps the colour pair rule alone", () => {
+test("narrowPlan to /pa keeps the colour pair rule alone, so no page rule at 360 px and no group rule", () => {
   const plan = narrowPlan(FULL, ["/pa"]);
   assert.deepEqual(plan.pages, []);
   assert.deepEqual(plan.wide, []);

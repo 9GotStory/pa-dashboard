@@ -14,7 +14,8 @@ export const POPULATION_VILLAGE = "/reports/population?area=54060317";
 // reportPages: the page of each report's source table, by its URL path;
 // wideReports: the first report of each source table with a page;
 // aged9Reports: the reports of s_aged9.
-// - pages: opened at 360 px for the page rules and the colour pair rule:
+// - pages: opened at 360 px for the page rules, the group rule (#467) last
+//   among them, and the colour pair rule:
 //   the built pages, then รายงานประชากร at a ตำบล and a หมู่บ้าน, since only
 //   there does the หมู่บ้าน <select> show, and only at a หมู่บ้าน its results
 // - wide: opened at the review widths, each URL with the page it is a view
@@ -22,8 +23,8 @@ export const POPULATION_VILLAGE = "/reports/population?area=54060317";
 //   SPEC §9.4) and the รายละเอียด of AGED9's ด้าน 1, by หน่วยบริการ and by ตำบล,
 //   are views of the report
 // - chunks: the reports whose chunks are checked, with their table's page
-// - contrastOnly: opened for the colour pair rule alone: /pa, not /pa/{ปี},
-//   whose components are the same
+// - contrastOnly: opened for the colour pair rule alone, so not for the group
+//   rule: /pa, not /pa/{ปี}, whose components are the same
 // - links: /reports's links to every report; home: the population rules
 //   and the ค่าล่าสุด rule of /
 export function fullPlan({ builtPaths, reportPages, wideReports, aged9Reports }) {

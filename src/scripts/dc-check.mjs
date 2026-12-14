@@ -54,6 +54,13 @@
 // finds a ค่าค้าง after a value does not show the line of a ค่าค้าง in its
 // place, or the next read of a value does not bring it back (F120). Its last
 // line gives the reads of each state.
+// Last on every page at 360 px, /pa not among them, it clicks with the mouse
+// the first item that is not the Tab stop of every group of one Tab stop it
+// finds in the DOM (SPEC §9.1), as the URL opens the page and after ตาราง of
+// รูปแบบการแสดง, and exits 1, naming the page and the group, when the item
+// focused draws an outline, the group's one Tab stop is not the item
+// clicked, or a group in the DOM could never be clicked (#467). Its last
+// line gives the groups clicked on each page.
 // Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
 // pages, each with every rule above that the full run gives it
 // (dc-check-pages.mjs), and its last line says the run was partial, N of M
@@ -344,6 +351,9 @@ async function newStubbedPage(browser, options, gistda = () => "answered") {
   return page;
 }
 
+// The groups groupProblems has clicked, each with the path of its page
+const groupsClicked = [];
+
 // The URL paths of the scripts a page requests are added to scripts.
 async function checkPage(browser, url, scripts) {
   const problems = [];
@@ -372,10 +382,177 @@ async function checkPage(browser, url, scripts) {
       ...(await smallTextProblems(page, WIDTH)),
       ...(await unlabelledControls(page)),
     );
+    // Last, as its clicks change the page
+    const groups = await groupProblems(page);
+    problems.push(...groups.problems);
+    groupsClicked.push(...groups.clicked.map((name) => ({ page: pathOf(url), name })));
   } finally {
     await page.close();
   }
   return problems;
+}
+
+// The group rule (SPEC §9.1 "กลุ่มที่ Tab เข้าครั้งเดียว", #467): a click on
+// an item of a group that is not its Tab stop shows no focus box, and the
+// item clicked becomes the group's one Tab stop. A group is found from the
+// DOM, not from a list: the element useArrowGroup marks (GROUP_SELECTOR) or a
+// role="grid"; its items are the buttons the group's arrows move between
+// and a grid's cells (ITEM_SELECTOR). Each group is clicked once, with the mouse, on
+// the first item that is not its Tab stop and shows, at a point where that
+// item is the element hit; the pointer then moves off, so a hover outline
+// is not read as a focus box. Groups as the URL opens the page first, then
+// those an opener of GROUP_OPENERS shows; a group in the DOM that neither
+// could click fails, naming it, so a group hidden behind another button
+// needs its opener added there. Runs last on its page, as a click changes
+// the page. Returns the problems, each naming the group, and the names of
+// the groups clicked.
+// The attributes are GROUP_MARK and GROUP_KEY of src/components/dc/useArrowGroup.ts
+const GROUP_SELECTOR = "[data-arrow-group], [role='grid']";
+const ITEM_SELECTOR = "[data-group-key]:not(:disabled), [role='gridcell']";
+// The buttons that show a group hidden as the URL opens the page, each by
+// the name of its group of buttons and its own: the comparison's table rows
+// behind ตาราง of รูปแบบการแสดง (F116)
+const GROUP_OPENERS = [{ within: "รูปแบบการแสดง", button: "ตาราง" }];
+// How long an item may take to show at a point after it is scrolled to, and
+// the page to settle after a click, in ms
+const GROUP_TIMEOUT = 5000;
+
+async function groupProblems(page) {
+  const problems = [];
+  const clicked = [];
+  // Marks each group on the page not yet marked with its number and its name,
+  // that of the nearest element around its first item with an aria-label (the
+  // map's: its svg's); how many groups are marked
+  const markGroups = () =>
+    page.evaluate(
+      ({ GROUP_SELECTOR, ITEM_SELECTOR }) => {
+        let n = document.querySelectorAll("[data-check-group]").length;
+        for (const g of document.querySelectorAll(GROUP_SELECTOR)) {
+          if (g.hasAttribute("data-check-group")) continue;
+          g.dataset.checkGroup = n++;
+          const named = g.querySelector(ITEM_SELECTOR)?.parentElement.closest("[aria-label]") ?? g;
+          g.dataset.checkName = named.getAttribute("aria-label") ?? g.outerHTML.slice(0, 80);
+        }
+        return n;
+      },
+      { GROUP_SELECTOR, ITEM_SELECTOR },
+    );
+  // Clicks each group marked and not clicked yet whose first item that is not its Tab stop shows
+  const clickGroups = async (count) => {
+    for (let n = 0; n < count; n++) {
+      const name = await page.evaluate(
+        ({ n, ITEM_SELECTOR }) => {
+          const group = document.querySelector(`[data-check-group="${n}"]`);
+          if (!group || group.hasAttribute("data-check-clicked")) return null;
+          const item = [...group.querySelectorAll(ITEM_SELECTOR)].find(
+            (i) => i.getAttribute("tabindex") === "-1" && i.checkVisibility(),
+          );
+          if (!item) return null;
+          // The group, not the item: scrolling to a ตำบล would scroll the map's frame, whose overflow Leaflet hides
+          group.scrollIntoView({ block: "center", inline: "nearest" });
+          item.dataset.checkItem = "";
+          return group.dataset.checkName;
+        },
+        { n, ITEM_SELECTOR },
+      );
+      if (name === null) continue;
+      // A point on the item that hits the item itself, once the item has kept its place for a frame
+      const point = await page
+        .waitForFunction(
+          () => {
+            const item = document.querySelector("[data-check-item]");
+            const r = item.getBoundingClientRect();
+            const place = `${r.x} ${r.y} ${r.width} ${r.height}`;
+            const moved = item.dataset.checkPlace !== place;
+            item.dataset.checkPlace = place;
+            if (moved) return null;
+            for (let i = 1; i < 10; i++)
+              for (let j = 1; j < 10; j++) {
+                const [x, y] = [r.x + (r.width * i) / 10, r.y + (r.height * j) / 10];
+                const hit = document.elementFromPoint(x, y);
+                if (hit && item.contains(hit)) return { x, y };
+              }
+            return null;
+          },
+          null,
+          { timeout: GROUP_TIMEOUT },
+        )
+        .then((handle) => handle.jsonValue())
+        .catch(() => null);
+      if (!point) {
+        await page.evaluate(() => {
+          const item = document.querySelector("[data-check-item]");
+          item.removeAttribute("data-check-item");
+          item.removeAttribute("data-check-place");
+        });
+        continue;
+      }
+      await page.mouse.click(point.x, point.y);
+      await page.mouse.move(0, 0);
+      // The state once the group has had the click: settled when its one Tab stop is the item clicked and the focus draws no outline
+      const state = () =>
+        page.evaluate(
+          ({ n, ITEM_SELECTOR }) => {
+            const group = document.querySelector(`[data-check-group="${n}"]`);
+            const item = document.querySelector("[data-check-item]");
+            const focused = document.activeElement;
+            const nameOf = (el) => (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40);
+            const style = getComputedStyle(focused);
+            const stops = [...group.querySelectorAll(ITEM_SELECTOR)].filter((i) => i.getAttribute("tabindex") === "0");
+            return {
+              outline:
+                style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0
+                  ? `${style.outlineStyle} ${style.outlineWidth}`
+                  : null,
+              stops: stops.length,
+              stopIsClicked: stops.length === 1 && stops[0] === item,
+              // What the item clicked and the Tab stop are called, for the problem
+              clickedName: nameOf(item),
+              stopName: stops.length === 1 ? nameOf(stops[0]) : null,
+            };
+          },
+          { n, ITEM_SELECTOR },
+        );
+      const deadline = Date.now() + GROUP_TIMEOUT;
+      let after = await state();
+      while ((after.outline || !after.stopIsClicked) && Date.now() < deadline) {
+        await sleep(100);
+        after = await state();
+      }
+      await page.evaluate((n) => {
+        const item = document.querySelector("[data-check-item]");
+        item.removeAttribute("data-check-item");
+        item.removeAttribute("data-check-place");
+        document.querySelector(`[data-check-group="${n}"]`).dataset.checkClicked = "";
+      }, n);
+      clicked.push(name);
+      const where = `group "${name}": a click on an item that is not its Tab stop`;
+      if (after.outline) problems.push(`${where} shows a focus box (outline ${after.outline})`);
+      if (after.stops !== 1) problems.push(`${where} leaves ${after.stops} Tab stops in the group, not 1`);
+      else if (!after.stopIsClicked)
+        problems.push(
+          `${where} does not make it the group's Tab stop: clicked "${after.clickedName}", the Tab stop is "${after.stopName}"`,
+        );
+    }
+  };
+  await clickGroups(await markGroups());
+  for (const { within, button } of GROUP_OPENERS) {
+    const openers = page
+      .getByRole("group", { name: within, exact: true })
+      .getByRole("button", { name: button, exact: true });
+    for (const opener of await openers.all()) {
+      await opener.click();
+      await clickGroups(await markGroups());
+    }
+  }
+  const unclicked = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-check-group]:not([data-check-clicked])")].map((g) => g.dataset.checkName),
+  );
+  for (const name of unclicked)
+    problems.push(
+      `group "${name}" is in the DOM, but no item of it that is not its Tab stop could be clicked as the URL opens the page${GROUP_OPENERS.map((o) => ` or after "${o.button}" of "${o.within}"`).join("")}: add the button that shows it to GROUP_OPENERS`,
+    );
+  return { problems, clicked };
 }
 
 // Aborts the map's tile requests, so a check never depends on the tile server.
@@ -1039,6 +1216,14 @@ const contrastResult =
   `${groupPairs(contrastRows).length} pair(s), disabled controls exempt; ${gasAborted} request(s) to script.google.com aborted`;
 const unitChartResult = `the names of unit bar charts show whole (${unitChartMeasures} row(s) measured) and clear of their bars at every width checked`;
 const smallTextResult = `no text shows under ${MIN_TEXT} px at any width checked`;
+// The pages whose groups were clicked, each with how many
+const groupPages = Object.entries(Object.groupBy(groupsClicked, (g) => g.page)).map(
+  ([page, groups]) => `${groups.length} on ${page}`,
+);
+const groupResult =
+  groupsClicked.length > 0
+    ? `a click on an item of a group that is not its Tab stop shows no focus box and makes it the group's one Tab stop (${groupsClicked.length} group(s) clicked: ${groupPages.join(", ")})`
+    : "no group of one Tab stop on the pages checked";
 const linksResult = "/reports links every report, รายงานประชากร and รายงาน PM2.5 among them, before JavaScript runs";
 if (partial) {
   // A run with paths names the pages each rule it ran checked, then that it is partial, last
@@ -1050,6 +1235,7 @@ if (partial) {
     plan.chunks.size > 0 && `${[...plan.chunks.keys()].join(", ")} load their own table's page only`,
     pagesOpened && unitChartResult,
     pagesOpened && smallTextResult,
+    plan.pages.length > 0 && groupResult,
     plan.links && linksResult,
     plan.home && populationResult,
     plan.home && latestResult,
@@ -1062,7 +1248,7 @@ if (partial) {
   console.log(
     `dc-check: ${plan.pages.length} page(s) pass at ${WIDTH} px wide; /, /reports, /reports/population, ${POPULATION_TAMBON}, ${POPULATION_VILLAGE}, /reports/pm25 and a report of each of ${wideReports.length} table(s) ` +
       `with a page do not scroll sideways at ${REVIEW_WIDTHS.join(", ")} px; each report loads its own table's page only; ` +
-      `${unitChartResult}; ${smallTextResult}; ` +
+      `${unitChartResult}; ${smallTextResult}; ${groupResult}; ` +
       `${linksResult}; ${populationResult}; ${latestResult}; ${refreshResult}; ` +
       `the colour pairs of text pass WCAG AA on every page at ${WIDTH} px, on those opened at the review widths at ${CONTRAST_WIDE} px ` +
       `and on /pa at ${WIDTH} and ${CONTRAST_WIDE} px (${contrastResult})`,
