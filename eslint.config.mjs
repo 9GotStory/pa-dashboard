@@ -55,7 +55,7 @@ const pm25Data = {
 };
 
 // PA does not use Motion (ADR-0019), nor do the Masthead and Footer that /pa
-// shares (F97).
+// (F97) and /sync (#470) share.
 const noMotion = {
   "@typescript-eslint/no-restricted-imports": [
     "error",
@@ -63,7 +63,8 @@ const noMotion = {
       patterns: [
         {
           group: ["motion", "motion/*", "framer-motion", "framer-motion/*"],
-          message: "PA, and the Masthead and Footer it shares, do not use Motion (ADR-0019, CODING_STANDARDS §1).",
+          message:
+            "PA and /sync, and the Masthead and Footer they share, do not use Motion (ADR-0019, CODING_STANDARDS §1).",
         },
       ],
     },

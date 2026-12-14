@@ -6,8 +6,9 @@ import SkipLink from "@/components/dc/SkipLink";
 import { prompt, sarabun } from "@/lib/dc/fonts";
 
 // Frame of the Data Center pages /, /reports and /reports/[id] (SPEC §4,
-// §9.1). /pa and /sync sit outside this route group: /pa's layout sets the
-// same Masthead and Footer around PA (F97), without this wrapper's classes.
+// §9.1). /pa and /sync sit outside this route group: their layouts set the
+// same Masthead and Footer around PA (F97) and /sync (#470), without this
+// wrapper's classes.
 // The wrapper sets the font variables that font-dc and font-prompt read.
 // wrap-break-word: HDC names such as "BCG ,HBV1,DTP1,…" have no break point
 // after their commas and would widen the page at 360 px. The scroll margin is
