@@ -395,9 +395,9 @@ async function checkPage(browser, url, scripts) {
 // The group rule (SPEC §9.1 "กลุ่มที่ Tab เข้าครั้งเดียว", #467): a click on
 // an item of a group that is not its Tab stop shows no focus box, and the
 // item clicked becomes the group's one Tab stop. A group is found from the
-// DOM, not from a list: the element useArrowGroup marks (GROUP) or a
+// DOM, not from a list: the element useArrowGroup marks (GROUP_SELECTOR) or a
 // role="grid"; its items are the buttons the group's arrows move between
-// and a grid's cells (ITEM). Each group is clicked once, with the mouse, on
+// and a grid's cells (ITEM_SELECTOR). Each group is clicked once, with the mouse, on
 // the first item that is not its Tab stop and shows, at a point where that
 // item is the element hit; the pointer then moves off, so a hover outline
 // is not read as a focus box. Groups as the URL opens the page first, then
@@ -406,8 +406,9 @@ async function checkPage(browser, url, scripts) {
 // needs its opener added there. Runs last on its page, as a click changes
 // the page. Returns the problems, each naming the group, and the names of
 // the groups clicked.
-const GROUP = "[data-arrow-group], [role='grid']";
-const ITEM = "[data-group-key]:not(:disabled), [role='gridcell']";
+// The attributes are GROUP_MARK and GROUP_KEY of src/components/dc/useArrowGroup.ts
+const GROUP_SELECTOR = "[data-arrow-group], [role='grid']";
+const ITEM_SELECTOR = "[data-group-key]:not(:disabled), [role='gridcell']";
 // The buttons that show a group hidden as the URL opens the page, each by
 // the name of its group of buttons and its own: the comparison's table rows
 // behind ตาราง of รูปแบบการแสดง (F116)
@@ -424,26 +425,26 @@ async function groupProblems(page) {
   // map's: its svg's); how many groups are marked
   const markGroups = () =>
     page.evaluate(
-      ({ GROUP, ITEM }) => {
+      ({ GROUP_SELECTOR, ITEM_SELECTOR }) => {
         let n = document.querySelectorAll("[data-check-group]").length;
-        for (const g of document.querySelectorAll(GROUP)) {
+        for (const g of document.querySelectorAll(GROUP_SELECTOR)) {
           if (g.hasAttribute("data-check-group")) continue;
           g.dataset.checkGroup = n++;
-          const named = g.querySelector(ITEM)?.parentElement.closest("[aria-label]") ?? g;
+          const named = g.querySelector(ITEM_SELECTOR)?.parentElement.closest("[aria-label]") ?? g;
           g.dataset.checkName = named.getAttribute("aria-label") ?? g.outerHTML.slice(0, 80);
         }
         return n;
       },
-      { GROUP, ITEM },
+      { GROUP_SELECTOR, ITEM_SELECTOR },
     );
   // Clicks each group marked and not clicked yet whose first item that is not its Tab stop shows
   const clickGroups = async (count) => {
     for (let n = 0; n < count; n++) {
       const name = await page.evaluate(
-        ({ n, ITEM }) => {
+        ({ n, ITEM_SELECTOR }) => {
           const group = document.querySelector(`[data-check-group="${n}"]`);
           if (!group || group.hasAttribute("data-check-clicked")) return null;
-          const item = [...group.querySelectorAll(ITEM)].find(
+          const item = [...group.querySelectorAll(ITEM_SELECTOR)].find(
             (i) => i.getAttribute("tabindex") === "-1" && i.checkVisibility(),
           );
           if (!item) return null;
@@ -452,7 +453,7 @@ async function groupProblems(page) {
           item.dataset.checkItem = "";
           return group.dataset.checkName;
         },
-        { n, ITEM },
+        { n, ITEM_SELECTOR },
       );
       if (name === null) continue;
       // A point on the item that hits the item itself, once the item has kept its place for a frame
@@ -462,8 +463,8 @@ async function groupProblems(page) {
             const item = document.querySelector("[data-check-item]");
             const r = item.getBoundingClientRect();
             const place = `${r.x} ${r.y} ${r.width} ${r.height}`;
-            const moved = item.dataset.checkItem !== place;
-            item.dataset.checkItem = place;
+            const moved = item.dataset.checkPlace !== place;
+            item.dataset.checkPlace = place;
             if (moved) return null;
             for (let i = 1; i < 10; i++)
               for (let j = 1; j < 10; j++) {
@@ -479,7 +480,11 @@ async function groupProblems(page) {
         .then((handle) => handle.jsonValue())
         .catch(() => null);
       if (!point) {
-        await page.evaluate(() => document.querySelector("[data-check-item]").removeAttribute("data-check-item"));
+        await page.evaluate(() => {
+          const item = document.querySelector("[data-check-item]");
+          item.removeAttribute("data-check-item");
+          item.removeAttribute("data-check-place");
+        });
         continue;
       }
       await page.mouse.click(point.x, point.y);
@@ -487,13 +492,13 @@ async function groupProblems(page) {
       // The state once the group has had the click: settled when its one Tab stop is the item clicked and the focus draws no outline
       const state = () =>
         page.evaluate(
-          ({ n, ITEM }) => {
+          ({ n, ITEM_SELECTOR }) => {
             const group = document.querySelector(`[data-check-group="${n}"]`);
             const item = document.querySelector("[data-check-item]");
             const focused = document.activeElement;
             const nameOf = (el) => (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40);
             const style = getComputedStyle(focused);
-            const stops = [...group.querySelectorAll(ITEM)].filter((i) => i.getAttribute("tabindex") === "0");
+            const stops = [...group.querySelectorAll(ITEM_SELECTOR)].filter((i) => i.getAttribute("tabindex") === "0");
             return {
               outline:
                 style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0
@@ -506,7 +511,7 @@ async function groupProblems(page) {
               stopName: stops.length === 1 ? nameOf(stops[0]) : null,
             };
           },
-          { n, ITEM },
+          { n, ITEM_SELECTOR },
         );
       const deadline = Date.now() + GROUP_TIMEOUT;
       let after = await state();
@@ -515,7 +520,9 @@ async function groupProblems(page) {
         after = await state();
       }
       await page.evaluate((n) => {
-        document.querySelector("[data-check-item]").removeAttribute("data-check-item");
+        const item = document.querySelector("[data-check-item]");
+        item.removeAttribute("data-check-item");
+        item.removeAttribute("data-check-place");
         document.querySelector(`[data-check-group="${n}"]`).dataset.checkClicked = "";
       }, n);
       clicked.push(name);
