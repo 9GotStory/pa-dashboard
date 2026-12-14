@@ -54,6 +54,13 @@
 // finds a ค่าค้าง after a value does not show the line of a ค่าค้าง in its
 // place, or the next read of a value does not bring it back (F120). Its last
 // line gives the reads of each state.
+// Last on every page at 360 px, /pa not among them, it clicks with the mouse
+// the first item that is not the Tab stop of every group of one Tab stop it
+// finds in the DOM (SPEC §9.1), as the URL opens the page and after ตาราง of
+// รูปแบบการแสดง, and exits 1, naming the page and the group, when the item
+// focused draws an outline, the group's one Tab stop is not the item
+// clicked, or a group in the DOM could never be clicked (#467). Its last
+// line gives the groups clicked on each page.
 // Given paths (npm run dc:check -- /reports/pm25 /), it checks only those
 // pages, each with every rule above that the full run gives it
 // (dc-check-pages.mjs), and its last line says the run was partial, N of M
@@ -440,19 +447,24 @@ async function groupProblems(page) {
             (i) => i.getAttribute("tabindex") === "-1" && i.checkVisibility(),
           );
           if (!item) return null;
-          item.scrollIntoView({ block: "center", inline: "center" });
+          // The group, not the item: scrolling to a ตำบล would scroll the map's frame, whose overflow Leaflet hides
+          group.scrollIntoView({ block: "center", inline: "nearest" });
           item.dataset.checkItem = "";
           return group.dataset.checkName;
         },
         { n, ITEM },
       );
       if (name === null) continue;
-      // A point on the item that hits the item itself, once the scroll has settled
+      // A point on the item that hits the item itself, once the item has kept its place for a frame
       const point = await page
         .waitForFunction(
           () => {
             const item = document.querySelector("[data-check-item]");
             const r = item.getBoundingClientRect();
+            const place = `${r.x} ${r.y} ${r.width} ${r.height}`;
+            const moved = item.dataset.checkItem !== place;
+            item.dataset.checkItem = place;
+            if (moved) return null;
             for (let i = 1; i < 10; i++)
               for (let j = 1; j < 10; j++) {
                 const [x, y] = [r.x + (r.width * i) / 10, r.y + (r.height * j) / 10];
@@ -479,6 +491,7 @@ async function groupProblems(page) {
             const group = document.querySelector(`[data-check-group="${n}"]`);
             const item = document.querySelector("[data-check-item]");
             const focused = document.activeElement;
+            const nameOf = (el) => (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40);
             const style = getComputedStyle(focused);
             const stops = [...group.querySelectorAll(ITEM)].filter((i) => i.getAttribute("tabindex") === "0");
             return {
@@ -488,6 +501,9 @@ async function groupProblems(page) {
                   : null,
               stops: stops.length,
               stopIsClicked: stops.length === 1 && stops[0] === item,
+              // What the item clicked and the Tab stop are called, for the problem
+              clickedName: nameOf(item),
+              stopName: stops.length === 1 ? nameOf(stops[0]) : null,
             };
           },
           { n, ITEM },
@@ -506,7 +522,10 @@ async function groupProblems(page) {
       const where = `group "${name}": a click on an item that is not its Tab stop`;
       if (after.outline) problems.push(`${where} shows a focus box (outline ${after.outline})`);
       if (after.stops !== 1) problems.push(`${where} leaves ${after.stops} Tab stops in the group, not 1`);
-      else if (!after.stopIsClicked) problems.push(`${where} does not make it the group's Tab stop`);
+      else if (!after.stopIsClicked)
+        problems.push(
+          `${where} does not make it the group's Tab stop: clicked "${after.clickedName}", the Tab stop is "${after.stopName}"`,
+        );
     }
   };
   await clickGroups(await markGroups());

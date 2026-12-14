@@ -103,6 +103,14 @@ test("narrowPlan keeps รายงานประชากร at a ตำบล
   );
 });
 
+test("narrowPlan to / or /reports/pm25 keeps the group rule, with the page rules at 360 px; to /pa it does not", () => {
+  // The group rule (#467) runs last among the page rules of each page at 360 px; /pa is opened for colour pairs alone
+  assert.deepEqual(narrowPlan(FULL, ["/"]).pages, ["/"]);
+  assert.deepEqual(narrowPlan(FULL, ["/reports/pm25"]).pages, ["/reports/pm25"]);
+  assert.deepEqual(narrowPlan(FULL, ["/pa"]).pages, []);
+  assert.ok(!FULL.pages.includes("/pa"));
+});
+
 test("narrowPlan to a page the full run does not open throws, naming it and every page the full run opens", () => {
   assert.throws(
     () => narrowPlan(FULL, ["/", "/sync", "/reports/g1?by=area"]),
