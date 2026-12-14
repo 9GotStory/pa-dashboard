@@ -14,10 +14,12 @@ const DC_FRAME_TEXT = "dc contents font-dc text-sm/[1.65] text-dc-brand-deep";
 // root layout leaves the toaster and these fonts out so the Data Center pages
 // neither load sonner nor preload the 20 font files (SPEC §9.6). The menu has
 // no /sync, so no link in it is current. The page has no <main>: the skip link
-// targets this one, whose scroll margin is the (dc) layout's, taller than the
-// Masthead. The PIN screen is h-screen in the frozen page; the column takes the
-// small viewport's height and that screen fills what the Masthead and Footer
-// leave, so it needs no scroll.
+// targets this one. It and every element in it take the (dc) layout's scroll
+// margin, taller than the Masthead, so neither the jump nor a control that
+// focus scrolls to (Shift+Tab after login) lands under it. The PIN screen is
+// the frozen page's h-screen root, a direct child of this <main>; the column
+// takes the small viewport's height and that screen fills what the Masthead
+// and Footer leave, so it needs no scroll.
 export default function SyncLayout({
   children,
 }: Readonly<{
@@ -32,7 +34,7 @@ export default function SyncLayout({
       <main
         id="main"
         tabIndex={-1}
-        className="flex flex-1 scroll-mt-32 flex-col focus:outline-none md:scroll-mt-20 [&>.h-screen]:h-auto [&>.h-screen]:flex-1"
+        className="flex flex-1 scroll-mt-32 flex-col focus:outline-none md:scroll-mt-20 **:scroll-mt-32 md:**:scroll-mt-20 [&>.h-screen]:h-auto [&>.h-screen]:flex-1"
       >
         {children}
       </main>

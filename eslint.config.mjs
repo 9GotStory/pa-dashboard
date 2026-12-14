@@ -138,7 +138,7 @@ const eslintConfig = defineConfig([
     files: ["src/app/(dc)/**", "src/components/dc/**"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar, bareLink] },
   },
-  // The frame PA renders too, which runs no Motion (noMotion below)
+  // The frame PA and /sync render too, which run no Motion (noMotion below)
   {
     files: ["src/components/dc/{Masthead,MainNav,Footer,SkipLink}.tsx"],
     rules: { "no-restricted-syntax": ["error", ...r6Colours, ...ownColours, exportedType, plainBar] },
